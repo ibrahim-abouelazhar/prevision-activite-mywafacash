@@ -1,0 +1,27 @@
+# Environnements Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# Donnees — le fichier source de 801 Mo ne doit JAMAIS etre versionne
+data/raw/*.csv
+data/processed/*.parquet
+data/processed/*.csv
+
+# Tracking d'experiences
+mlruns/
+
+# Modeles entraines
+models_saved/*.pkl
+models_saved/*.txt
+models_saved/*.json
+models_saved/*.pt
+
+# Divers
+.env
+.DS_Store

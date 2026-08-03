@@ -1,0 +1,4 @@
+nom;date;type
+# Référentiel des jours fériés civils du Maroc — doit couvrir 2025 ET 2026.
+# Remplissage réel lors de la conversation dédiée au calendrier.
+# Exemple de ligne : Nouvel an;2025-01-01;civil

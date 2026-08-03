@@ -1,0 +1,46 @@
+# Dependances du projet MyWafacash — Prevision d'activite transactionnelle
+# Python 3.11
+
+# Manipulation de donnees
+pandas
+numpy
+
+# Visualisation
+matplotlib
+seaborn
+
+# Statistiques et modelisation
+statsmodels
+scikit-learn
+lightgbm
+xgboost
+prophet
+
+# Explicabilite
+shap
+PyALE
+
+# Optimisation d'hyperparametres
+optuna
+
+# Tracking d'experiences
+mlflow
+
+# API et dashboard
+fastapi
+uvicorn
+streamlit
+
+# Tests et qualite de code
+pytest
+ruff
+
+# Configuration et utilitaires
+pyyaml
+holidays
+nbformat
+jupyter
+
+# NOTE : torch et chronos-forecasting ne sont volontairement PAS listes ici.
+# Ils sont reserves a l'execution sur Kaggle GPU (notebooks deep learning /
+# Chronos) et seraient trop lourds pour l'environnement local et la CI.

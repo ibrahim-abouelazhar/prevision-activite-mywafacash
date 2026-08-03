@@ -1,0 +1,34 @@
+# Configuration centrale du projet MyWafacash — Prevision d'activite.
+# Toutes les decisions parametrables sont des DONNEES ici, pas du code en dur
+# (cf. cahier des charges, section 6). Chargee via src/config_loader.py.
+
+donnees:
+  # NB : le fichier reel s'appelle MyWafacash.csv (et non mYwAFACASH.csv)
+  fichier_source: data/raw/MyWafacash.csv
+  separateur: ";"
+  encoding: "utf-8-sig"   # gere le BOM
+  chunksize: 500000       # lecture par blocs obligatoire (801 Mo)
+  seuil_min_lignes_produit: 300   # 29 produits retenus sur 46 (seuil fixe avec l'encadrant)
+  date_debut: "2025-01-01"
+  date_fin: "2026-07-27"
+
+grille:
+  slots_par_jour: 96      # creneaux de 15 minutes
+
+features:
+  lags_slots: []          # a completer a l'issue de l'EDA (etape 4.5)
+  rolling_windows: []     # a completer a l'issue de l'EDA
+
+modelisation:
+  split_train_test_date: null   # a fixer a l'issue de l'EDA
+  objectif: "poisson"
+  random_state: 42
+  optuna_seed: 42
+
+metriques:
+  principale: "mase"
+  secondaires: ["mae", "smape", "biais"]
+
+mlflow:
+  tracking_uri: "file:./mlruns"
+  experiment_name: "wafacash_prevision_multi_produits"

@@ -1,0 +1,33 @@
+# CI GitHub Actions — squelette (a completer a l'etape 12 du plan de travail).
+#
+# IMPORTANT : les tests ne doivent JAMAIS dependre du fichier source de 801 Mo
+# (data/raw/MyWafacash.csv, non versionne). Ils s'appuient uniquement sur les
+# fixtures synthetiques definies dans tests/conftest.py.
+
+name: CI
+
+on:
+  push:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout du depot
+        uses: actions/checkout@v4
+
+      # Etapes a completer a l'etape 12 :
+      # - name: Setup Python 3.11
+      #   uses: actions/setup-python@v5
+      #   with:
+      #     python-version: "3.11"
+      # - name: Installation des dependances
+      #   run: pip install -r requirements.txt
+      # - name: Lint (ruff)
+      #   run: ruff check src/ tests/
+      # - name: Tests unitaires (pytest, fixtures synthetiques uniquement)
+      #   run: pytest tests/
+      # - name: Build de l'image Docker
+      #   run: docker build -t mywafacash-api .
+      - name: Placeholder CI
+        run: echo "Pipeline CI a completer a l'etape 12 du plan de travail"

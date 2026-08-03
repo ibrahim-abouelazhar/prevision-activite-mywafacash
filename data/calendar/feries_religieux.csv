@@ -1,0 +1,5 @@
+nom;date;type
+# Référentiel des jours fériés religieux du Maroc (dates observées, calendrier
+# hégirien) — doit couvrir 2025 ET 2026.
+# Remplissage réel lors de la conversation dédiée au calendrier.
+# Exemple de ligne : Aid al-Fitr;2025-03-31;religieux
