@@ -1,14 +1,42 @@
 # MyWafacash — Prévision d'activité transactionnelle
 
-Projet PFA (Wafacash Maroc) : prévision du **nombre de transactions par
-créneau de 15 minutes**, en **multi-produits** — 29 produits retenus sur les
-46 libellés de service présents dans les données (seuil de 300 lignes sur la
-période, fixé avec l'encadrant).
+Projet PFA (Wafacash Maroc) : prévision du **nombre de transactions à l'horizon
+t+1**, en **multi-produits** — les **46 libellés de service** présents dans les
+données, aucune exclusion.
+
+> 📌 **[`docs/decisions.md`](docs/decisions.md) est la source de vérité du
+> projet.** Toute décision de périmètre, d'architecture, de traitement ou
+> d'évaluation y est consignée, avec son motif, sa preuve et ce qu'elle remplace.
+> Les décisions ne sont pas répétées ailleurs — ce README décrit, il ne décide pas.
 
 > **Version sur données réelles.** C'est le nouveau départ du projet sur les
 > données de production. Le premier prototype (données simulées, puis extrait
 > partiel) est conservé dans `archive/` pour sa valeur méthodologique
 > uniquement — **aucun chiffre de la v1 n'est à réutiliser**.
+
+## Architecture — trois mailles, une seule par produit
+
+La maille temporelle est le paramètre central du projet. À 15 minutes, 25 produits
+sur 46 ne portent pas assez d'information pour qu'un modèle fasse mieux que
+prédire zéro. Plutôt que de réduire le périmètre, on adapte la résolution à la
+densité de chaque série.
+
+| Famille | Produits | Maille | Traitement |
+|---|---:|---|---|
+| Dense | 13 | `15min` | Modèle global, prédiction directe à t+1 |
+| Intermédiaire | 5 | `heure` | Modèle global, prédiction directe |
+| Creux | 28 | `jour` | Modèle global, une valeur par jour |
+| Batch | 1 | `jour` | Volume modélisé, placement déterministe sur le créneau du lot |
+
+**La restitution est égale à la maille de modélisation** ([D-003](docs/decisions.md)).
+Il n'y a pas de couche de désagrégation : une prévision journalière est affichée
+au jour. Seule exception, le produit batch `Virement reçu`, placé sur le créneau 17
+(04h00) par règle déterministe — ce placement est **exact et connu**, non inféré
+d'un profil, ce n'est donc pas une désagrégation.
+
+Le panel à 15 minutes est la source de vérité ; les deux autres mailles en
+dérivent par simple somme, avec propagation stricte des valeurs inconnues. Le code
+est unique et paramétré par la maille.
 
 ## Données sources
 
@@ -50,7 +78,8 @@ mywafacash_prevision_activite/
 ├── tests/                    # pytest — fixtures synthétiques UNIQUEMENT
 ├── models_saved/             # modèles entraînés (non versionnés)
 ├── reports/figures/          # figures pour le rapport
-├── docs/                     # cahier des charges, plan de travail
+├── docs/decisions.md         # JOURNAL DES DÉCISIONS — source de vérité
+├── docs/                     # note de synthèse, cadrage, cahier des charges, plan
 └── archive/                  # v1 (simulé + extrait partiel) — méthodologie seulement
 ```
 

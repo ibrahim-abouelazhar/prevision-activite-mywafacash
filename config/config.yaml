@@ -6,28 +6,546 @@ donnees:
   # NB : le fichier reel s'appelle MyWafacash.csv (et non mYwAFACASH.csv)
   fichier_source: data/raw/MyWafacash.csv
   separateur: ";"
-  encoding: "utf-8-sig"   # gere le BOM
-  chunksize: 500000       # lecture par blocs obligatoire (801 Mo)
-  seuil_min_lignes_produit: 300   # 29 produits retenus sur 46 (seuil fixe avec l'encadrant)
+  encoding: "utf-8-sig"   # gere le BOM en tete de fichier
+  chunksize: 500000       # lecture par blocs obligatoire (801 Mo, 8,9 M lignes)
   date_debut: "2025-01-01"
   date_fin: "2026-07-27"
+  # Format constate sur le fichier reel (inspection des premieres lignes).
+  # Parse EXPLICITEMENT avec ce format : pas d'inference ligne a ligne, trop
+  # lente sur 8,9 M de lignes.
+  format_date: "%Y-%m-%d %H:%M:%S"
+  inclure_montant: false  # CDC 4.3 — le montant est hors perimetre phase 1
+
+  # Schema source, dans l'ordre exact du fichier.
+  colonnes:
+    reference: MN_ref_op
+    date: MN_date_op
+    carte: MN_id_carte
+    produit: Libelle_service_B3G
+    montant: MN_montant_source_M
+
+perimetre:
+  # Aucun filtrage a l'agregation : le panel couvre les 46 produits.
+  # Le seuil ci-dessous est le critere indicatif de l'encadrant ; il alimente
+  # la colonne informative dans_perimetre et le diagnostic produits, rien d'autre.
+  # La decision de perimetre est reportee a l'issue de l'EDA (CDC 4.2).
+  filtrer_a_l_agregation: false
+  seuil_min_lignes_produit: 300
 
 grille:
   slots_par_jour: 96      # creneaux de 15 minutes
+  convention_slot: "1-96" # 00:00:00 -> slot 1 ; 23:59:59 -> slot 96
+
+anomalies:
+  # Sous-etape 4.9. Schema : une entree = une date, une plage de creneaux, et
+  # les produits concernes. ["*"] est reserve aux incidents PLATEFORME demontres.
+  # Effet : nb_transactions -> NaN (JAMAIS zero) et donnee_suspecte -> True.
+  #
+  # Les creneaux NOCTURNES ne sont volontairement pas masques, meme lorsqu'un
+  # incident se poursuit d'une journee sur l'autre : a 3 h du matin l'activite
+  # attendue est proche de zero, un 0 observe y est la valeur correcte, panne ou
+  # non. Masquer n'y protege de rien et convertirait une observation valide en
+  # valeur inconnue. La continuite de l'incident est tracee dans le motif.
+  periodes_suspectes:
+    # --- Bascules horaires marocaines (decision 3.7, option A) - 4 x 4 = 16 creneaux (4 entrees) ---
+    - date: "2025-02-23"
+      slot_debut: 9
+      slot_fin: 12
+      produits: ["*"]
+      motif: "changement d'heure legal - creneau 02h00-03h00 inexistant (printemps) ou vecu deux fois (hiver)"
+    - date: "2025-04-06"
+      slot_debut: 9
+      slot_fin: 12
+      produits: ["*"]
+      motif: "changement d'heure legal - creneau 02h00-03h00 inexistant (printemps) ou vecu deux fois (hiver)"
+    - date: "2026-02-15"
+      slot_debut: 9
+      slot_fin: 12
+      produits: ["*"]
+      motif: "changement d'heure legal - creneau 02h00-03h00 inexistant (printemps) ou vecu deux fois (hiver)"
+    - date: "2026-03-22"
+      slot_debut: 9
+      slot_fin: 12
+      produits: ["*"]
+      motif: "changement d'heure legal - creneau 02h00-03h00 inexistant (printemps) ou vecu deux fois (hiver)"
+
+    # --- Incidents plateforme demontres (14 entrees) ---
+    - date: "2025-03-08"
+      slot_debut: 49
+      slot_fin: 59
+      produits: ["*"]
+      motif: "incident plateforme - 2019 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-06-21"
+      slot_debut: 72
+      slot_fin: 78
+      produits: ["*"]
+      motif: "incident plateforme - 1012 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-06-21"
+      slot_debut: 84
+      slot_fin: 88
+      produits: ["*"]
+      motif: "incident plateforme - 321 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-06-21"
+      slot_debut: 91
+      slot_fin: 96
+      produits: ["*"]
+      motif: "incident plateforme - 264 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-06-22"
+      slot_debut: 1
+      slot_fin: 96
+      produits: ["*"]
+      motif: "journee blanche - 48 transactions contre 3770 attendues (ratio 0,013) - provisoire, en attente confirmation IT"
+    - date: "2025-06-24"
+      slot_debut: 48
+      slot_fin: 56
+      produits: ["*"]
+      motif: "incident plateforme - 1569 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-07-01"
+      slot_debut: 37
+      slot_fin: 40
+      produits: ["*"]
+      motif: "incident plateforme - 380 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-09-28"
+      slot_debut: 69
+      slot_fin: 76
+      produits: ["*"]
+      motif: "incident plateforme - 453 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-09-28"
+      slot_debut: 92
+      slot_fin: 95
+      produits: ["*"]
+      motif: "incident plateforme - 144 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-09-30"
+      slot_debut: 46
+      slot_fin: 51
+      produits: ["*"]
+      motif: "incident plateforme - 1001 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2025-10-13"
+      slot_debut: 51
+      slot_fin: 56
+      produits: ["*"]
+      motif: "incident plateforme - 1132 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2026-02-04"
+      slot_debut: 82
+      slot_fin: 85
+      produits: ["*"]
+      motif: "incident plateforme - 372 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+    - date: "2026-03-31"
+      slot_debut: 50
+      slot_fin: 60
+      produits: ["*"]
+      motif: "incident plateforme - retrait et versement propre simultanement a zero, 491 transactions attendues (reclasse depuis incidents produit) - provisoire, en attente confirmation IT"
+    - date: "2026-07-02"
+      slot_debut: 65
+      slot_fin: 69
+      produits: ["*"]
+      motif: "incident plateforme - 1136 transactions attendues, volume observe nul - provisoire, en attente confirmation IT"
+
+    # --- Incident reclasse plateforme (les autres produits chutent aussi, ratio < 0,50) (1 entrees) ---
+    - date: "2025-08-30"
+      slot_debut: 66
+      slot_fin: 79
+      produits: ["*"]
+      motif: "incident plateforme - les autres produits chutent aussi (ratio 0.48 < 0,50), detecte d'abord sur versement propre - provisoire, en attente confirmation IT"
+
+    # --- Incidents propres a un ou deux produits (21 entrees) ---
+    - date: "2025-01-06"
+      slot_debut: 77
+      slot_fin: 86
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "465 transactions attendues, volume observe nul - autres produits a 0.81 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-03-03"
+      slot_debut: 53
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "1222 transactions attendues, volume observe nul - incident continu 2025-03-03 13h00 -> 2025-03-04 18h15 ; creneaux nocturnes non masques (activite attendue nulle) - autres produits a 10.39 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-03-04"
+      slot_debut: 40
+      slot_fin: 73
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "1020 transactions attendues, volume observe nul - suite de l'incident du 2025-03-03 - autres produits a 5.18 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-03-19"
+      slot_debut: 45
+      slot_fin: 58
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "288 transactions attendues, volume observe nul - autres produits a 0.64 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-03-19"
+      slot_debut: 67
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "824 transactions attendues, volume observe nul - autres produits a 0.73 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-04-03"
+      slot_debut: 62
+      slot_fin: 82
+      produits: ["retrait"]
+      motif: "650 transactions attendues, volume observe nul - autres produits a 1.01 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-04-04"
+      slot_debut: 35
+      slot_fin: 45
+      produits: ["retrait"]
+      motif: "452 transactions attendues, volume observe nul - autres produits a 0.81 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-05-12"
+      slot_debut: 80
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "465 transactions attendues, volume observe nul - autres produits a 1.24 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2025-12-30"
+      slot_debut: 67
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "1358 transactions attendues, volume observe nul - autres produits a 0.74 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-01-05"
+      slot_debut: 72
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "980 transactions attendues, volume observe nul - incident continu 2026-01-05 17h45 -> 2026-01-06 21h30 ; creneaux nocturnes non masques (activite attendue nulle) - autres produits a 1.45 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-01-06"
+      slot_debut: 36
+      slot_fin: 86
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "2188 transactions attendues, volume observe nul - suite de l'incident du 2026-01-05 - autres produits a 2.49 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-01-16"
+      slot_debut: 48
+      slot_fin: 62
+      produits: ["retrait"]
+      motif: "520 transactions attendues, volume observe nul - autres produits a 1.00 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-01-30"
+      slot_debut: 77
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "686 transactions attendues, volume observe nul - incident continu 2026-01-30 19h00 -> 2026-01-31 13h15 ; creneaux nocturnes non masques (activite attendue nulle) - autres produits a 0.84 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-01-31"
+      slot_debut: 37
+      slot_fin: 53
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "641 transactions attendues, volume observe nul - suite de l'incident du 2026-01-30 - autres produits a 2.03 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-02-18"
+      slot_debut: 67
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "1403 transactions attendues, volume observe nul - autres produits a 1.05 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-03-10"
+      slot_debut: 55
+      slot_fin: 86
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "1055 transactions attendues, volume observe nul - autres produits a 1.83 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-03-29"
+      slot_debut: 41
+      slot_fin: 59
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "404 transactions attendues, volume observe nul - autres produits a 0.96 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-04-01"
+      slot_debut: 58
+      slot_fin: 70
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "717 transactions attendues, volume observe nul - autres produits a 4.49 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-05-05"
+      slot_debut: 77
+      slot_fin: 96
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "658 transactions attendues, volume observe nul - incident continu 2026-05-05 19h00 -> 2026-05-06 14h45 ; creneaux nocturnes non masques (activite attendue nulle) - autres produits a 2.50 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-05-06"
+      slot_debut: 36
+      slot_fin: 59
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "647 transactions attendues, volume observe nul - suite de l'incident du 2026-05-05 - autres produits a 3.42 de leur attendu - provisoire, en attente confirmation IT"
+    - date: "2026-06-01"
+      slot_debut: 84
+      slot_fin: 95
+      produits: ["mobile to mobile emission", "mobile to mobile réception"]
+      motif: "268 transactions attendues, volume observe nul - autres produits a 0.72 de leur attendu - provisoire, en attente confirmation IT"
+
+chemins:
+  panel_parquet: data/processed/panel_15min.parquet
+  panel_csv: null                                   # copie CSV optionnelle, non versionnee
+  diagnostic_produits: data/processed/diagnostic_produits.csv
+  rapport_qualite: reports/qualite_donnees.md
+  feries_civils: data/calendar/feries_civils.csv
+  feries_religieux: data/calendar/feries_religieux.csv
+  tarification: data/referentiel/tarification.csv
+  classes_evenements: data/referentiel/classes_evenements.csv
+
+  # Jeux de variables de l'etape 5, un par maille de modelisation.
+  features:
+    "15min": data/processed/features_15min.parquet
+    "heure": data/processed/features_horaire.parquet
+    "jour":  data/processed/features_jour.parquet
+
+  # Resultats de l'etape 6a, en format structure pour le notebook 06a.
+  # Le markdown reports/baselines_6a.md n'est pas lisible par un programme ;
+  # ces deux fichiers le sont, et les predictions serviront a l'etape 6b pour
+  # superposer le modele aux baselines sur les memes lignes.
+  resultats_baselines: data/processed/resultats_baselines.parquet
+  predictions_baselines: data/processed/predictions_baselines.parquet
+
+  # Resultats de l'etape 6b, au MEME format que ceux des baselines : c'est ce
+  # qui permet de les empiler et de les comparer ligne a ligne.
+  resultats_modele_6b: data/processed/resultats_modele_6b.parquet
+  predictions_modele_6b: data/processed/predictions_modele_6b.parquet
+
+  # Copie CSV en regard de chaque Parquet. Non versionnee (.gitignore couvre
+  # data/processed/*.csv). Le Parquet reste le format de reference : il preserve
+  # les types, notamment l'Int32 nullable de la cible, ce qu'un CSV ne sait pas
+  # faire — a la relecture, un CSV rend `nb_transactions` en float64 des qu'une
+  # valeur manque, et la distinction entre 0 et pd.NA se perd.
+  features_csv: true
+  # Arrondi des colonnes flottantes a l'export CSV. Sans lui, un float32 s'ecrit
+  # sur 15 chiffres significatifs et le fichier 15 min depasse le gigaoctet.
+  features_csv_decimales: 4
+
+eda:
+  # Journees de bascule horaire marocaine (voir reports/changement_heure.md).
+  # La grille 1-96 y est fausse : 4 creneaux inexistants au printemps, 4 creneaux
+  # doubles en hiver. Elles sont ECARTEES de tout calcul de profil intra-journalier
+  # et de sparsite, sous peine de faux creux et de faux pics.
+  journees_bascule_horaire:
+    - "2025-02-23"   # GMT+1 -> GMT+0, veille du Ramadan 2025
+    - "2025-04-06"   # GMT+0 -> GMT+1, apres l'Aid al-Fitr 2025
+    - "2026-02-15"   # GMT+1 -> GMT+0, veille du Ramadan 2026
+    - "2026-03-22"   # GMT+0 -> GMT+1, apres l'Aid al-Fitr 2026
+
+  # Seuils de classification du regime de journalisation (plan 4.2 bis).
+  # Un produit journalise par lots techniques n'est pas previsible a 15 min :
+  # son horodatage reflete le passage d'un traitement, pas une demande client.
+  regimes:
+    part_volume_pic_batch: 0.80       # >= : le pic concentre tout le volume du jour
+    part_volume_pic_continu: 0.40     # <= : volume reparti sur la journee
+    creneaux_actifs_batch: 3          # <= creneaux actifs/jour (mediane)
+    creneaux_actifs_continu: 10       # >= creneaux actifs/jour (mediane)
+    regularite_pic_batch: 0.50        # >= : le pic revient au meme creneau
+    jours_actifs_min_pour_classer: 30 # en deca : regime indetermine
+    # Garde-fou applique EN PREMIER : sous ce volume journalier median, un
+    # produit a mecaniquement tout son volume sur un creneau unique. C'est de
+    # la rarete, pas du batch — le mode de journalisation n'est pas observable.
+    volume_journalier_min_pour_classer: 5
+
+  # Seuils des regimes de PREVISIBILITE (proposition, plan 4.11 : a valider
+  # avec l'encadrant, ils ne decident d'aucun perimetre).
+  previsibilite:
+    part_creneaux_non_nuls_15min: 20.0   # % de creneaux non nuls au pas de 15 min
+    part_creneaux_non_nuls_horaire: 20.0 # % de creneaux non nuls au pas horaire
+    part_jours_actifs: 50.0              # % de jours avec au moins une transaction
+    jours_actifs_min: 90                 # nombre absolu de jours actifs
+
+  # Detection du cycle de vie (produits eteints / naissants).
+  cycle_de_vie:
+    fenetre_extinction_jours: 60   # aucune activite sur les N derniers jours -> eteint
+    fenetre_naissance_jours: 60    # premiere transaction apres les N premiers jours -> naissant
+
+  figures:
+    dossier: reports/figures
+    produits_par_page: 12
+    dpi: 110
+
+maille_prevision:
+  # Maille de MODELISATION de chaque produit (note de cadrage 4.2). La maille de
+  # RESTITUTION est distincte : 15 min ou heure, par desagregation si besoin.
+  # Source : data/processed/decision_produits.csv, critere chiffre par produit.
+  defaut: "15min"
+  par_produit:
+    # 13 produits a 15min (74,9 % du volume), 5 a l'heure, 28 au jour.
+    # --- maille heure ---
+    "Virement émis vers AWB": "heure"
+    "Virement émis vers un confrère": "heure"
+    "resiliation": "heure"
+    "Alimentation carte Floussy Propre": "heure"
+    "distribution cash express": "heure"
+    # --- maille jour ---
+    "Virement reçu": "jour"
+    "Paiement Commerçant emission": "jour"
+    "Paiement commerçant réception": "jour"
+    "Extourne": "jour"
+    "Prélèvement CNSS": "jour"
+    "Annulation cash express": "jour"
+    "Paiement Télecom": "jour"
+    "Alimentation Détaillant émission": "jour"
+    "Alimentation Détaillant réception": "jour"
+    "Retour Cash Express": "jour"
+    "Paiement Vignette": "jour"
+    "Paiement Commerçant emission Confrère": "jour"
+    "Retrait Détaillant réception": "jour"
+    "Retrait Détaillant émission": "jour"
+    "Alimentation carte Floussy Tier": "jour"
+    "MINTROUTE": "jour"
+    "Commerçant to commerçant emission": "jour"
+    "Commerçant to commerçant réception": "jour"
+    "Paiement commerçant réception Confrère": "jour"
+    "Transfert Wafacash": "jour"
+    "CTM": "jour"
+    "Alimentation Détaillant émission Tiers": "jour"
+    "Alimentation Détaillant réception Tiers": "jour"
+    "CASH IN EMISSION": "jour"
+    "CASH IN RECEPTION": "jour"
+    "Réception de Regul": "jour"
+    "Micro Paiement - Commerçant to commerçant Réc": "jour"
+    "Micro Paiement - Commerçant to commerçant Emission": "jour"
 
 features:
-  lags_slots: []          # a completer a l'issue de l'EDA (etape 4.5)
-  rolling_windows: []     # a completer a l'issue de l'EDA
+  # Decalages retenus a la sous-etape 4.5, par MAILLE de modelisation.
+  # Critere : significatif sur >= 60 % des produits ET (|ACF residu| >= 0,10
+  # OU |ACF brute| >= 0,30). Detail dans reports/synthese_4b.md.
+  lags_slots:
+    "15min": [1, 2, 3, 4, 96, 672, 1344]
+    "heure": [1, 24, 168]
+    "jour":  [1, 7, 14]
+  # Fenetres glissantes, en nombre de periodes de la maille.
+  # IMPERATIF : shift(1) AVANT rolling, et groupby(produit) — une fenetre
+  # incluant la periode courante est la fuite la plus frequente sur ce projet.
+  rolling_windows:
+    "15min": [4, 24, 96, 672]
+    "heure": [3, 12, 24, 168]
+    "jour":  [7, 14]
 
 modelisation:
-  split_train_test_date: null   # a fixer a l'issue de l'EDA
+  # Fenetre de test 2026-05-18 -> 2026-07-27 : 71 jours, couvrant l'Aid al-Adha
+  # (27-28 mai) et Aouel Moharram (17 juin, ratio 0,57).
+  split_train_test_date: "2026-05-18"
+  # Poisson en reference. Tweedie sera compare a l'etape 8 avec
+  # tweedie_variance_power calibre entre 1,0 et 1,9 (Poisson en est le cas
+  # limite). L'arbitrage se fait sur les RESIDUS, non sur le ratio
+  # variance/moyenne de la serie brute, qui mesure une heterogeneite non
+  # modelisee et non une surdispersion.
   objectif: "poisson"
   random_state: 42
   optuna_seed: 42
 
+decoupage:
+  # Test SCELLE : 2026-05-18 -> 2026-07-27, 71 jours. Il n'est ouvert qu'a
+  # l'evaluation finale, derriere un garde-fou explicite dans
+  # src/models/data_preparation.py. Regler des hyperparametres en observant le
+  # test produirait un chiffre publie optimiste que RIEN ne signalerait.
+  date_debut_test: "2026-05-18"
+
+  validation:
+    # Quatre plis a origine glissante sur les 503 jours de developpement
+    # (2025-01-01 -> 2026-05-17), soit 224 jours de validation et 279 jours
+    # d'entrainement au premier pli.
+    n_plis: 4
+    duree_pli_jours: 56           # 8 semaines : 8 cycles hebdomadaires complets
+    # fenetre_extensible : l'entrainement s'allonge a chaque pli, comme en
+    #   production ou l'historique s'accumule. C'est la strategie de reference.
+    # fenetre_glissante : longueur d'entrainement fixe, egale a celle du premier
+    #   pli. Variante a comparer a l'etape 8 — les ruptures de regime tarifaire
+    #   rendent l'historique ancien moins representatif. Pas maintenant.
+    strategie: "fenetre_extensible"
+
+baselines:
+  # Les cinq references du protocole d'evaluation (note de synthese 8.1).
+  liste: ["zero", "persistance", "naif_saisonnier", "moyenne_mobile_4s",
+          "lissage_exponentiel"]
+  # Grille de lissage du SES, ajustee SUR L'ENTRAINEMENT de chaque pli.
+  # Le critere d'ajustement est le RMSE et non le MAE : le MAE est minimise par
+  # la mediane conditionnelle, nulle des que l'intensite passe sous ~0,7 — il
+  # pousserait le lissage a predire zero partout sur les produits creux,
+  # exactement le comportement que le projet cherche a eviter.
+  lissage_exponentiel:
+    alphas: [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9]
+    critere_ajustement: "rmse"
+  # Regle appliquee quand l'une des quatre occurrences de la moyenne mobile est
+  # masquee : on moyenne sur les occurrences DISPONIBLES. Elle change les
+  # chiffres publies, elle est donc explicite et journalisee.
+  regle_occurrence_masquee: "moyenne_sur_disponibles"
+
+modele_lgbm:
+  # Hyperparametres FIGES pour l'etape 6b. Aucun reglage dans cette session :
+  # melanger reglage et premiere mesure rendrait impossible d'attribuer un gain
+  # a sa cause. Le reglage fin est l'etape 8.
+  objective: "poisson"
+  learning_rate: 0.05
+  num_leaves: 63
+  # Deliberement eleve : avec cette masse de zeros, une valeur faible ferait
+  # memoriser des poches vides. C'est le parametre le plus critique sur ces
+  # donnees, et l'etape 8 le reglera finement.
+  min_data_in_leaf: 200
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 1
+  lambda_l2: 1.0
+  num_boost_round: 3000
+  early_stopping_rounds: 100
+  seed: 42
+  verbosity: -1
+
+  # Perimetre d'ENTRAINEMENT de chaque modele.
+  #   tous_produits    : tous les produits presents a la maille. Les produits
+  #                      denses enseignent la forme (profil intra-journalier,
+  #                      effet jour de semaine, effets calendaires) dont les
+  #                      creux ont besoin et qu'ils ne peuvent pas apprendre seuls.
+  #   tous_sauf_batch  : idem, sans les produits de regime batch.
+  #   produits_servis  : uniquement ceux que la maille sert (maille_prevision).
+  #
+  # A 15 MIN : `tous_sauf_batch`, decision D-050. La forme intra-journaliere du
+  # batch est un artefact de traitement automatique — elle n'enseigne rien a
+  # personne — et ses creneaux a 100 711 transactions ecrasent le gradient de la
+  # perte de Poisson : le modele ne convergeait pas.
+  # AU JOUR : le batch est legitimement servi a cette maille (D-005), il ne peut
+  # donc pas en etre retire.
+  # L'ablation a trois variantes reste prevue a l'etape 7 comme experience
+  # documentee, plus comme prealable.
+  perimetre_entrainement:
+    "15min": "tous_sauf_batch"
+    "heure": "tous_produits"
+    "jour":  "tous_produits"
+
+  # Produits journalises par lot. Leur horodatage ne reflete pas une demande
+  # client mais le passage d'un travail programme (D-005) : leur profil
+  # intra-journalier n'a aucune valeur pedagogique pour les autres produits.
+  # Declares ici plutot que lus dans data/processed/, qui n'est pas versionne.
+  produits_batch: ["Virement reçu", "Prélèvement CNSS"]
+
+  # En deca de ce nombre d'iterations, un pli n'a pas converge : l'arret anticipe
+  # s'est declenche presque immediatement, et le modele predit une constante. Ses
+  # residus et ses ventilations sont alors sans objet et pollueraient toute
+  # moyenne. Le pli est signale, jamais efface.
+  iterations_minimum_convergence: 5
+
+  # Colonnes qui ne sont PAS des variables explicatives.
+  #   - nb_transactions : la cible ;
+  #   - date : un horodatage ordinal laisserait le modele ajuster une tendance
+  #     qu'il ne saurait pas extrapoler au-dela de la periode d'entrainement ;
+  #   - slot et heure : doublons exacts de `creneau` a leur maille. Les garder
+  #     eclaterait l'importance entre colonnes identiques et rendrait la lecture
+  #     de la section (e) trompeuse ;
+  #   - les marqueurs et le decoupage, qui decrivent la ligne et non le phenomene.
+  colonnes_exclues: ["nb_transactions", "date", "slot", "heure", "_horodatage",
+                     "dans_perimetre", "donnee_suspecte", "echantillon",
+                     "actif_en_test"]
+  # Prefixes exclus. `pred_` couvre les colonnes de baseline, calculees dans la
+  # meme passe pour fournir le denominateur du MASE. Elles ne sont PAS des
+  # fuites temporelles — toutes sont en passe strict — mais elles n'existent pas
+  # dans le jeu de variables de l'etape 5, et un modele qui recoit la moyenne
+  # mobile en entree ne peut plus etre compare honnetement a elle.
+  prefixes_exclus: ["pred_"]
+  # Variables categorielles natives : aucun encodage one-hot, il exploserait la
+  # dimension sans rien apporter a un modele a base d'arbres.
+  colonnes_categorielles: ["produit", "regime_tarifaire"]
+
 metriques:
+  # Regle CONDITIONNELLE et non constante par maille (note de cadrage 5.5) :
+  # le MASE est principal partout, la deviance de Poisson prend le relais
+  # produit par produit la ou son denominateur degenere. 9 produits sur 46 sont
+  # concernes, tous a la maille jour et au-dela de 95 % de zeros.
+  # Le module d'evaluation doit MARQUER les produits ayant bascule.
   principale: "mase"
-  secondaires: ["mae", "smape", "biais"]
+  fallback: "deviance_poisson"
+  condition_fallback: "denominateur_mase nul ou instable"
+  secondaires: ["mae", "biais", "rmsse", "deviance_poisson"]
+  # Barre metier : c'est elle que le modele doit battre pour justifier le projet.
+  baseline_de_reference: "moyenne_mobile_4s"
+
+  # Periode du cycle saisonnier, par maille. Sert au naif saisonnier, au
+  # denominateur du MASE et a la moyenne mobile 4 semaines. Une semaine vaut
+  # 672 creneaux a 15 min, 168 a l'heure, 7 au jour.
+  periode_saisonniere:
+    "15min": 672
+    "heure": 168
+    "jour": 7
+  cycles_moyenne_mobile: 4
+  # En deca de ce denominateur, le MASE est declare instable et la deviance de
+  # Poisson prend le relais. Une erreur de baseline aussi faible rend le rapport
+  # hypersensible au moindre ecart : sur le produit le plus extreme le
+  # denominateur vaut 0,0036, et une erreur absolue de 1 donnerait un MASE de 279.
+  seuil_denominateur_instable: 0.10
 
 mlflow:
   tracking_uri: "file:./mlruns"

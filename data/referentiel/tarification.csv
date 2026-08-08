@@ -1,0 +1,11 @@
+produit;date_debut;date_fin;regime_tarifaire
+Micro Paiement - Paiement commerçant Emission;2025-01-01;2025-10-26;frais_nuls
+Micro Paiement - Paiement commerçant Emission;2025-10-27;;frais_normaux
+Micro Paiement - Paiement commerçant Réception;2025-01-01;2025-10-26;frais_nuls
+Micro Paiement - Paiement commerçant Réception;2025-10-27;;frais_normaux
+Paiement Commerçant emission;2025-01-01;2025-11-16;frais_nuls
+Paiement Commerçant emission;2025-11-17;;frais_normaux
+Paiement commerçant réception;2025-01-01;2025-11-16;frais_nuls
+Paiement commerçant réception;2025-11-17;;frais_normaux
+Paiement Télecom;2025-01-01;2025-09-23;frais_nuls
+Paiement Télecom;2025-09-24;;frais_normaux

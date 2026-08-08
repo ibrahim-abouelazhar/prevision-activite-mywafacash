@@ -1,15 +1,22 @@
 # Dependances du projet MyWafacash — Prevision d'activite transactionnelle
-# Python 3.11
+# Python 3.12 (venv local : 3.12.7)
 
 # Manipulation de donnees
 pandas
 numpy
+# Moteur Parquet : requis par pandas.to_parquet / read_parquet pour
+# data/processed/panel_15min.parquet. Sans lui, l'etape 3 echoue a la
+# sauvegarde. Il etait utilise sans etre declare.
+pyarrow
 
 # Visualisation
 matplotlib
 seaborn
 
 # Statistiques et modelisation
+# scipy : classification ascendante hierarchique des profils (EDA 4.6).
+# Etait tire indirectement par statsmodels/scikit-learn sans etre declare.
+scipy
 statsmodels
 scikit-learn
 lightgbm

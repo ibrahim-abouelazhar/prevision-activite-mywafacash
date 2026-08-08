@@ -1,0 +1,32 @@
+# Classe d'intensite de chaque evenement calendaire, CONSTITUEE A PARTIR
+# DES RATIOS MESURES en sous-etape 4.7 — pas d'une typologie a priori.
+#
+# Ratio = volume du jour / volume median du meme jour de semaine sur une
+# fenetre de reference proche, mediane sur les 21 produits porteurs de signal
+# et sur toutes les occurrences de l'historique (2025 et 2026).
+#
+# Seuils : effet_fort <= 0.5 < effet_modere <= 0.85 < effet_nul
+# Les deux Aids recoivent EN PLUS une variable individuelle (5.4a) : leur
+# classe n'est ici qu'informative.
+#
+# MyWafacash est une application MOBILE : un ferie n'empeche personne de
+# transacter depuis son telephone. L'effet ferie est comportemental, pas un
+# effet de fermeture — rien n'impose donc que tous les feries se ressemblent,
+# et le ratio de 1,03 de la Marche Verte est un resultat valide.
+evenement;rang;ratio_median;nb_occurrences;classe
+Aid al-Adha;1;0.2426;2;effet_fort
+Aid al-Fitr;1;0.3322;2;effet_fort
+Aid al-Mawlid;1;0.4141;1;effet_fort
+Aid al-Fitr;2;0.4667;2;effet_fort
+Aid al-Adha;2;0.4882;2;effet_fort
+Fete du Trone;1;0.5683;1;effet_modere
+Aouel Moharram;1;0.6207;2;effet_modere
+Nouvel An;1;0.7643;2;effet_modere
+Fete du Travail;1;0.7826;2;effet_modere
+Revolution du Roi et du Peuple;1;0.8952;1;effet_nul
+Fete de l'Independance;1;0.9098;1;effet_nul
+Fete de la Jeunesse;1;0.9445;1;effet_nul
+Allegeance Oued Eddahab;1;0.9508;1;effet_nul
+Yennayer (Nouvel An amazigh);1;0.9550;2;effet_nul
+Marche Verte;1;1.0339;1;effet_nul
+Manifeste de l'Independance;1;1.0526;2;effet_nul
