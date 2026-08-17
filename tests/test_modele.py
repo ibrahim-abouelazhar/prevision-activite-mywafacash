@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.config_loader import load_config
+from src.config_loader import MAILLES, load_config
 from src.models import lightgbm_model as lgbm
 from src.models import run_model as rm
 
@@ -121,6 +121,31 @@ class TestCategorielles:
         prepare = lgbm.preparer_categorielles(jeu_factice.astype({"produit": str}), config)
         assert isinstance(prepare["produit"].dtype, pd.CategoricalDtype)
 
+    def test_une_categorielle_exclue_n_est_pas_annoncee(self, jeu_factice, config):
+        """Une categorielle ECARTEE des variables ne part pas a LightGBM.
+
+        Le filtre doit porter sur les colonnes explicatives, pas sur celles du
+        DataFrame : la colonne reste dans le jeu, mais elle n'est plus une
+        variable. L'annoncer quand meme fait lever LightGBM —
+
+            Wrong type(str) or unknown name(produit) in categorical_feature
+
+        — parce qu'il ne la trouve pas dans la matrice recue. Le cas se produit
+        des qu'une experience retire une categorielle : l'ablation de la famille
+        `produit` (etape 8.4) est la premiere a le faire.
+        """
+        variante = copy.deepcopy(config)
+        variante["modele_lgbm"]["colonnes_exclues"] = (
+            list(variante["modele_lgbm"]["colonnes_exclues"]) + ["produit"]
+        )
+        assert "produit" in jeu_factice.columns
+        assert "produit" not in lgbm.colonnes_explicatives(jeu_factice, variante)
+        assert "produit" not in lgbm.colonnes_categorielles(jeu_factice, variante)
+
+    def test_une_categorielle_retenue_est_annoncee(self, jeu_factice, config):
+        """Contre-epreuve : sans exclusion, `produit` reste bien declare."""
+        assert "produit" in lgbm.colonnes_categorielles(jeu_factice, config)
+
 
 class TestPerimetreEntrainement:
     def test_tous_produits_ne_filtre_rien(self, jeu_factice, config):
@@ -143,9 +168,76 @@ class TestPerimetreEntrainement:
         assert set(restreint["produit"].astype(str)) == {"creux"}
 
     def test_le_perimetre_se_lit_par_maille(self, config):
-        """15 min exclut le batch (D-050), le jour le sert (D-005)."""
-        assert lgbm.perimetre_de_la_maille(config, "15min") == "tous_sauf_batch"
+        """Verrou de D-059 : `produits_servis` a 15min et a l'heure, `tous_produits` au jour.
+
+        **Ce test encode une decision, pas un comportement.** S'il echoue, la
+        question n'est pas de le realigner sur la configuration : c'est que la
+        configuration s'est ecartee du journal. Il faut alors soit revenir a la
+        valeur decidee, soit ecrire une nouvelle entree qui remplace D-059 — et
+        mettre ce test a jour EN MEME TEMPS, en citant le nouveau numero.
+
+        Le precedent : la version 6b de ce test verrouillait D-050
+        (`tous_sauf_batch` a 15 minutes). L'etape 7 a change la configuration et
+        reecrit le test pour qu'il passe, sans entree au journal. Le seul
+        mecanisme du depot capable de signaler l'ecart a ainsi ete desarme, et
+        l'ecart n'a ete retrouve qu'a l'audit.
+        """
+        assert lgbm.perimetre_de_la_maille(config, "15min") == "produits_servis"
+        assert lgbm.perimetre_de_la_maille(config, "heure") == "produits_servis"
         assert lgbm.perimetre_de_la_maille(config, "jour") == "tous_produits"
+
+    def test_les_hyperparametres_optimises_ne_sont_pas_appliques(self, config):
+        """Verrou de D-061 : le fichier annexe existe, mais `modele_lgbm` fait foi.
+
+        Leur apport mesure est nul (+0,06 % a 15 min). Les appliquer rendrait 6a,
+        6b et 6c incomparables sans rien gagner : c'est un arbitrage d'etape 8,
+        pas un effet de bord du chargement de la configuration.
+        """
+        from src.config_loader import hyperparametres_optimises
+
+        optimises = hyperparametres_optimises(config, "15min")
+        if not optimises:
+            pytest.skip("config/hyperparametres_optimises.yaml absent (avant etape 7)")
+
+        # SANS maille.
+        effectifs = lgbm.parametres_lgbm(config)
+        assert effectifs["learning_rate"] == config["modele_lgbm"]["learning_rate"]
+        assert effectifs["learning_rate"] != optimises["learning_rate"]
+        assert effectifs["num_leaves"] != optimises["num_leaves"]
+
+        # AVEC maille — le trou par lequel le defaut est passe. La version
+        # precedente de ce test n'appelait que la forme sans maille, alors que
+        # `entrainer` appelle TOUJOURS la forme avec maille : le verrou etait
+        # pose a cote de la porte. `parametres_lgbm` lisait alors
+        # `config["hyperparametres_optimises"]` et ecrasait `modele_lgbm`,
+        # exactement ce que D-061 interdit.
+        for maille in MAILLES:
+            avec_maille = lgbm.parametres_lgbm(config, maille)
+            assert avec_maille == effectifs, (
+                f"parametres_lgbm(config, {maille!r}) doit etre identique a la "
+                "forme sans maille : les hyperparametres optimises ne sont pas "
+                "appliques automatiquement (D-061)."
+            )
+
+    def test_les_hyperparametres_explicites_sont_appliques(self, config):
+        """La seule voie ouverte : une substitution explicite, comme le fait Optuna."""
+        effectifs = lgbm.parametres_lgbm(
+            config, "15min", hyperparametres={"learning_rate": 0.123},
+        )
+        assert effectifs["learning_rate"] == 0.123
+        assert effectifs["num_leaves"] == config["modele_lgbm"]["num_leaves"]
+
+    def test_les_cles_hors_lgbm_ne_sont_pas_transmises(self, config):
+        """Aucune cle de pilotage ne part dans `lgb.train`.
+
+        `produits_batch` est une liste de libelles produit, `prefixes_exclus` une
+        liste de prefixes de colonnes, `iterations_minimum_convergence` un seuil
+        de diagnostic : aucune n'est un parametre LightGBM. Elles etaient
+        transmises jusqu'ici et silencieusement ignorees.
+        """
+        effectifs = lgbm.parametres_lgbm(config, "15min")
+        for cle in lgbm._CLES_HORS_LGBM:
+            assert cle not in effectifs
 
     def test_un_perimetre_inconnu_est_refuse(self, jeu_factice, config):
         variante = copy.deepcopy(config)
@@ -324,14 +416,80 @@ class TestConfrontation:
 
 
 class TestTestScelle:
-    def test_le_module_n_ouvre_jamais_le_test(self):
-        """Contrôle textuel : `charger_test` ne doit apparaître nulle part."""
+    def test_aucun_module_de_modelisation_n_ouvre_le_test(self):
+        """Contrôle textuel : `charger_test` n'apparaît dans AUCUN module de `src/models/`.
+
+        Le balayage est exhaustif et non plus nominatif. La version précédente
+        listait deux fichiers en dur ; `optimize_lgbm.py` et `run_ablation.py`,
+        créés depuis, échappaient donc au garde-fou. Un contrôle qui ne suit pas
+        la création des modules ne protège que le passé.
+
+        Deux modules sont exemptés, et deux seulement :
+
+        - `data_preparation.py`, qui DÉFINIT la fonction et son garde-fou (D-040) ;
+        - `evaluate_final.py`, l'évaluation finale de l'étape 12 — le seul module
+          du projet AUTORISÉ à ouvrir le test, et la raison d'être du scellé.
+          L'exemption est nominative : elle nomme un module précis plutôt que
+          d'assouplir le balayage, pour qu'un nouveau module qui ouvrirait le
+          test continue d'échouer ici. Ce que ce test protège reste intact —
+          aucun module de RÉGLAGE ne peut consulter le test.
+          `tests/test_evaluate_final.py` verrouille de son côté que cette
+          ouverture est unique, motivée et sans réentraînement.
+
+        Le contrôle porte sur l'ARBRE SYNTAXIQUE, pas sur le texte : seul un
+        véritable appel `charger_test(...)` compte. Un balayage textuel se
+        déclenchait sur les mentions en docstring et — surtout — sur les
+        chaînes de caractères qui NOMMENT l'appel pour le rechercher, comme la
+        liste `APPELS_TEST_INTERDITS` de `audit_final_freeze.py`, qui audite
+        précisément l'absence de cet appel. Un garde-fou qui accuse l'outil
+        chargé de le faire respecter finit par être désactivé, et c'est
+        exactement ce qu'il ne faut pas.
+
+        L'AST est aussi plus STRICT que le texte : il ne peut pas être contourné
+        en coupant l'appel sur deux lignes ou en l'entourant d'accents graves.
+        """
+        import ast
         from pathlib import Path
-        for module in ("src/models/run_model.py", "src/models/lightgbm_model.py"):
-            texte = Path(module).read_text(encoding="utf-8")
-            appels = [
-                ligne for ligne in texte.splitlines()
-                if "charger_test(" in ligne and not ligne.strip().startswith("#")
-                and "``charger_test()``" not in ligne
-            ]
-            assert not appels, f"{module} ouvre le jeu de test : {appels}"
+
+        # `evaluate_final_heure.py` — evaluation finale du modele C — est
+        # exempte au meme titre que celle du modele A : ces deux modules SONT
+        # l'ouverture legitime du test, chacun pour son modele. Le pendant de
+        # cette exemption est
+        # `test_evaluate_final.py::test_seul_module_de_modelisation_a_ouvrir_le_test`,
+        # qui verifie qu'aucun AUTRE module ne le fait : les deux tests forment
+        # la paire, et l'exemption ne peut pas s'elargir en silence.
+        exemptes = {
+            "data_preparation.py", "evaluate_final.py", "evaluate_final_heure.py",
+        }
+        modules = [
+            m for m in Path("src/models").glob("*.py") if m.name not in exemptes
+        ]
+        assert modules, "aucun module trouvé — le glob est-il correct ?"
+
+        fautifs = {}
+        for module in modules:
+            source = module.read_text(encoding="utf-8")
+            try:
+                arbre = ast.parse(source)
+            except SyntaxError as erreur:  # pragma: no cover - defensif
+                raise AssertionError(
+                    f"{module.as_posix()} est illisible ({erreur}) : le garde-fou "
+                    "ne peut pas se prononcer, ce qui vaut echec."
+                ) from erreur
+
+            appels = []
+            for noeud in ast.walk(arbre):
+                if not isinstance(noeud, ast.Call):
+                    continue
+                # `charger_test(...)` comme `prep.charger_test(...)`.
+                fonction = noeud.func
+                nom = (
+                    fonction.attr if isinstance(fonction, ast.Attribute)
+                    else fonction.id if isinstance(fonction, ast.Name)
+                    else None
+                )
+                if nom == "charger_test":
+                    appels.append(f"ligne {noeud.lineno}")
+            if appels:
+                fautifs[module.as_posix()] = appels
+        assert not fautifs, f"Ces modules ouvrent le jeu de test : {fautifs}"

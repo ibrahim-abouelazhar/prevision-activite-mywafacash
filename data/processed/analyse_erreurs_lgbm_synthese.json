@@ -1,0 +1,33 @@
+{
+  "global": {
+    "n_lignes_exportees": 1160550,
+    "n_lignes_analysees": 381688,
+    "n_cible_masquee": 2986,
+    "n_prevision_indefinie": 0,
+    "mae_par_ligne": 2.378386870689375,
+    "rmse_par_ligne": 10.929606705333283,
+    "biais_par_ligne": -0.09863155427169075,
+    "mediane_erreur_absolue": 0.6598038800711616,
+    "quantiles_erreur_absolue": {
+      "0.5": 0.6598038800711616,
+      "0.75": 1.9602734636461348,
+      "0.9": 5.3788808897141696,
+      "0.95": 9.697618755049898,
+      "0.99": 25.264873961889055,
+      "0.999": 85.63993961112132
+    },
+    "part_sous_prevision_pct": 32.39635513822808,
+    "part_sur_prevision_pct": 67.60364486177191,
+    "part_exacte_pct": 0.0,
+    "volume_reel_total": 3885421.0,
+    "volume_prevu_total": 3847774.519313147,
+    "erreur_absolue_max": 1445.1105459942185
+  },
+  "seuil_grosse_erreur": 25.264873961889055,
+  "bornes_niveaux": {
+    "0.25": 2.0,
+    "0.5": 4.0,
+    "0.75": 17.0,
+    "0.95": 74.0
+  }
+}

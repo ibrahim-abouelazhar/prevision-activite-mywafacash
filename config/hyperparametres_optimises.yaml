@@ -1,0 +1,35 @@
+# Hyperparametres retenus par l'etude Optuna de l'etape 7.
+#
+# FICHIER GENERE — ne pas editer a la main : `src/models/optimize_lgbm.py`
+# (`sauvegarder_hyperparametres`) le reecrit a chaque execution. C'est pour cela
+# qu'il est separe de `config/config.yaml`, redige a la main et dont les
+# commentaires portent les motifs des decisions du projet.
+#
+# CES VALEURS NE SONT PAS APPLIQUEES AUTOMATIQUEMENT. `modele_lgbm` de
+# config.yaml reste la source des hyperparametres effectifs : leur apport mesure
+# est nul (D-061). Voir `reports/lightgbm_7_optuna.md` section a bis.
+
+15min:
+  learning_rate: 0.073481
+  num_leaves: 85
+  min_data_in_leaf: 369
+  feature_fraction: 0.608234
+  bagging_fraction: 0.987964
+  lambda_l1: 0.310444
+  lambda_l2: 1.0e-06
+heure:
+  learning_rate: 0.035246
+  num_leaves: 83
+  min_data_in_leaf: 95
+  feature_fraction: 0.673616
+  bagging_fraction: 0.964212
+  lambda_l1: 0.0
+  lambda_l2: 0.0
+jour:
+  learning_rate: 0.073481
+  num_leaves: 85
+  min_data_in_leaf: 369
+  feature_fraction: 0.608234
+  bagging_fraction: 0.987964
+  lambda_l1: 0.310444
+  lambda_l2: 1.0e-06

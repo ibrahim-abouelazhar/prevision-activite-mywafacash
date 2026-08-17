@@ -474,17 +474,24 @@ modele_lgbm:
   #   tous_sauf_batch  : idem, sans les produits de regime batch.
   #   produits_servis  : uniquement ceux que la maille sert (maille_prevision).
   #
-  # A 15 MIN : `tous_sauf_batch`, decision D-050. La forme intra-journaliere du
-  # batch est un artefact de traitement automatique — elle n'enseigne rien a
-  # personne — et ses creneaux a 100 711 transactions ecrasent le gradient de la
-  # perte de Poisson : le modele ne convergeait pas.
+  # A 15 MIN ET A L'HEURE : `produits_servis`, decision D-059 (remplace D-050).
+  # Une fois l'arret anticipe rendu equitable (D-058), l'ablation de perimetre de
+  # 6c donne une lecture nette : a 15 minutes `tous_sauf_batch` et
+  # `produits_servis` sont indiscernables (2,5433 contre 2,5462, soit 0,1 %) — les
+  # 25 produits creux ne sont ni utiles ni nuisibles ; a l'heure l'ecart est franc
+  # en faveur de `produits_servis`, 5 produits sur 5 au niveau de leur baseline
+  # contre 1 sur 5 pour `tous_produits`.
+  # Le motif du retrait du batch (D-050) reste valable, il est simplement absorbe :
+  # `produits_servis` exclut le batch a 15 minutes puisqu'il n'y est pas servi.
   # AU JOUR : le batch est legitimement servi a cette maille (D-005), il ne peut
-  # donc pas en etre retire.
-  # L'ablation a trois variantes reste prevue a l'etape 7 comme experience
-  # documentee, plus comme prealable.
+  # donc pas en etre retire — le perimetre y reste `tous_produits`.
+  #
+  # Verrouille par tests/test_modele.py::TestPerimetreEntrainement. Ce test encode
+  # une DECISION : il ne se realigne pas sur la configuration, c'est la
+  # configuration qui suit le journal.
   perimetre_entrainement:
-    "15min": "tous_sauf_batch"
-    "heure": "tous_produits"
+    "15min": "produits_servis"
+    "heure": "produits_servis"
     "jour":  "tous_produits"
 
   # Produits journalises par lot. Leur horodatage ne reflete pas une demande
@@ -520,6 +527,120 @@ modele_lgbm:
   # dimension sans rien apporter a un modele a base d'arbres.
   colonnes_categorielles: ["produit", "regime_tarifaire"]
 
+modele_final:
+  # Configuration du MODELE FINAL 15 minutes (etape 11, D-065). Section SEPAREE
+  # de `modele_lgbm` a dessein : ce dernier decrit les entrainements AVEC
+  # validation — `num_boost_round: 3000` y est un plafond que l'arret anticipe ne
+  # doit jamais atteindre, pas un nombre d'iterations. Ecraser cette valeur par
+  # 1100 casserait 6b, 6c, 7, 8 et 10, qui reposent tous sur l'arret anticipe.
+  #
+  # Les HYPERPARAMETRES D'APPRENTISSAGE ne sont PAS redupliques ici : ils sont
+  # lus dans `modele_lgbm` (learning_rate, num_leaves, min_data_in_leaf,
+  # feature_fraction, bagging_fraction, bagging_freq, lambda_l2, seed). Deux
+  # copies divergeraient tot ou tard, et rien ne signalerait laquelle a servi.
+  # Cette section ne porte que ce qui DIFFERE de l'entrainement avec validation.
+  maille: "15min"
+
+  # Le modele final n'a AUCUNE fenetre de validation : il s'entraine sur tout le
+  # developpement (date < decoupage.date_debut_test). `num_iterations` doit donc
+  # etre fixe a l'avance, et il l'a ete a l'etape 10 sur les 11 fenetres du
+  # backtesting glissant (reports/iterations_finales_10.md, critere du regret
+  # moyen minimal : 0,80 % de regret moyen, 3,93 % au pire cas).
+  # Les `best_iteration` des 11 fenetres s'etalent de 411 a 1828 — un facteur 4,4.
+  # Leur moyenne (887) aurait ete un choix par defaut, pas un choix raisonne.
+  num_iterations: 1100
+
+  # Aucun arret anticipe : il n'a plus rien sur quoi s'arreter. Declare
+  # explicitement plutot que sous-entendu — un lecteur doit pouvoir constater
+  # l'absence, pas la deduire du silence.
+  early_stopping: false
+
+  # Objectif de reference du projet. Tweedie 1.3 a ete evalue sur 11 fenetres a
+  # l'etape 10 et n'a pas ete retenu.
+  objective: "poisson"
+
+  # `metric: l1` est le protocole sous lequel 1100 a ete SELECTIONNE (D-064).
+  # Aucune metrique n'est evaluee pendant l'entrainement final — il n'y a pas de
+  # jeu de validation. La cle est ici pour la coherence de la trace : sans elle,
+  # rien ne relierait la valeur retenue au protocole qui l'a produite.
+  metric: "l1"
+
+  # Perimetre : les 13 produits servis a 15 minutes. La liste n'est PAS
+  # enumeree ici — elle se deduit de `maille_prevision` via `maille_du_produit`,
+  # source unique de verite. `modele_lgbm.perimetre_entrainement["15min"]` vaut
+  # `produits_servis` (D-059/D-063) et fait le filtrage. Seul l'EFFECTIF attendu
+  # est declare, comme controle : un produit deporte a une autre maille sans
+  # decision fait echouer le pipeline au lieu de le laisser deriver en silence.
+  n_produits_attendus: 13
+
+  # Effectif attendu du jeu de variables, meme role de controle. Les 47 noms sont
+  # figes dans src/models/run_final.py (FEATURES_ATTENDUES) : leur ORDRE fait
+  # partie du contrat — LightGBM stocke ses variables par position — et une liste
+  # ordonnee de 47 noms dans un YAML de configuration serait illisible et
+  # invérifiable a l'oeil.
+  n_features_attendues: 47
+
+  chemin_modele: models/final_15min.txt
+  chemin_metadonnees: models/final_15min_metadonnees.json
+
+modele_final_heure:
+  # Configuration du MODELE FINAL HORAIRE — modele C (etape 13, D-067).
+  # Section STRICTEMENT SEPAREE de `modele_final`, qui decrit le modele A a
+  # 15 minutes et reste INCHANGE. Les deux modeles finaux coexistent : ils ne
+  # partagent ni maille, ni nombre d'iterations, ni jeu de variables, et aucune
+  # cle de l'un ne doit etre lue par l'autre.
+  #
+  # Comme pour `modele_final`, les HYPERPARAMETRES D'APPRENTISSAGE ne sont pas
+  # redupliques ici : ils sont lus dans `modele_lgbm` (learning_rate,
+  # num_leaves, min_data_in_leaf, feature_fraction, bagging_fraction,
+  # bagging_freq, lambda_l2, seed). Cette section ne porte que ce qui DIFFERE
+  # d'un entrainement avec validation.
+  maille: "heure"
+
+  # Le modele final n'a AUCUNE fenetre de validation : il s'entraine sur tout le
+  # developpement (date < decoupage.date_debut_test). `num_iterations` doit donc
+  # etre fixe a l'avance, et il l'a ete par le backtesting horaire preparatoire
+  # sur les 4 PLIS OFFICIELS (reports/audit_modele_A_preparation_C.md §C3), sous
+  # la MEME regle pre-enregistree que le modele A : regret moyen minimal sur
+  # `mae_projet` (moyenne non ponderee par produit, D-026).
+  # Resultat : regret moyen 0,176 %, regret max 0,615 %.
+  # Les `best_iteration` des 4 plis s'etalent de 171 a 229, et les optima par pli
+  # de 250 a 600 — leur moyenne aurait ete un choix par defaut, pas un choix
+  # raisonne. Le critere minimax aurait donne 400 ; le projet retient le regret
+  # MOYEN, comme pour A. Aucune regle nouvelle n'a ete inventee pour C.
+  num_iterations: 300
+
+  # Aucun arret anticipe : il n'a plus rien sur quoi s'arreter. Declare
+  # explicitement plutot que sous-entendu.
+  early_stopping: false
+
+  # Objectif de reference du projet. Tweedie n'a PAS ete lance sur le groupe C,
+  # et c'est un choix argumente : la variance de Pearson y vaut 1,188 pour 1,000
+  # attendu sous Poisson (reports/selection_modeles_finaux.md §4).
+  objective: "poisson"
+
+  # `metric: l1` est le protocole sous lequel 300 a ete SELECTIONNE (D-064).
+  # Aucune metrique n'est evaluee pendant l'entrainement final — il n'y a pas de
+  # jeu de validation. La cle est ici pour la coherence de la trace.
+  metric: "l1"
+
+  # Perimetre : les 5 produits servis a l'heure. La liste n'est PAS enumeree
+  # ici — elle se deduit de `maille_prevision` via `maille_du_produit`, source
+  # unique de verite, et `modele_lgbm.perimetre_entrainement["heure"]` vaut
+  # `produits_servis` (D-059) et fait le filtrage. Seul l'EFFECTIF attendu est
+  # declare, comme controle.
+  n_produits_attendus: 5
+
+  # Effectif attendu du jeu de variables. 43 et non 47 : les decalages et les
+  # fenetres glissantes sont definis EN PAS DE LA MAILLE (`features.lags_slots`
+  # et `features.rolling_windows`), la liste horaire n'est donc pas celle de
+  # 15 minutes. Les 43 noms sont figes, dans l'ordre, dans
+  # src/models/run_final_heure.py (FEATURES_ATTENDUES_HEURE).
+  n_features_attendues: 43
+
+  chemin_modele: models/final_heure.txt
+  chemin_metadonnees: models/final_heure_metadonnees.json
+
 metriques:
   # Regle CONDITIONNELLE et non constante par maille (note de cadrage 5.5) :
   # le MASE est principal partout, la deviance de Poisson prend le relais
@@ -550,3 +671,17 @@ metriques:
 mlflow:
   tracking_uri: "file:./mlruns"
   experiment_name: "wafacash_prevision_multi_produits"
+
+modele_deepar:
+  context_length:
+    "15min": 96
+    "heure": 24
+    "jour": 7
+  prediction_length: 1
+  epochs: 10
+  batch_size: 64
+  learning_rate: 0.001
+  num_layers: 2
+  hidden_size: 40
+  dropout_rate: 0.1
+  distribution: "NegativeBinomial"

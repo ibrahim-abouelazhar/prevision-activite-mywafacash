@@ -53,24 +53,56 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-# Cles de `modele_lgbm` qui pilotent la boucle et non l'apprentissage : elles ne
-# sont pas transmises a LightGBM.
+# Cles de `modele_lgbm` qui pilotent la boucle, le perimetre ou la restitution,
+# et non l'apprentissage : elles ne sont **jamais** transmises a LightGBM.
+#
+# Les quatre dernieres etaient transmises jusqu'ici. LightGBM les ignorait
+# silencieusement, mais une cle inconnue n'est jamais une garantie : une version
+# ulterieure peut lui donner un sens, et `produits_batch` est une LISTE de
+# libelles produit — elle n'a rien a faire dans un dictionnaire de parametres.
 _CLES_HORS_LGBM = (
     "num_boost_round",
     "early_stopping_rounds",
     "perimetre_entrainement",
     "colonnes_exclues",
     "colonnes_categorielles",
+    "produits_batch",
+    "iterations_minimum_convergence",
+    "prefixes_exclus",
 )
 
 
-def parametres_lgbm(config: dict) -> dict:
-    """Hyperparametres transmis a LightGBM, lus depuis la configuration.
+def parametres_lgbm(
+    config: dict, maille: str = None, hyperparametres: dict | None = None,
+) -> dict:
+    """Hyperparametres transmis a LightGBM, lus depuis ``modele_lgbm``.
 
-    Rien n'est en dur : la session 6b les fige, l'etape 8 les reglera, et le
-    diff de ``config.yaml`` racontera l'histoire.
+    **``config/hyperparametres_optimises.yaml`` n'est PAS lu ici** — et ce
+    silence est la decision D-061, pas un oubli. L'etude Optuna de l'etape 7 a
+    mesure l'apport de ces valeurs contre un temoin a dispositif rigoureusement
+    egal : **+0,06 % a 15 minutes et +0,49 % a l'heure**, deux a trois ordres de
+    grandeur sous la dispersion inter-plis. Les substituer par defaut rendrait
+    6a, 6b et 6c incomparables pour un gain nul.
+
+    Le risque n'est pas theorique. Les valeurs retenues au ``jour`` sont, au
+    dernier chiffre, celles de ``15min`` : un essai d'amorcage aleatoire que le
+    TPE n'a jamais quitte, faute d'essais complets. Leur ``min_data_in_leaf`` de
+    369 depasse ce qu'une maille de 9 700 lignes peut fournir — applique par
+    defaut, il empeche **tout** decoupage, et le modele se fige a une iteration
+    en predisant une constante. Sans lever la moindre erreur.
+
+    Parameters
+    ----------
+    maille : str, optional
+        Conserve pour la signature ; aucun effet sur les hyperparametres.
+    hyperparametres : dict, optional
+        Substitution **explicite**, seule voie par laquelle des valeurs autres
+        que celles de ``modele_lgbm`` atteignent LightGBM. C'est ce que fait
+        ``optimize_lgbm`` a chaque essai, sur une copie de la configuration.
     """
-    bloc = config["modele_lgbm"]
+    bloc = dict(config["modele_lgbm"])
+    if hyperparametres:
+        bloc.update(hyperparametres)
     return {cle: valeur for cle, valeur in bloc.items() if cle not in _CLES_HORS_LGBM}
 
 
@@ -103,9 +135,21 @@ def colonnes_explicatives(df: pd.DataFrame, config: dict) -> list[str]:
 
 
 def colonnes_categorielles(df: pd.DataFrame, config: dict) -> list[str]:
-    """Variables categorielles natives effectivement presentes."""
+    """Variables categorielles natives effectivement **retenues**.
+
+    Le filtre porte sur les colonnes explicatives, et non sur les colonnes du
+    DataFrame : une categorielle declaree mais ECARTEE par ``colonnes_exclues``
+    ne doit pas etre annoncee a LightGBM, qui leve alors
+
+        Wrong type(str) or unknown name(produit) in categorical_feature
+
+    parce qu'il ne la trouve pas dans la matrice qu'on lui passe. Le cas se
+    produit des qu'une experience retire une categorielle du jeu — l'ablation de
+    la famille ``produit`` a l'etape 8.4 est la premiere a le faire.
+    """
     declarees = config["modele_lgbm"]["colonnes_categorielles"]
-    return [colonne for colonne in declarees if colonne in df.columns]
+    retenues = set(colonnes_explicatives(df, config))
+    return [colonne for colonne in declarees if colonne in retenues]
 
 
 def preparer_categorielles(df: pd.DataFrame, config: dict) -> pd.DataFrame:
@@ -204,15 +248,16 @@ def entrainer(
     config: dict,
     maille: str,
     colonne_cible: str = "nb_transactions",
-    filtrer_validation: bool = False,
+    filtrer_validation: bool = True,
 ) -> tuple:
     """Entraine un modele sur un pli, avec arret anticipe sur sa validation.
 
     Parameters
     ----------
     filtrer_validation : bool
-        Applique le meme perimetre au jeu qui pilote l'arret anticipe. ``False``
-        par defaut, pour reproduire le comportement de la session 6b.
+        Applique le meme perimetre au jeu qui pilote l'arret anticipe. ``True``
+        par defaut depuis l'etape 7, actant le diagnostic 6c : le jeu de
+        validation non filtre coupait l'apprentissage prematurement.
 
     Returns
     -------
@@ -223,7 +268,7 @@ def entrainer(
 
     colonnes = colonnes_explicatives(entrainement, config)
     categorielles = colonnes_categorielles(entrainement, config)
-    parametres = parametres_lgbm(config)
+    parametres = parametres_lgbm(config, maille)
 
     # Les lignes a cible inconnue sortent de l'entrainement : le modele ne doit
     # pas apprendre sur des valeurs qu'on ne connait pas. Celles a VARIABLE

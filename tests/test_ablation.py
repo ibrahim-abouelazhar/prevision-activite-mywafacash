@@ -59,10 +59,10 @@ def panel_factice() -> pd.DataFrame:
 class TestFiltrerValidation:
     """Le périmètre doit pouvoir s'appliquer au jeu qui pilote l'arrêt anticipé."""
 
-    def test_par_defaut_la_validation_garde_tous_les_produits(
+    def test_par_defaut_la_validation_est_filtree(
         self, panel_factice, config
     ):
-        """Comportement de la session 6b, conservé pour la reproductibilité."""
+        """Depuis l'etape 7, le defaut est ``True`` (correctif 6c acte)."""
         variante = copy.deepcopy(config)
         variante["modele_lgbm"]["perimetre_entrainement"] = "tous_sauf_batch"
         variante["modele_lgbm"]["produits_batch"] = ["batch"]
@@ -73,6 +73,25 @@ class TestFiltrerValidation:
         train = prepare[prepare["date"] < "2025-06-01"]
         valid = prepare[prepare["date"] >= "2025-06-01"]
         _, rapport = lgbm.entrainer(train, valid, variante, "jour")
+
+        assert rapport["validation_filtree"] is True
+
+    def test_on_peut_forcer_le_filtre_a_false(
+        self, panel_factice, config
+    ):
+        """Reproductibilite 6b : ``filtrer_validation=False`` reste accessible."""
+        variante = copy.deepcopy(config)
+        variante["modele_lgbm"]["perimetre_entrainement"] = "tous_sauf_batch"
+        variante["modele_lgbm"]["produits_batch"] = ["batch"]
+        variante["modele_lgbm"]["num_boost_round"] = 10
+        variante["modele_lgbm"]["min_data_in_leaf"] = 5
+
+        prepare = lgbm.preparer_categorielles(panel_factice, variante)
+        train = prepare[prepare["date"] < "2025-06-01"]
+        valid = prepare[prepare["date"] >= "2025-06-01"]
+        _, rapport = lgbm.entrainer(
+            train, valid, variante, "jour", filtrer_validation=False,
+        )
 
         assert rapport["validation_filtree"] is False
         assert rapport["lignes_validation"] == len(valid)

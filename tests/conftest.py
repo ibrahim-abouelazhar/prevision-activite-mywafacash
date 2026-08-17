@@ -16,6 +16,21 @@ import numpy as np
 import pandas as pd
 import pytest
 
+
+def pytest_configure(config):
+    """Déclare les marqueurs personnalisés du projet.
+
+    `lent` marque les tests qui entraînent réellement un modèle sur les données
+    de développement. Ils vérifient le DISPOSITIF (le modèle apprend-il, reçoit-il
+    les bonnes variables) et non la performance, mais coûtent plusieurs minutes.
+
+        pytest -m "not lent"    # suite rapide
+    """
+    config.addinivalue_line(
+        "markers", "lent: test entraînant un vrai modèle (plusieurs minutes)",
+    )
+
+
 # Format d'horodatage du fichier réel, appliqué explicitement (jamais inféré).
 FORMAT_DATE_SOURCE = "%Y-%m-%d %H:%M:%S"
 

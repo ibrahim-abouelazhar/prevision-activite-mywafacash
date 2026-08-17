@@ -24,6 +24,14 @@ logger = logging.getLogger(__name__)
 # Mailles de modelisation autorisees (note de cadrage 4.2).
 MAILLES = ("15min", "heure", "jour")
 
+# Hyperparametres issus de l'optimisation Optuna (etape 7). Ils vivent dans un
+# fichier SEPARE, et non dans config/config.yaml : ce dernier est ecrit a la main
+# et documente par ses commentaires, qu'une reecriture par `yaml.dump` detruirait
+# integralement. Un fichier genere ne doit jamais partager le support d'un
+# fichier redige. L'absence du fichier n'est pas une erreur — il n'existe qu'une
+# fois l'etape 7 passee.
+CHEMIN_HYPERPARAMETRES_OPTIMISES = "config/hyperparametres_optimises.yaml"
+
 # Champs obligatoires de chaque entree de anomalies.periodes_suspectes.
 _CHAMPS_PERIODE_SUSPECTE = ("date", "slot_debut", "slot_fin", "produits", "motif")
 
@@ -51,6 +59,7 @@ _CLES_OBLIGATOIRES = [
     "features",
     "modelisation",
     "modele_lgbm",
+    "modele_final",
     "decoupage",
     "baselines",
     "metriques",
@@ -88,6 +97,13 @@ _CLES_IMBRIQUEES_OBLIGATOIRES = [
     "modele_lgbm.produits_batch",
     "modele_lgbm.colonnes_exclues",
     "modele_lgbm.colonnes_categorielles",
+    "modele_final.maille",
+    "modele_final.num_iterations",
+    "modele_final.early_stopping",
+    "modele_final.objective",
+    "modele_final.metric",
+    "modele_final.n_produits_attendus",
+    "modele_final.n_features_attendues",
     "maille_prevision.defaut",
     "maille_prevision.par_produit",
     "features.lags_slots",
@@ -172,9 +188,56 @@ def load_config(chemin: str = "config/config.yaml") -> dict:
     _valider_decoupage(config, chemin)
     _valider_baselines(config, chemin)
     _valider_perimetre_entrainement(config, chemin)
+    _valider_modele_final(config, chemin)
+    if "modele_final_heure" in config:
+        _valider_modele_final(config, chemin, section="modele_final_heure")
+
+    config["hyperparametres_optimises"] = _charger_hyperparametres_optimises()
 
     logger.debug("Configuration chargee depuis %s", chemin_config.resolve())
     return config
+
+
+def _charger_hyperparametres_optimises(
+    chemin: str = CHEMIN_HYPERPARAMETRES_OPTIMISES,
+) -> dict:
+    """Lit le fichier annexe des hyperparametres optimises, s'il existe.
+
+    Retourne un dictionnaire indexe par maille, vide si le fichier est absent —
+    ce qui est le cas normal avant l'etape 7. On ne leve donc pas : la
+    configuration reste utilisable avec les hyperparametres figes.
+    """
+    fichier = Path(chemin)
+    if not fichier.exists():
+        return {}
+
+    with open(fichier, encoding="utf-8") as f:
+        contenu = yaml.safe_load(f) or {}
+
+    if not isinstance(contenu, dict):
+        raise ValueError(  # noqa: TRY004 - defaut de contenu du fichier YAML
+            f"{chemin} ne contient pas un dictionnaire YAML indexe par maille "
+            f"(type obtenu : {type(contenu).__name__})."
+        )
+    inconnues = [m for m in contenu if m not in MAILLES]
+    if inconnues:
+        raise ValueError(
+            f"Mailles inconnues dans {chemin} : {inconnues}. "
+            f"Valeurs admises : {list(MAILLES)}"
+        )
+    return contenu
+
+
+def hyperparametres_optimises(config: dict, maille: str) -> dict:
+    """Hyperparametres retenus par Optuna pour une maille, ou ``{}``.
+
+    **Ils ne sont pas appliques automatiquement.** L'etape 7 a mesure leur apport
+    a +0,06 % a 15 minutes et +0,49 % a l'heure — en deca de la dispersion
+    inter-plis. Les substituer aux valeurs figees de ``modele_lgbm`` changerait
+    les chiffres de toutes les sessions anterieures pour un gain nul ; c'est un
+    arbitrage de l'etape 8, pas un effet de bord du chargement (D-061).
+    """
+    return dict((config.get("hyperparametres_optimises") or {}).get(maille, {}))
 
 
 def _valider_dictionnaires_par_maille(config: dict, chemin: str) -> None:
@@ -347,10 +410,11 @@ def _valider_baselines(config: dict, chemin: str) -> None:
 def _valider_perimetre_entrainement(config: dict, chemin: str) -> None:
     """Valide ``modele_lgbm.perimetre_entrainement`` et ``produits_batch``.
 
-    Le perimetre est declare **par maille** : il vaut ``tous_sauf_batch`` a
-    15 minutes (D-050) et ``tous_produits`` au jour, ou le batch est
-    legitimement servi. Une maille absente ne leverait rien au chargement mais
-    produirait un ``KeyError`` au milieu d'un entrainement de plusieurs minutes.
+    Le perimetre est declare **par maille** : il vaut ``produits_servis`` a
+    15 minutes et a l'heure (D-059, qui remplace D-050) et ``tous_produits`` au
+    jour, ou le batch est legitimement servi (D-005). Une maille absente ne
+    leverait rien au chargement mais produirait un ``KeyError`` au milieu d'un
+    entrainement de plusieurs minutes.
     """
     from src.models.lightgbm_model import PERIMETRES
 
@@ -377,6 +441,146 @@ def _valider_perimetre_entrainement(config: dict, chemin: str) -> None:
             "maille demande 'tous_sauf_batch' : le filtre ne retirerait rien et "
             "le modele divergerait sans qu'aucune erreur ne se leve."
         )
+
+
+def _valider_modele_final(config: dict, chemin: str, section: str = "modele_final") -> None:
+    """Valide un bloc de modele final (etape 11, D-065 ; etape 13, D-067).
+
+    ``section`` designe le bloc controle : ``modele_final`` pour le modele A a
+    15 minutes, ``modele_final_heure`` pour le modele C a l'heure. Les deux
+    obeissent **aux memes regles** — c'est la raison d'etre du parametre : un
+    second validateur recopie divergerait du premier, et le modele C serait alors
+    moins bien protege que le modele A sans que rien ne le signale.
+
+    Cette section decrit un entrainement **sans validation** : ``num_iterations``
+    y est un nombre d'iterations FIXE, et non un plafond que l'arret anticipe
+    viendrait tronquer. Trois controles, chacun ferme une derive silencieuse :
+
+    1. ``num_iterations`` entier strictement positif — une valeur nulle ou
+       negative donnerait un modele a zero arbre, qui predit une constante sans
+       lever la moindre erreur ;
+    2. ``early_stopping`` doit valoir ``false`` — l'entrainement final n'a aucun
+       jeu de validation ; un arret anticipe y serait sans objet ou, pire,
+       tronquerait le booster sous le nombre d'iterations decide ;
+    3. la maille du modele final doit etre une maille connue, et son perimetre
+       d'entrainement doit valoir ``produits_servis`` — c'est ce qui garantit
+       que les 13 produits se deduisent de ``maille_prevision`` sans qu'aucune
+       liste ne soit dupliquee (D-065).
+    """
+    bloc = config[section]
+    if not isinstance(bloc, dict):
+        raise ValueError(  # noqa: TRY004 - defaut de contenu du fichier YAML
+            f"{section!r} doit etre un dictionnaire dans {chemin} "
+            f"(type obtenu : {type(bloc).__name__})."
+        )
+
+    iterations = bloc["num_iterations"]
+    if not isinstance(iterations, int) or isinstance(iterations, bool) or iterations < 1:
+        raise ValueError(
+            f"'{section}.num_iterations' doit etre un entier strictement "
+            f"positif dans {chemin} (valeur obtenue : {iterations!r}). "
+            "L'entrainement final n'a pas de validation : cette valeur est le "
+            "nombre d'iterations REEL, pas un plafond."
+        )
+
+    if bloc["early_stopping"] is not False:
+        raise ValueError(
+            f"'{section}.early_stopping' vaut {bloc['early_stopping']!r} dans "
+            f"{chemin}, or l'entrainement final n'a AUCUN jeu de validation. Un "
+            "arret anticipe y serait sans objet, ou tronquerait le booster sous "
+            f"les {iterations} iterations decidees au backtesting (D-065, D-067)."
+        )
+
+    maille = bloc["maille"]
+    if maille not in MAILLES:
+        raise ValueError(
+            f"'{section}.maille' vaut {maille!r} dans {chemin}, "
+            f"valeurs admises : {list(MAILLES)}"
+        )
+
+    for cle in ("n_produits_attendus", "n_features_attendues"):
+        valeur = bloc[cle]
+        if not isinstance(valeur, int) or isinstance(valeur, bool) or valeur < 1:
+            raise ValueError(
+                f"'{section}.{cle}' doit etre un entier strictement positif "
+                f"dans {chemin} (valeur obtenue : {valeur!r})."
+            )
+
+    # Le perimetre du modele final n'est pas declare dans `modele_final` : il est
+    # lu dans `modele_lgbm.perimetre_entrainement`, source unique. Encore
+    # faut-il qu'il vaille `produits_servis` a cette maille, sans quoi les
+    # 13 produits ne se deduiraient plus de `maille_prevision`.
+    declare = config["modele_lgbm"]["perimetre_entrainement"]
+    perimetre = declare[maille] if isinstance(declare, dict) else declare
+    if perimetre != "produits_servis":
+        raise ValueError(
+            f"Incoherence dans {chemin} : le modele final travaille a la maille "
+            f"{maille!r}, dont le perimetre d'entrainement vaut {perimetre!r} et "
+            "non 'produits_servis'. Les produits servis a cette maille ne se "
+            "deduiraient plus de 'maille_prevision', et le perimetre du modele "
+            "final ne serait plus celui du backtesting qui l'a valide (D-059, "
+            "D-063, D-065)."
+        )
+
+
+def parametres_modele_final(config: dict) -> dict:
+    """Configuration du modele final, sous forme normalisee (D-065).
+
+    Les hyperparametres d'apprentissage ne sont **pas** inclus : ils vivent dans
+    ``modele_lgbm`` et sont lus par :func:`lightgbm_model.parametres_lgbm`. Ce
+    bloc ne porte que ce qui DIFFERE d'un entrainement avec validation.
+    """
+    bloc = config["modele_final"]
+    return {
+        "maille": str(bloc["maille"]),
+        "num_iterations": int(bloc["num_iterations"]),
+        "early_stopping": bool(bloc["early_stopping"]),
+        "objective": str(bloc["objective"]),
+        "metric": str(bloc["metric"]),
+        "n_produits_attendus": int(bloc["n_produits_attendus"]),
+        "n_features_attendues": int(bloc["n_features_attendues"]),
+        "chemin_modele": str(bloc.get("chemin_modele", "models/final_15min.txt")),
+        "chemin_metadonnees": str(
+            bloc.get("chemin_metadonnees", "models/final_15min_metadonnees.json")
+        ),
+    }
+
+
+def parametres_modele_final_heure(config: dict) -> dict:
+    """Configuration du modele final HORAIRE — modele C (D-067).
+
+    Strict pendant de :func:`parametres_modele_final`, sur la section
+    ``modele_final_heure``. Les deux blocs sont **disjoints** : lire l'un pour
+    l'autre donnerait 1100 iterations et 47 variables au modele C, qui n'en a ni
+    l'une ni l'autre. Comme pour A, les hyperparametres d'apprentissage ne sont
+    pas inclus : ils vivent dans ``modele_lgbm``.
+    """
+    bloc = config["modele_final_heure"]
+    return {
+        "maille": str(bloc["maille"]),
+        "num_iterations": int(bloc["num_iterations"]),
+        "early_stopping": bool(bloc["early_stopping"]),
+        "objective": str(bloc["objective"]),
+        "metric": str(bloc["metric"]),
+        "n_produits_attendus": int(bloc["n_produits_attendus"]),
+        "n_features_attendues": int(bloc["n_features_attendues"]),
+        "chemin_modele": str(bloc.get("chemin_modele", "models/final_heure.txt")),
+        "chemin_metadonnees": str(
+            bloc.get("chemin_metadonnees", "models/final_heure_metadonnees.json")
+        ),
+    }
+
+
+def produits_de_la_maille(config: dict, maille: str, produits: list[str]) -> list[str]:
+    """Produits SERVIS a une maille, parmi ceux presents dans les donnees.
+
+    Source unique de verite du perimetre : la liste se **deduit** de
+    ``maille_prevision`` via :func:`maille_du_produit`, elle n'est enumeree nulle
+    part. Les 13 produits de la maille 15 minutes ne sont d'ailleurs pas nommes
+    dans ``maille_prevision.par_produit`` — ce bloc ne liste que les produits
+    deportes a l'heure ou au jour, et les autres tombent sur ``defaut``.
+    """
+    return sorted({p for p in map(str, produits) if maille_du_produit(config, p) == maille})
 
 
 def parametres_validation(config: dict) -> dict:
