@@ -591,3 +591,260 @@ def _max_maj(lignes: list[dict]) -> str | None:
     if not valeurs:
         return None
     return _en_datetime(max(valeurs)).isoformat()
+
+
+# ---------------------------------------------------------------------------
+# Vue « prochain creneau a predire » (etape P9-5)
+# ---------------------------------------------------------------------------
+#
+# La vue `/api/activite` rend une JOURNEE entiere. La vue metier de P9-5 rend
+# UN creneau — le prochain a predire — replace dans son historique : les 8
+# occurrences precedentes du meme jour de semaine au meme creneau, le profil,
+# la prevision, et le reel du jour des qu'il arrive.
+#
+# Rien n'est recalcule ici. Le creneau cible se DEDUIT du watermark du batch,
+# par les memes fonctions que le reste du module (`bornes_slot`, `est_traitee`),
+# et jamais de `datetime.now()` : pendant une demonstration, l'horloge de la
+# machine et le temps simule du scenario n'ont aucune raison de coincider, et
+# c'est le temps simule qui fait foi.
+
+#: Profondeur de l'historique rendu par `/api/creneau`. Huit occurrences, comme
+#: le `nb_jours_analyse` des profils : les deux vues parlent alors de la meme
+#: profondeur, et le profil affiche a cote de l'historique le resume vraiment.
+SEMAINES_HISTORIQUE = 8
+
+
+class CreneauIndisponible(RuntimeError):
+    """Aucun creneau cible ne peut etre designe (watermark inconnu)."""
+
+
+def cardinal_grille(niveau: str) -> int | None:
+    """Cardinalite de la grille, lue du module qui ECRIT. Jamais redite ici."""
+    from src.data.batch_agregation import SLOTS_PAR_NIVEAU
+
+    return SLOTS_PAR_NIVEAU[niveau]
+
+
+def slot_cible(watermark: dt.datetime, niveau: str) -> tuple[int | None, dt.date]:
+    """Le PREMIER creneau non integralement traite, et sa date.
+
+    Definition retenue : le creneau cible est celui dont `heure_fin >
+    watermark` — donc le creneau qui CONTIENT le watermark quand celui-ci tombe
+    en son milieu, et le creneau qui COMMENCE au watermark quand celui-ci tombe
+    sur une frontiere.
+
+    Ce choix n'est pas une convenance : c'est le complement exact de
+    `est_traitee`, qui declare traitee une periode si et seulement si
+    `heure_fin <= watermark`. Le creneau cible est donc, par construction, le
+    premier que `est_traitee` refuse encore — les deux notions ne peuvent pas
+    diverger au premier changement de maille.
+
+    Consequence assumee a la maille `heure` avec un watermark a 12:30 : la cible
+    est `[12:00, 13:00[`, ecrite en base mais PARTIELLE. Son reel est rendu
+    `null`, parce qu'un comptage incomplet n'est pas une mesure du creneau.
+
+    A la maille `jour`, le creneau est la journee elle-meme : le slot vaut
+    `None`, et la date est celle du jour que le watermark n'a pas encore clos.
+    """
+    from src.data.batch_agregation import PAS_PAR_NIVEAU
+
+    if niveau not in PAS_PAR_NIVEAU:
+        raise NiveauIncoherent(f"niveau {niveau!r} inconnu pour le creneau cible")
+
+    if niveau == "jour":
+        # Un watermark a minuit pile clot la veille : le jour cible est celui
+        # qui commence a cet instant. Au-dela de minuit, c'est le jour courant
+        # qui reste ouvert.
+        return None, watermark.date()
+
+    pas = PAS_PAR_NIVEAU[niveau].to_pytimedelta()
+    minuit = dt.datetime.combine(watermark.date(), dt.time.min)
+    # Nombre de creneaux INTEGRALEMENT ecoules depuis minuit. Le creneau
+    # suivant, d'indice 1-base `ecoules + 1`, est le premier dont la fin est
+    # strictement posterieure au watermark.
+    ecoules = int((watermark - minuit) // pas)
+    cardinal = cardinal_grille(niveau)
+    if ecoules >= cardinal:
+        # Watermark a minuit du lendemain : la cible est le premier creneau du
+        # jour suivant, jamais un slot 97 que la grille ne porte pas.
+        return 1, watermark.date() + dt.timedelta(days=1)
+    return ecoules + 1, watermark.date()
+
+
+def dates_historiques(date: dt.date, semaines: int = SEMAINES_HISTORIQUE) -> list[dt.date]:
+    """Les `semaines` occurrences PRECEDENTES du meme jour de semaine.
+
+    Rendues du plus ancien au plus recent : `S-8` en tete, `S-1` en queue, qui
+    est l'ordre de lecture d'un axe temporel. La date du jour n'en fait PAS
+    partie — elle est le present, pas l'historique — et un recul strict par pas
+    de 7 jours ne peut produire aucune date posterieure au present : c'est ce
+    qui ferme la fuite de donnee future par construction, et non par filtrage.
+    """
+    return [date - dt.timedelta(weeks=k) for k in range(semaines, 0, -1)]
+
+
+def _date_seule(valeur) -> dt.date:
+    """`date_plage` normalisee en `date`. pyodbc peut rendre l'un ou l'autre."""
+    if isinstance(valeur, dt.datetime):
+        return valeur.date()
+    if isinstance(valeur, dt.date):
+        return valeur
+    return _en_datetime(valeur).date()
+
+
+def construire_creneau(
+    produit_id: int,
+    date: dt.date | None = None,
+    niveau: str | None = None,
+    semaines: int = SEMAINES_HISTORIQUE,
+    fabrique_connexion=None,
+) -> dict:
+    """Reponse complete de `/api/creneau` : un creneau et son historique.
+
+    `date` est optionnelle et ne sert qu'a choisir le JOUR observe ; le rang du
+    creneau vient toujours du watermark. Passer une date differente de celle du
+    watermark rend donc le meme rang de creneau, replace sur cette journee-la.
+    """
+    produit = resoudre_produit(produit_id, niveau)
+    niveau_effectif = produit["niveau_agregation"]
+
+    # UNE lecture du watermark, comme dans `construire_activite`. Sans lui,
+    # aucun creneau ne peut etre designe : l'horloge n'en est pas un substitut,
+    # et fabriquer une cible depuis `datetime.now()` ferait diverger le
+    # dashboard du temps simule de la demonstration.
+    marque = watermark_batch(fabrique_connexion=fabrique_connexion)
+    if marque is None:
+        raise CreneauIndisponible(
+            f"le flux {flux_batch()!r} ne porte aucun watermark : aucun creneau "
+            "cible ne peut etre designe sans borne de traitement connue"
+        )
+
+    slot, date_watermark = slot_cible(marque, niveau_effectif)
+    date_cible = date if date is not None else date_watermark
+
+    debut, fin = bornes_slot(slot, date_cible, niveau_effectif)
+    dispo = disponibilite(debut, fin, date_cible, niveau_effectif, marque)
+    traitee = est_traitee(debut, fin, date_cible, niveau_effectif, marque)
+
+    js = jour_semaine(date_cible)
+    tj = type_jour(date_cible)
+
+    # --- historique : le MEME creneau, 8 semaines en arriere ----------------
+    dates = dates_historiques(date_cible, semaines)
+    lignes_historiques = lecture_dashboard.lire_reel_multi_dates(
+        niveau_effectif, produit_id, slot, dates, fabrique_connexion
+    )
+    par_date = {_date_seule(l["date_plage"]): l for l in lignes_historiques}
+
+    historique = []
+    for rang, jour in enumerate(dates):
+        ligne = par_date.get(jour)
+        # Meme trilemme qu'en P9-3c, applique creneau par creneau. Une date
+        # historique est en principe traitee depuis longtemps, mais la regle
+        # n'est pas relachee pour autant : le `0` reste conditionne au
+        # WATERMARK, jamais au simple fait que la date soit passee.
+        debut_h, fin_h = bornes_slot(slot, jour, niveau_effectif)
+        traitee_h = est_traitee(debut_h, fin_h, jour, niveau_effectif, marque)
+        if ligne is not None:
+            valeur = int(ligne["nb_transactions"])
+        elif traitee_h:
+            valeur = 0
+        else:
+            valeur = None
+        historique.append(
+            {
+                "date": jour.isoformat(),
+                # `S-8` .. `S-1`, du plus ancien au plus recent.
+                "label": f"S-{semaines - rang}",
+                "jour_semaine": jour_semaine(jour),
+                "reel": valeur,
+                "traite_par_batch": traitee_h,
+            }
+        )
+
+    # --- profil : LU, jamais recalcule --------------------------------------
+    # `nb_transactions_moyen` de `monitoring_profils_produits` est deja la
+    # moyenne 8 semaines du couple (jour_semaine, type_jour, slot). La
+    # recalculer depuis `historique` creerait une SECONDE definition de la
+    # moyenne, libre de diverger de celle du batch.
+    profil = None
+    if produit["statut_perimetre"] == "actif":
+        profils = lecture_dashboard.lire_profils(
+            niveau_effectif, produit_id, js, tj, fabrique_connexion
+        )
+        for ligne in profils:
+            if _cle_slot(ligne["plage_horaire_id"]) == slot:
+                profil = _profil_json(ligne)
+                break
+
+    # --- prevision : UNE seule, celle du creneau cible ----------------------
+    previsions = lecture_dashboard.lire_previsions(
+        niveau_effectif, produit_id, date_cible, fabrique_connexion
+    )
+    ligne_prev = None
+    for ligne in previsions:
+        if _cle_slot(ligne["plage_horaire_id"]) == slot:
+            ligne_prev = ligne
+            break
+
+    if ligne_prev is None:
+        prediction = {"value": None, "statut": None, "message": None}
+    else:
+        prediction = {
+            "value": _nombre(ligne_prev["prediction"]),
+            "statut": ligne_prev["statut"],
+            "message": ligne_prev["message"],
+        }
+
+    # --- reel du creneau courant --------------------------------------------
+    # Meme regle qu'en P9-3c, dans le meme ordre de priorite : un creneau futur
+    # n'a pas de reel ; une ligne presente vaut sa valeur ; une absence vaut `0`
+    # si et seulement si le batch a couvert la periode ENTIERE.
+    lignes_jour = lecture_dashboard.lire_reel_multi_dates(
+        niveau_effectif, produit_id, slot, [date_cible], fabrique_connexion
+    )
+    ligne_courante = lignes_jour[0] if lignes_jour else None
+
+    if dispo == DISPO_FUTUR:
+        reel_courant = None
+    elif ligne_courante is not None and traitee:
+        reel_courant = int(ligne_courante["nb_transactions"])
+    elif ligne_courante is not None:
+        # Ligne ECRITE mais periode non integralement traitee : comptage
+        # PARTIEL. L'afficher comme le reel du creneau donnerait une valeur
+        # tronquee l'apparence d'une valeur definitive — exactement ce que le
+        # critere `heure_fin <= watermark` de P9-3b sert a eviter.
+        reel_courant = None
+    elif traitee:
+        reel_courant = 0
+    else:
+        reel_courant = None
+
+    return {
+        "produit": {
+            "produit_id": int(produit_id),
+            "libelle": produit["libelle"],
+            "niveau_agregation": niveau_effectif,
+            "statut_perimetre": produit["statut_perimetre"],
+            "strategie_code": produit["strategie_code"],
+        },
+        "niveau_agregation": niveau_effectif,
+        "date_plage": date_cible.isoformat(),
+        "creneau": {
+            "plage_horaire_id": slot,
+            "heure_debut": _iso(debut),
+            "heure_fin": _iso(fin),
+            "statut": dispo,
+            "traite_par_batch": traitee,
+            "jour_semaine": js,
+            "type_jour": tj,
+        },
+        "historique": historique,
+        "profil": profil,
+        "prediction": prediction,
+        "reel_courant": reel_courant,
+        "batch": {
+            "flux": flux_batch(),
+            "watermark": marque.isoformat(),
+        },
+    }

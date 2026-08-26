@@ -168,3 +168,72 @@ def _executer(sql: str, params: tuple, fabrique_connexion=None) -> list[dict]:
         curseur = conn.cursor()
         curseur.execute(sql, params)
         return _lignes(curseur)
+
+
+# ---------------------------------------------------------------------------
+# Lecture multi-dates d'un MEME creneau (etape P9-5)
+# ---------------------------------------------------------------------------
+#
+# La vue « prochain creneau » de P9-5 a besoin du meme creneau observe sur les
+# 8 occurrences precedentes du meme jour de semaine. `lire_reel` ne peut pas
+# servir : elle est bornee sur UNE date et rend les 96 slots de la journee. La
+# repeter huit fois marcherait, mais poserait huit allers-retours SQL la ou un
+# `IN` borne en pose un seul.
+#
+# Cette requete reste dans le meme moule que les autres : `SELECT` seul, bornee
+# sur (niveau, produit, slot) et sur une liste EXPLICITE de dates, entierement
+# parametree. Les dates sont passees en parametres positionnels — jamais
+# interpolees dans la chaine — et leur nombre est celui de la liste recue, donc
+# borne par l'appelant.
+SQL_REEL_MULTI_DATES = f"""
+SELECT  niveau_agregation,
+        produit_id,
+        date_plage,
+        plage_horaire_id,
+        heure_debut,
+        heure_fin,
+        nb_transactions,
+        date_derniere_maj
+FROM    {TABLE_REEL}
+WHERE   niveau_agregation = ?
+  AND   produit_id        = ?
+  AND   {{filtre_slot}}
+  AND   date_plage IN ({{marques}})
+ORDER BY date_plage
+"""
+
+
+def lire_reel_multi_dates(
+    niveau: str,
+    produit_id: int,
+    plage_horaire_id: int | None,
+    dates: list,
+    fabrique_connexion=None,
+) -> list[dict]:
+    """Le REEL d'un MEME creneau sur plusieurs dates, en une seule requete.
+
+    `plage_horaire_id` vaut `None` a la maille `jour`, ou la colonne est `NULL`
+    en base : le filtre devient alors `IS NULL`. Ecrire `= ?` avec un parametre
+    `None` ne ramenerait AUCUNE ligne — en SQL, `NULL = NULL` est inconnu, pas
+    vrai. C'est la seule variation de forme de la requete, et elle est choisie
+    ici et non par l'appelant.
+
+    Une liste de dates vide rend `[]` sans ouvrir de connexion : un `IN ()` est
+    invalide en T-SQL, et la base double ne l'aurait pas signale (piege P8-5).
+    """
+    if not dates:
+        return []
+
+    filtre_slot = (
+        "plage_horaire_id IS NULL"
+        if plage_horaire_id is None
+        else "plage_horaire_id = ?"
+    )
+    marques = ", ".join("?" for _ in dates)
+    sql = SQL_REEL_MULTI_DATES.format(filtre_slot=filtre_slot, marques=marques)
+
+    params: list = [niveau, int(produit_id)]
+    if plage_horaire_id is not None:
+        params.append(int(plage_horaire_id))
+    params.extend(dates)
+    return _executer(sql, tuple(params), fabrique_connexion)

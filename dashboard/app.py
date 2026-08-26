@@ -61,7 +61,7 @@ DELAI_API = float(os.environ.get("MYWAFACASH_API_TIMEOUT", "30"))
 #: Routes relayees, liste FERMEE. Un chemin non liste est refuse plutot que
 #: transmis : le dashboard ne doit pas pouvoir servir de proxy ouvert vers
 #: n'importe quelle route de l'API, presente ou future.
-ROUTES_RELAYEES = ("produits", "activite", "sante")
+ROUTES_RELAYEES = ("produits", "activite", "creneau", "sante")
 
 
 def _erreur_json(code_http: int, code: str, message: str) -> Response:

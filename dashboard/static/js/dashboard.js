@@ -1,4 +1,4 @@
-/* Dashboard MyWafacash — client (etape P9-3).
+/* Dashboard MyWafacash — client (etapes P9-3 et P9-5).
  *
  * Chaine :  navigateur -> /api/* (relais Flask) -> API P9-2 -> SQL Server
  *
@@ -18,6 +18,19 @@
  * courbe (avec `spanGaps: false`), alors qu'un `0` la fait toucher l'axe. C'est
  * exactement la distinction demandee, et c'est pourquoi les `null` de l'API
  * sont transmis TELS QUELS au graphique.
+ *
+ * Vue principale (etape P9-5)
+ * ---------------------------
+ * La vue par defaut n'est plus la journee de 96 creneaux, mais LE PROCHAIN
+ * CRENEAU A PREDIRE : ses 8 occurrences precedentes du meme jour de semaine,
+ * son profil, son unique prediction, et son reel des qu'il est clos et traite.
+ *
+ * Le creneau cible est designe par l'API a partir du WATERMARK du batch. Ce
+ * fichier ne le calcule pas et n'appelle jamais `new Date()` pour decider quel
+ * creneau est en cours : pendant une demonstration, l'horloge de la machine et
+ * le temps simule du scenario ne coincident pas, et c'est le temps simule qui
+ * fait foi. La seule utilisation de l'horloge locale reste l'affichage du
+ * bandeau de date en entete, qui n'entre dans aucune decision metier.
  */
 
 (function () {
@@ -39,6 +52,16 @@
         etatDetail: document.getElementById("etat-detail"),
         mention: document.getElementById("mention-perimetre"),
         horodatage: document.getElementById("pied-horodatage"),
+        // Vue creneau (P9-5).
+        creneauTitre: document.getElementById("creneau-titre"),
+        creneauDate: document.getElementById("creneau-date"),
+        creneauEtat: document.getElementById("creneau-etat"),
+        creneauPrediction: document.getElementById("creneau-prediction"),
+        creneauPredictionNote: document.getElementById("creneau-prediction-note"),
+        creneauReel: document.getElementById("creneau-reel"),
+        creneauProfil: document.getElementById("creneau-profil"),
+        creneauProfilNote: document.getElementById("creneau-profil-note"),
+        dateActive: document.getElementById("filtre-date-active"),
     };
 
     // Couleurs lues depuis le CSS : la palette reste definie a UN seul endroit.
@@ -545,6 +568,289 @@
         );
     }
 
+    // ============================================================ VUE CRENEAU
+    //
+    // Vue metier de P9-5 : le PROCHAIN creneau a predire, replace dans son
+    // historique. Elle remplace la journee de 96 points comme vue principale.
+    //
+    //     S-8 .. S-1   les 8 memes creneaux des 8 semaines precedentes (reel)
+    //     profil       la moyenne historique, en ligne de reference
+    //     aujourd'hui  la prediction, puis le reel des que le creneau est clos
+    //
+    // Le creneau cible n'est PAS calcule ici : il est designe par l'API a
+    // partir du watermark du batch. Le front n'a ni calendrier ni arithmetique
+    // de slot a faire, et ne peut donc pas diverger du temps simule de la
+    // demonstration.
+
+    /** Etiquette d'un creneau : « 12:30 – 12:45 », ou « Journée » au jour. */
+    function libelleCreneau(creneau, niveau) {
+        if (niveau === "jour") { return "Journée"; }
+        const debut = heureCourte(creneau.heure_debut);
+        const fin = heureCourte(creneau.heure_fin);
+        if (debut === null) { return "—"; }
+        return fin === null ? debut : `${debut} – ${fin}`;
+    }
+
+    /** Phrase d'etat du creneau, lue des DEUX booleens que l'API distingue.
+     *
+     *  `statut` parle de l'horloge (futur / en cours / clos), `traite_par_batch`
+     *  parle de la DONNEE. Les fusionner ferait disparaitre le cas le plus
+     *  frequent de la demonstration : creneau clos mais pas encore agrege. */
+    function phraseEtatCreneau(creneau) {
+        if (creneau.traite_par_batch) {
+            return "Créneau clôturé et traité par le batch — réel définitif.";
+        }
+        if (creneau.statut === "futur") {
+            return "Créneau à venir — aucun réel, la prédiction est la seule valeur.";
+        }
+        if (creneau.statut === "en_cours") {
+            return "Créneau en cours — réel non disponible tant qu'il n'est pas clôturé.";
+        }
+        return "Créneau clôturé, pas encore traité par le batch — réel en attente.";
+    }
+
+    /** Remplit le bandeau du creneau cible : titre, etat, prediction, reel. */
+    function majBandeauCreneau(donnees) {
+        const creneau = donnees.creneau;
+        const niveau = donnees.niveau_agregation;
+
+        elements.creneauTitre.textContent = libelleCreneau(creneau, niveau);
+        elements.creneauDate.textContent = donnees.date_plage;
+        elements.creneauEtat.textContent = phraseEtatCreneau(creneau);
+
+        // Prediction : recopiee, jamais fabriquee. Un statut de refus est
+        // affiche avec son motif plutot que masque derriere un tiret muet.
+        const prediction = donnees.prediction || {};
+        elements.creneauPrediction.textContent = nombreAffiche(prediction.value);
+        if (!estAbsent(prediction.statut) && prediction.statut !== "ok") {
+            elements.creneauPredictionNote.textContent =
+                `Prévision ${prediction.statut}${prediction.message ? " — " + prediction.message : ""}`;
+            elements.creneauPredictionNote.hidden = false;
+        } else if (estAbsent(prediction.value)) {
+            elements.creneauPredictionNote.textContent =
+                "Aucune prévision enregistrée pour ce créneau.";
+            elements.creneauPredictionNote.hidden = false;
+        } else {
+            elements.creneauPredictionNote.hidden = true;
+        }
+
+        // Reel : `null` s'affiche « — », JAMAIS 0. C'est toute la regle P9-3c
+        // rendue visible a l'ecran.
+        elements.creneauReel.textContent = nombreAffiche(donnees.reel_courant);
+
+        // Profil : la moyenne LUE, avec sa profondeur.
+        const profil = donnees.profil;
+        if (estAbsent(profil)) {
+            elements.creneauProfil.textContent = "—";
+            elements.creneauProfilNote.textContent = "Aucun profil pour ce créneau.";
+        } else {
+            elements.creneauProfil.textContent = nombreAffiche(profil.nb_transactions_moyen);
+            const jours = profil.nb_jours_analyse;
+            elements.creneauProfilNote.textContent =
+                estAbsent(jours) ? "" : `Moyenne sur ${jours} occurrence(s).`;
+        }
+    }
+
+    /** Le graphique de la vue creneau : S-8..S-1, puis le point du jour.
+     *
+     *  Deux series distinctes sur le MEME axe, et non une seule concatenee :
+     *  l'historique et le jour courant ne sont pas la meme grandeur (l'un est
+     *  observe et definitif, l'autre est en train de se faire). Les melanger
+     *  dans une courbe unique laisserait croire a une continuite qui n'existe
+     *  pas. Le profil traverse le graphique en ligne de reference. */
+    function dessinerCreneau(donnees) {
+        const historique = donnees.historique || [];
+        const etiquettes = historique.map((point) => point.label);
+        etiquettes.push("Aujourd'hui");
+
+        // Historique : les valeurs telles quelles, `null` compris (un creneau
+        // historique non traite reste absent, il ne devient pas zero).
+        const serieHistorique = historique.map((point) => point.reel);
+        serieHistorique.push(null); // rien de l'historique sur la colonne du jour
+
+        // Le jour courant : deux points sur la DERNIERE colonne uniquement.
+        const vides = historique.map(() => null);
+        const seriePrediction = vides.concat([
+            donnees.prediction ? donnees.prediction.value : null,
+        ]);
+        const serieReel = vides.concat([donnees.reel_courant]);
+
+        // Profil : ligne horizontale de reference sur toute la largeur. Ce
+        // n'est pas une valeur par colonne, c'est LA moyenne du creneau ; elle
+        // est donc repetee, et non recalculee point par point.
+        const moyenne = estAbsent(donnees.profil)
+            ? null
+            : donnees.profil.nb_transactions_moyen;
+        const serieProfil = etiquettes.map(() => moyenne);
+
+        const jeux = [
+            {
+                label: "Réel des 8 semaines",
+                data: serieHistorique,
+                borderColor: COULEURS.reel,
+                backgroundColor: COULEURS.predictionAire,
+                borderWidth: 2,
+                fill: true,
+                tension: 0.35,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                spanGaps: false,
+            },
+            {
+                label: "Profil (moyenne)",
+                data: serieProfil,
+                borderColor: COULEURS.profil,
+                backgroundColor: COULEURS.profil,
+                borderWidth: 2,
+                borderDash: [6, 4],
+                fill: false,
+                tension: 0,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                // `spanGaps` reste a `false` comme partout ailleurs : la
+                // moyenne est repetee sur chaque colonne, donc cette serie
+                // n'a aucun trou a enjamber. Autoriser l'enjambement ici
+                // ouvrirait une exception a la regle sans en avoir besoin.
+                spanGaps: false,
+            },
+            {
+                label: "Prédiction",
+                data: seriePrediction,
+                borderColor: COULEURS.prediction,
+                backgroundColor: COULEURS.prediction,
+                borderWidth: 0,
+                fill: false,
+                pointRadius: 7,
+                pointStyle: "rectRot",
+                pointHoverRadius: 9,
+                spanGaps: false,
+            },
+            {
+                label: "Réel du créneau",
+                data: serieReel,
+                borderColor: COULEURS.reel,
+                backgroundColor: COULEURS.reel,
+                borderWidth: 0,
+                fill: false,
+                pointRadius: 7,
+                pointHoverRadius: 9,
+                spanGaps: false,
+            },
+        ];
+
+        if (graphique !== null) {
+            graphique.destroy();
+            graphique = null;
+        }
+
+        graphique = new Chart(elements.canevas.getContext("2d"), {
+            type: "line",
+            data: { labels: etiquettes, datasets: jeux },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (contexte) => {
+                                const valeur = contexte.parsed.y;
+                                const texte = estAbsent(valeur)
+                                    ? "absent"
+                                    : nombreAffiche(valeur);
+                                return `${contexte.dataset.label} : ${texte}`;
+                            },
+                            afterBody: (infos) => {
+                                if (infos.length === 0) { return ""; }
+                                const index = infos[0].dataIndex;
+                                const point = historique[index];
+                                if (!point) {
+                                    // Derniere colonne : le creneau du jour.
+                                    return [donnees.date_plage,
+                                            phraseEtatCreneau(donnees.creneau)];
+                                }
+                                const lignes = [point.date];
+                                if (!point.traite_par_batch) {
+                                    lignes.push("Créneau non traité par le batch");
+                                }
+                                return lignes;
+                            },
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: COULEURS.texte, font: { size: 11 } },
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: COULEURS.bordure, drawBorder: false },
+                        ticks: { color: COULEURS.texte, font: { size: 10 } },
+                    },
+                },
+            },
+        });
+
+        dessinerLegende();
+    }
+
+    /** Charge et affiche le prochain creneau du produit courant.
+     *
+     *  Aucune date n'est envoyee par defaut : c'est le WATERMARK qui choisit le
+     *  jour, cote API. Le champ « date de reference » ne sert qu'a observer un
+     *  autre jour au meme rang de creneau. */
+    async function rafraichirCreneau() {
+        const produit = produitCourant();
+        if (produit === null) { return; }
+
+        const jeton = ++jetonDemande;
+        afficherEtat("Chargement…", produit.libelle, false);
+
+        const parametres = { produit_id: produit.produit_id };
+        if (elements.date.value && elements.dateActive.checked) {
+            parametres.date = elements.date.value;
+        }
+
+        let donnees;
+        try {
+            donnees = await lireApi("/api/creneau", parametres);
+        } catch (erreur) {
+            if (jeton !== jetonDemande) { return; }
+            afficherEtat("Erreur de lecture", erreur.message, true);
+            return;
+        }
+        if (jeton !== jetonDemande) { return; }
+
+        derniereReponse = donnees;
+        majBandeauCreneau(donnees);
+        majInformationsCreneau(donnees);
+        masquerEtat();
+        dessinerCreneau(donnees);
+    }
+
+    /** Pied de page de la vue creneau : perimetre et etat du batch. */
+    function majInformationsCreneau(donnees) {
+        const produit = donnees.produit;
+        if (produit.statut_perimetre === "hors_perimetre") {
+            elements.mention.textContent =
+                `Hors périmètre de prévision — réel uniquement (maille ${produit.niveau_agregation}).`;
+        } else {
+            elements.mention.textContent =
+                `Maille ${produit.niveau_agregation} — stratégie ${produit.strategie_code}.`;
+        }
+        elements.mention.hidden = false;
+
+        // Le watermark est affiche TEL QUEL : c'est le temps de reference de la
+        // demonstration, et le lecteur doit pouvoir verifier que le dashboard
+        // suit bien le scenario et non l'horloge de la machine.
+        const batch = donnees.batch || {};
+        elements.horodatage.innerHTML =
+            `flux ${batch.flux || "—"}<br>watermark ${batch.watermark || "—"}`;
+    }
+
     // ------------------------------------------------------------ DEMARRAGE
 
     async function demarrer() {
@@ -561,10 +867,17 @@
         // aucune date n'est devinee a partir du contenu de la base.
         elements.date.value = parametresUrl.get("date") || dateLocaleIso(aujourdhui);
 
-        elements.produit.addEventListener("change", rafraichir);
-        elements.date.addEventListener("change", rafraichir);
+        // Vue par defaut : le prochain creneau (P9-5). `rafraichir` — la vue
+        // journee de P9-3 — reste en place et joignable, mais n'est plus le
+        // point d'entree : la demande §1 impose que la vue principale soit
+        // centree sur le creneau.
+        elements.produit.addEventListener("change", rafraichirCreneau);
+        elements.date.addEventListener("change", rafraichirCreneau);
+        if (elements.dateActive !== null) {
+            elements.dateActive.addEventListener("change", rafraichirCreneau);
+        }
         elements.plage.addEventListener("change", changerPlage);
-        elements.rafraichir.addEventListener("click", rafraichir);
+        elements.rafraichir.addEventListener("click", rafraichirCreneau);
 
         try {
             await chargerProduits();
@@ -579,7 +892,7 @@
             elements.produit.value = produitDemande;
         }
 
-        await rafraichir();
+        await rafraichirCreneau();
     }
 
     document.addEventListener("DOMContentLoaded", demarrer);

@@ -339,3 +339,103 @@ select.champ__controle {
     .graphique__legende { position: static; justify-content: flex-start; }
     .graphique__zone { height: 300px; }
 }
+
+/* ==================================================== CRENEAU CIBLE (P9-5)
+   Bandeau de la vue « prochain creneau ». Il met cote a cote les trois
+   grandeurs que la demonstration doit rendre comparables d'un coup d'oeil :
+   profil, prediction, reel. Aucune couleur nouvelle n'est introduite — les
+   trois series gardent celles deja definies plus haut, pour que le bandeau et
+   le graphique se lisent avec le meme code couleur. */
+
+.carte-creneau {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.creneau__entete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.creneau__libelle {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.creneau__titre {
+    margin: 4px 0 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-strong, #1f2430);
+}
+
+.creneau__date {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.creneau__etat {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: right;
+    max-width: 42ch;
+    line-height: 1.45;
+}
+
+.creneau__valeurs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.valeur {
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    /* Le liserat gauche reprend la couleur de la serie correspondante : le
+       bandeau et le graphique parlent ainsi le meme langage visuel. */
+    border-left-width: 4px;
+}
+
+.valeur--profil { border-left-color: var(--serie-profil); }
+.valeur--prediction { border-left-color: var(--serie-prediction); }
+.valeur--reel { border-left-color: var(--serie-reel); }
+
+.valeur__libelle {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+}
+
+.valeur__nombre {
+    margin-top: 6px;
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-strong, #1f2430);
+}
+
+.valeur__note {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+/* Bascule « forcer cette date » sous le champ de date. */
+.champ__bascule {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+}

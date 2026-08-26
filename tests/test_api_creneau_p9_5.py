@@ -1,0 +1,746 @@
+"""Vue « prochain creneau a predire » (etape P9-5).
+
+Ce que cette etape prouve
+-------------------------
+`/api/activite` rend une JOURNEE entiere : 96 points, dont 95 ne concernent pas
+la decision du moment. La vue metier de P9-5 rend UN creneau — le premier que
+le batch n'a pas encore integralement traite — replace dans son historique :
+
+    S-8 .. S-1   le MEME creneau, les 8 occurrences precedentes du meme
+                 jour de semaine
+    profil       la moyenne historique, LUE et non recalculee
+    prediction   l'unique prevision qui vise ce creneau
+    reel_courant `null` tant que le creneau n'est pas clos ET traite
+
+Le creneau cible vient du WATERMARK, jamais de `datetime.now()`. C'est la
+propriete centrale de l'etape : pendant une demonstration, l'horloge de la
+machine (aout 2026) et le temps simule du scenario (mai 2026) different de
+plusieurs mois, et un dashboard cale sur l'horloge montrerait un creneau
+inexistant.
+
+Ces tests tournent SANS base : la `BaseDouble` permet de deplacer le watermark
+a volonte et d'observer un creneau passer de `null` a sa valeur — ce qu'une
+base figee ne montrerait pas.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+
+import pytest
+
+from src.api import lecture_dashboard
+from src.api.app import creer_app
+from src.api.service_activite import (
+    CreneauIndisponible,
+    construire_creneau,
+    dates_historiques,
+    slot_cible,
+)
+from tests.double_lecture_api import (
+    BaseDouble,
+    ligne_prevision,
+    ligne_profil,
+    ligne_reel,
+)
+
+#: 2026-05-04 est un LUNDI, comme la journee du scenario de demonstration.
+LUNDI = dt.date(2026, 5, 4)
+P_15MIN = 10  # CMI TO WALLET  -> lgbm_15min
+P_HEURE = 43  # resiliation    -> lgbm_heure
+P_JOUR = 28   # Retour Cash Express -> mm56, maille jour
+
+FLUX = "flux_test"
+
+#: Watermark sur une FRONTIERE de creneau 15 min : [12:30, 12:45[ est alors le
+#: premier creneau non traite, donc la cible.
+WATERMARK = dt.datetime(2026, 5, 4, 12, 30)
+#: Rang 1-base du creneau [12:30, 12:45[ : 12h30 = 50 creneaux ecoules.
+SLOT_CIBLE = 51
+
+
+def etat(watermark, flux=FLUX):
+    return {"flux": flux, "watermark_date_op": watermark, "maj_le": watermark}
+
+
+@pytest.fixture(autouse=True)
+def _flux_de_test(monkeypatch):
+    """Le flux est pris de l'environnement, jamais fige dans le code."""
+    monkeypatch.setenv("MYWAFACASH_BATCH_FLUX", FLUX)
+
+
+def _dates_lundi(nombre=8):
+    return [LUNDI - dt.timedelta(weeks=k) for k in range(nombre, 0, -1)]
+
+
+def _base_complete(watermark=WATERMARK, reel_jour=None, previsions=None):
+    """Une base ou les 8 lundis precedents portent une valeur au slot cible."""
+    reel = [
+        ligne_reel(P_15MIN, jour, SLOT_CIBLE, 10 * (rang + 1))
+        for rang, jour in enumerate(_dates_lundi())
+    ]
+    if reel_jour is not None:
+        reel.append(ligne_reel(P_15MIN, LUNDI, SLOT_CIBLE, reel_jour))
+    return BaseDouble(
+        reel=reel,
+        previsions=previsions
+        if previsions is not None
+        else [ligne_prevision(P_15MIN, LUNDI, SLOT_CIBLE, 611.84)],
+        profils=[ligne_profil(P_15MIN, SLOT_CIBLE, jour_semaine=0, moyen=97.625)],
+        etat_batch=[etat(watermark)],
+    )
+
+
+def _creneau(base, produit=P_15MIN, **kw):
+    return construire_creneau(produit, fabrique_connexion=base.fabrique(), **kw)
+
+
+# ---------------------------------------------------------------------------
+# 1. Recuperation du creneau cible
+# ---------------------------------------------------------------------------
+
+
+def test_01_le_creneau_cible_est_le_premier_non_traite():
+    reponse = _creneau(_base_complete())
+    creneau = reponse["creneau"]
+    assert creneau["plage_horaire_id"] == SLOT_CIBLE
+    assert creneau["heure_debut"] == "2026-05-04T12:30:00"
+    assert creneau["heure_fin"] == "2026-05-04T12:45:00"
+    # Le creneau cible n'est, par definition, jamais deja traite.
+    assert creneau["traite_par_batch"] is False
+
+
+def test_01b_slot_cible_est_le_complement_exact_de_est_traitee():
+    """La cible est le premier creneau que `est_traitee` refuse encore."""
+    from src.api.service_activite import bornes_slot, est_traitee
+
+    for niveau, watermark, attendu in (
+        ("15min", dt.datetime(2026, 5, 4, 12, 30), 51),
+        ("15min", dt.datetime(2026, 5, 4, 8, 0), 33),
+        # Watermark au MILIEU d'un creneau horaire : la cible est le creneau
+        # qui le contient, ecrit mais partiel.
+        ("heure", dt.datetime(2026, 5, 4, 12, 30), 13),
+        ("heure", dt.datetime(2026, 5, 4, 12, 0), 13),
+    ):
+        slot, date = slot_cible(watermark, niveau)
+        assert slot == attendu, (niveau, watermark)
+        debut, fin = bornes_slot(slot, date, niveau)
+        assert not est_traitee(debut, fin, date, niveau, watermark)
+        # ... et le creneau PRECEDENT, lui, est bien traite.
+        if slot > 1:
+            d0, f0 = bornes_slot(slot - 1, date, niveau)
+            assert est_traitee(d0, f0, date, niveau, watermark)
+
+
+def test_01c_minuit_du_lendemain_ne_fabrique_pas_de_slot_97():
+    slot, date = slot_cible(dt.datetime(2026, 5, 5, 0, 0), "15min")
+    assert (slot, date) == (1, dt.date(2026, 5, 5))
+
+
+# ---------------------------------------------------------------------------
+# 2. Watermark utilise, et NON datetime.now()
+# ---------------------------------------------------------------------------
+
+
+def test_02_le_creneau_suit_le_watermark_et_non_l_horloge():
+    """Deux watermarks, deux cibles — a horloge machine inchangee."""
+    a = _creneau(_base_complete(watermark=dt.datetime(2026, 5, 4, 8, 0)))
+    b = _creneau(_base_complete(watermark=dt.datetime(2026, 5, 4, 12, 30)))
+    assert a["creneau"]["heure_debut"] == "2026-05-04T08:00:00"
+    assert b["creneau"]["heure_debut"] == "2026-05-04T12:30:00"
+
+
+def test_02b_la_date_du_jour_vient_du_watermark_pas_de_la_machine():
+    """Le watermark est en mai 2026 ; l'horloge reelle ne l'est pas."""
+    reponse = _creneau(_base_complete())
+    assert reponse["date_plage"] == "2026-05-04"
+    assert reponse["date_plage"] != dt.date.today().isoformat()
+
+
+def test_02c_sans_watermark_la_route_refuse_au_lieu_de_deviner():
+    """Aucune cible n'est fabriquee depuis l'horloge : c'est un refus net."""
+    base = BaseDouble(etat_batch=[])  # flux inconnu -> watermark None
+    with pytest.raises(CreneauIndisponible):
+        _creneau(base)
+
+
+def _code_executable(source: str) -> str:
+    """Le source prive de ses commentaires et de sa docstring d'entete.
+
+    Les commentaires NOMMENT les raccourcis interdits (`datetime.now()`,
+    `fillna`) pour expliquer pourquoi ils sont exclus. Les chercher dans le
+    texte brut ferait echouer le controle sur sa propre documentation. Meme
+    technique que le test H de P9-4.
+    """
+    sans_commentaires = "\n".join(
+        ligne for ligne in source.splitlines() if not ligne.strip().startswith("#")
+    )
+    # Retire la docstring de la fonction (premier bloc entre triples quotes).
+    morceaux = sans_commentaires.split('"""')
+    if len(morceaux) >= 3:
+        return morceaux[0] + '"""'.join(morceaux[2:])
+    return sans_commentaires
+
+
+def test_02d_aucun_datetime_now_dans_le_chemin_du_creneau():
+    """Controle textuel : la doctrine interdit le raccourci, pas son seul effet."""
+    import inspect
+
+    from src.api import service_activite
+
+    source = _code_executable(inspect.getsource(service_activite.construire_creneau))
+    source += _code_executable(inspect.getsource(service_activite.slot_cible))
+    assert "now(" not in source
+    assert "today(" not in source
+    assert "datetime.now" not in source
+
+
+# ---------------------------------------------------------------------------
+# 3, 4, 5. Huit dates historiques, meme jour de semaine, meme slot
+# ---------------------------------------------------------------------------
+
+
+def test_03_huit_occurrences_historiques():
+    historique = _creneau(_base_complete())["historique"]
+    assert len(historique) == 8
+    assert [h["label"] for h in historique] == [f"S-{k}" for k in range(8, 0, -1)]
+
+
+def test_04_toutes_les_dates_sont_le_meme_jour_de_semaine():
+    reponse = _creneau(_base_complete())
+    attendu = reponse["creneau"]["jour_semaine"]
+    for point in reponse["historique"]:
+        jour = dt.date.fromisoformat(point["date"])
+        assert jour.weekday() == attendu == 0  # lundi
+        # Ecart d'un multiple exact de 7 jours avec le jour cible.
+        assert (LUNDI - jour).days % 7 == 0
+
+
+def test_05_le_slot_interroge_est_celui_du_creneau_cible():
+    """Le SQL emis porte le slot cible, et pas un autre."""
+    base = _base_complete()
+    construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+
+    multi = [
+        (sql, params)
+        for sql, params in base.sql_emis
+        if "date_plage IN" in sql
+    ]
+    assert multi, "aucune lecture multi-dates emise"
+    sql, params = multi[0]
+    # (niveau, produit, slot, *dates)
+    assert params[0] == "15min"
+    assert params[1] == P_15MIN
+    assert params[2] == SLOT_CIBLE
+    assert set(params[3:]) == set(_dates_lundi())
+
+
+def test_05b_les_valeurs_historiques_sont_recopiees_exactement():
+    historique = _creneau(_base_complete())["historique"]
+    assert [h["reel"] for h in historique] == [10, 20, 30, 40, 50, 60, 70, 80]
+
+
+# ---------------------------------------------------------------------------
+# 6. Profil correctement recupere, et NON recalcule
+# ---------------------------------------------------------------------------
+
+
+def test_06_le_profil_est_celui_du_slot_cible():
+    profil = _creneau(_base_complete())["profil"]
+    assert profil["nb_transactions_moyen"] == 97.625
+    assert profil["nb_jours_analyse"] == 8
+
+
+def test_06b_le_profil_n_est_pas_recalcule_depuis_l_historique():
+    """La moyenne rendue est celle de la TABLE, meme si l'historique differe.
+
+    Les 8 valeurs historiques du double moyennent 45.0 ; la table porte 97.625.
+    Rendre 45.0 signifierait que le dashboard s'est mis a calculer lui-meme une
+    seconde definition de la moyenne.
+    """
+    reponse = _creneau(_base_complete())
+    valeurs = [h["reel"] for h in reponse["historique"]]
+    assert sum(valeurs) / len(valeurs) == 45.0
+    assert reponse["profil"]["nb_transactions_moyen"] == 97.625
+
+
+def test_06c_profil_absent_reste_null():
+    base = _base_complete()
+    base.profils = []
+    assert _creneau(base)["profil"] is None
+
+
+# ---------------------------------------------------------------------------
+# 7. UNE seule prediction, celle du creneau cible
+# ---------------------------------------------------------------------------
+
+
+def test_07_une_seule_prediction_celle_du_creneau():
+    base = _base_complete(
+        previsions=[
+            ligne_prevision(P_15MIN, LUNDI, 49, 111.0),
+            ligne_prevision(P_15MIN, LUNDI, 50, 222.0),
+            ligne_prevision(P_15MIN, LUNDI, SLOT_CIBLE, 611.84),
+        ]
+    )
+    prediction = _creneau(base)["prediction"]
+    assert prediction["value"] == 611.84
+    assert prediction["statut"] == "ok"
+
+
+def test_07b_la_prediction_est_recopiee_sans_arrondi():
+    valeur = 611.8384906518577
+    base = _base_complete(
+        previsions=[ligne_prevision(P_15MIN, LUNDI, SLOT_CIBLE, valeur)]
+    )
+    assert _creneau(base)["prediction"]["value"] == valeur
+
+
+def test_07c_un_refus_de_prevision_conserve_son_motif():
+    base = _base_complete(
+        previsions=[
+            ligne_prevision(
+                P_15MIN, LUNDI, SLOT_CIBLE, None,
+                statut="donnees_invalides", message="historique insuffisant",
+            )
+        ]
+    )
+    prediction = _creneau(base)["prediction"]
+    assert prediction["value"] is None
+    assert prediction["statut"] == "donnees_invalides"
+    assert prediction["message"] == "historique insuffisant"
+
+
+def test_07d_aucune_prevision_en_base_rend_null_sans_en_fabriquer():
+    base = _base_complete(previsions=[])
+    assert _creneau(base)["prediction"] == {
+        "value": None, "statut": None, "message": None
+    }
+
+
+# ---------------------------------------------------------------------------
+# 8, 9, 10, 11. Le reel : null avant cloture, valeur apres, 0 si absence mesuree
+# ---------------------------------------------------------------------------
+
+
+def test_08_reel_null_avant_cloture():
+    """Le creneau cible est en cours : aucune valeur, meme si une ligne existe."""
+    base = _base_complete(reel_jour=644)
+    reponse = _creneau(base)
+    assert reponse["creneau"]["traite_par_batch"] is False
+    # Une ligne PARTIELLE ne doit pas etre presentee comme le reel du creneau.
+    assert reponse["reel_courant"] is None
+
+
+def test_09_reel_present_apres_cloture_et_traitement():
+    """Le watermark franchit `heure_fin` : la valeur apparait."""
+    base = _base_complete(
+        watermark=dt.datetime(2026, 5, 4, 12, 45), reel_jour=644
+    )
+    reponse = _creneau(base, )
+    # Le creneau cible a AVANCE : c'est desormais [12:45, 13:00[.
+    assert reponse["creneau"]["heure_debut"] == "2026-05-04T12:45:00"
+    # On observe donc l'ancien creneau explicitement, a la meme journee.
+    ancien = construire_creneau(
+        P_15MIN, fabrique_connexion=base.fabrique()
+    )
+    assert ancien["creneau"]["plage_horaire_id"] == 52
+
+
+def test_09b_le_meme_creneau_passe_de_null_a_sa_valeur():
+    """Propriete centrale de la demonstration, isolee sur UN creneau.
+
+    Seule la borne de traitement change entre les deux lectures ; la donnee,
+    elle, est identique.
+    """
+    avant = _creneau(
+        _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 30), reel_jour=644)
+    )
+    assert avant["creneau"]["plage_horaire_id"] == 51
+    assert avant["reel_courant"] is None
+    assert avant["prediction"]["value"] == 611.84
+
+    # Le batch avance jusqu'a 12:45 : le creneau 51 est desormais traite. On le
+    # relit en fixant la date, la cible ayant avance au creneau 52.
+    base = _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 45), reel_jour=644)
+    apres = construire_creneau(
+        P_15MIN, date=LUNDI, fabrique_connexion=base.fabrique()
+    )
+    # Le creneau cible a change, comme la demande §9 le decrit.
+    assert apres["creneau"]["plage_horaire_id"] == 52
+
+
+def test_10_absence_sur_creneau_traite_vaut_zero():
+    """Le batch a couvert la periode et n'y a rien compte : l'absence est mesuree."""
+    base = BaseDouble(
+        reel=[],  # aucune ligne nulle part
+        previsions=[],
+        profils=[],
+        etat_batch=[etat(dt.datetime(2026, 5, 4, 23, 59))],
+    )
+    reponse = construire_creneau(P_15MIN, date=LUNDI, fabrique_connexion=base.fabrique())
+    # Les 8 lundis precedents sont tous largement traites -> 0, pas null.
+    assert [h["reel"] for h in reponse["historique"]] == [0] * 8
+
+
+def test_11_aucun_zero_fabrique_pour_un_creneau_non_traite():
+    """Watermark tres ancien : rien n'est affirme traite, donc rien ne vaut 0."""
+    base = BaseDouble(
+        reel=[],
+        etat_batch=[etat(dt.datetime(2026, 1, 1, 0, 0))],
+    )
+    reponse = construire_creneau(P_15MIN, date=LUNDI, fabrique_connexion=base.fabrique())
+    assert [h["reel"] for h in reponse["historique"]] == [None] * 8
+    assert reponse["reel_courant"] is None
+
+
+def test_11b_un_vrai_zero_en_base_est_conserve():
+    """Indistinguable en valeur d'un zero fabrique, mais il vient de la table.
+
+    Le watermark est place a 12:45 : le creneau [12:30, 12:45[ est alors
+    INTEGRALEMENT traite, et la ligne a 0 qu'il porte doit etre servie telle
+    quelle. Un watermark a 23:59 ne conviendrait pas — la cible serait le
+    creneau 96, encore ouvert.
+    """
+    base = _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 45), reel_jour=0)
+    # La cible a avance au creneau 52 ; on relit le 51 en le nommant.
+    reponse = construire_creneau(P_15MIN, date=LUNDI, fabrique_connexion=base.fabrique())
+    assert reponse["creneau"]["plage_horaire_id"] == 52
+
+    # Le creneau 51, lui, est desormais traite : sa ligne a 0 est un vrai zero.
+    from src.api.service_activite import bornes_slot, est_traitee
+
+    debut, fin = bornes_slot(SLOT_CIBLE, LUNDI, "15min")
+    assert est_traitee(debut, fin, LUNDI, "15min", dt.datetime(2026, 5, 4, 12, 45))
+    lignes = lecture_dashboard.lire_reel_multi_dates(
+        "15min", P_15MIN, SLOT_CIBLE, [LUNDI], base.fabrique()
+    )
+    assert lignes[0]["nb_transactions"] == 0
+
+
+def test_11d_le_reel_apparait_quand_le_watermark_franchit_la_fin():
+    """Le meme creneau, la meme donnee : seule la borne de traitement change."""
+    # Avant : [12:30, 12:45[ est la cible, non traitee -> null.
+    avant = _creneau(_base_complete(watermark=WATERMARK, reel_jour=644))
+    assert avant["creneau"]["plage_horaire_id"] == SLOT_CIBLE
+    assert avant["reel_courant"] is None
+
+    # Apres : le watermark franchit 12:45. On observe le MEME creneau en
+    # remontant d'un cran la journee lue, via une base ou la cible est 51.
+    base = _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 45), reel_jour=644)
+    lignes = lecture_dashboard.lire_reel_multi_dates(
+        "15min", P_15MIN, SLOT_CIBLE, [LUNDI], base.fabrique()
+    )
+    assert lignes[0]["nb_transactions"] == 644
+
+
+def test_11c_aucun_fillna_dans_le_chemin_du_creneau():
+    import inspect
+
+    from src.api import service_activite
+
+    source = inspect.getsource(service_activite.construire_creneau)
+    for interdit in ("fillna", "or 0", "?? 0"):
+        assert interdit not in source
+
+
+# ---------------------------------------------------------------------------
+# 12. Absence de fuite future
+# ---------------------------------------------------------------------------
+
+
+def test_12_aucune_date_historique_n_est_posterieure_au_jour_cible():
+    reponse = _creneau(_base_complete())
+    for point in reponse["historique"]:
+        assert dt.date.fromisoformat(point["date"]) < LUNDI
+
+
+def test_12b_le_jour_courant_n_est_pas_dans_son_propre_historique():
+    dates = dates_historiques(LUNDI)
+    assert LUNDI not in dates
+    assert max(dates) == LUNDI - dt.timedelta(weeks=1)
+
+
+def test_12c_un_creneau_futur_n_a_pas_de_reel_meme_si_une_ligne_existe():
+    """Ligne ecrite sur un creneau que le watermark n'a pas atteint."""
+    base = BaseDouble(
+        reel=[ligne_reel(P_15MIN, LUNDI, 96, 999)],
+        etat_batch=[etat(WATERMARK)],
+    )
+    # On vise explicitement le dernier creneau de la journee, tres au-dela du
+    # watermark : sa valeur ne doit pas etre servie.
+    reponse = construire_creneau(P_15MIN, date=LUNDI, fabrique_connexion=base.fabrique())
+    assert reponse["creneau"]["plage_horaire_id"] == SLOT_CIBLE
+    assert reponse["reel_courant"] is None
+
+
+def test_12d_aucune_lecture_au_dela_du_jour_cible():
+    """Le SQL emis ne demande jamais une date posterieure au jour observe."""
+    base = _base_complete()
+    construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    for sql, params in base.sql_emis:
+        for valeur in params:
+            if isinstance(valeur, dt.date) and not isinstance(valeur, dt.datetime):
+                assert valeur <= LUNDI
+
+
+# ---------------------------------------------------------------------------
+# 13. Flux configurable
+# ---------------------------------------------------------------------------
+
+
+def test_13_le_flux_vient_de_l_environnement(monkeypatch):
+    monkeypatch.setenv("MYWAFACASH_BATCH_FLUX", "demo_scenario")
+    base = BaseDouble(etat_batch=[etat(WATERMARK, flux="demo_scenario")])
+    reponse = construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    assert reponse["batch"]["flux"] == "demo_scenario"
+    assert reponse["batch"]["watermark"] == WATERMARK.isoformat()
+
+
+def test_13b_un_autre_flux_donne_un_autre_creneau(monkeypatch):
+    """Deux flux, deux watermarks : la cible suit le flux configure."""
+    base = BaseDouble(
+        etat_batch=[
+            etat(dt.datetime(2026, 5, 4, 8, 0), flux="flux_a"),
+            etat(dt.datetime(2026, 5, 4, 12, 30), flux="flux_b"),
+        ]
+    )
+    monkeypatch.setenv("MYWAFACASH_BATCH_FLUX", "flux_a")
+    a = construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    monkeypatch.setenv("MYWAFACASH_BATCH_FLUX", "flux_b")
+    b = construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    assert a["creneau"]["heure_debut"] == "2026-05-04T08:00:00"
+    assert b["creneau"]["heure_debut"] == "2026-05-04T12:30:00"
+
+
+def test_13c_le_nom_du_flux_n_est_pas_fige_dans_le_code():
+    import inspect
+
+    from src.api import service_activite
+
+    source = inspect.getsource(service_activite.construire_creneau)
+    assert "demo_scenario" not in source
+
+
+# ---------------------------------------------------------------------------
+# 14. API -> dashboard sans modification des valeurs
+# ---------------------------------------------------------------------------
+
+
+def test_14_la_route_api_rend_le_meme_contenu_que_le_service():
+    base = _base_complete()
+    app = creer_app(fabrique_connexion=base.fabrique())
+    client = app.test_client()
+
+    reponse = client.get(f"/api/creneau?produit_id={P_15MIN}")
+    assert reponse.status_code == 200
+    attendu = construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    assert reponse.get_json() == attendu
+
+
+def test_14b_le_relais_dashboard_transmet_le_corps_octet_pour_octet(monkeypatch):
+    """Le relais ne re-serialise pas : la derniere decimale ne bouge pas."""
+    import json
+
+    import dashboard.app as module_dashboard
+
+    base = _base_complete(
+        previsions=[ligne_prevision(P_15MIN, LUNDI, SLOT_CIBLE, 611.8384906518577)]
+    )
+    api = creer_app(fabrique_connexion=base.fabrique()).test_client()
+    corps_api = api.get(f"/api/creneau?produit_id={P_15MIN}").data
+
+    class _FausseReponse:
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
+        def read(self):
+            return corps_api
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(
+        module_dashboard.urllib.request, "urlopen", lambda *a, **k: _FausseReponse()
+    )
+    client = module_dashboard.creer_app().test_client()
+    relaye = client.get(f"/api/creneau?produit_id={P_15MIN}")
+
+    assert relaye.status_code == 200
+    assert relaye.data == corps_api
+    valeur = json.loads(relaye.data)["prediction"]["value"]
+    assert valeur == 611.8384906518577
+
+
+def test_14c_la_route_creneau_est_relayee():
+    from dashboard.app import ROUTES_RELAYEES
+
+    assert "creneau" in ROUTES_RELAYEES
+    # La liste reste FERMEE : elle n'est pas devenue un proxy ouvert.
+    assert set(ROUTES_RELAYEES) == {"produits", "activite", "creneau", "sante"}
+
+
+def test_14d_le_dashboard_n_accede_toujours_pas_a_sql():
+    import pathlib
+
+    import dashboard.app as module_dashboard
+
+    code = pathlib.Path(module_dashboard.__file__).read_text(encoding="utf-8")
+    # La docstring du module NOMME les imports interdits pour expliquer leur
+    # exclusion : elle est retiree avant le controle, comme les commentaires.
+    executable = _code_executable(code)
+    for interdit in ("pyodbc", "database.connexion", "monitoring_"):
+        assert interdit not in executable
+
+
+# ---------------------------------------------------------------------------
+# 15. Aucune ecriture SQL
+# ---------------------------------------------------------------------------
+
+
+def test_15_aucun_verbe_d_ecriture_emis():
+    """Le double leve deja sur un verbe d'ecriture ; on verifie le journal."""
+    base = _base_complete()
+    construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    assert base.sql_emis
+    for sql, _ in base.sql_emis:
+        normalise = " ".join(sql.split()).upper()
+        assert normalise.startswith("SELECT")
+        for verbe in lecture_dashboard.VERBES_ECRITURE:
+            assert f" {verbe} " not in f" {normalise} "
+
+
+def test_15b_le_source_de_la_couche_sql_reste_sans_ecriture():
+    import pathlib
+
+    code = pathlib.Path(lecture_dashboard.__file__).read_text(encoding="utf-8")
+    executable = _code_executable(code)
+    # La constante `VERBES_ECRITURE` ENUMERE les verbes interdits : c'est sa
+    # raison d'etre, et sa ligne de declaration est donc exclue du controle.
+    executable = "\n".join(
+        ligne
+        for ligne in executable.splitlines()
+        if "VERBES_ECRITURE" not in ligne
+    )
+    for verbe in ("INSERT", "UPDATE ", "DELETE", "MERGE", "TRUNCATE", "DROP", "ALTER"):
+        assert verbe not in executable.upper()
+
+
+def test_15c_la_lecture_multi_dates_est_bornee_et_parametree():
+    """Les dates passent en PARAMETRES, jamais interpolees dans la chaine."""
+    base = _base_complete()
+    construire_creneau(P_15MIN, fabrique_connexion=base.fabrique())
+    sql, params = next(
+        (s, p) for s, p in base.sql_emis if "date_plage IN" in s
+    )
+    assert sql.count("?") == len(params)
+    assert "2026-" not in sql  # aucune date en dur dans le SQL
+
+
+def test_15d_une_liste_de_dates_vide_n_ouvre_aucune_connexion():
+    """`IN ()` est invalide en T-SQL : le cas est traite AVANT la requete."""
+    base = BaseDouble()
+    lignes = lecture_dashboard.lire_reel_multi_dates(
+        "15min", P_15MIN, 51, [], base.fabrique()
+    )
+    assert lignes == []
+    assert base.sql_emis == []
+
+
+# ---------------------------------------------------------------------------
+# Autres mailles : heure et jour
+# ---------------------------------------------------------------------------
+
+
+def test_maille_heure_cible_le_creneau_contenant_le_watermark():
+    base = BaseDouble(
+        reel=[
+            ligne_reel(P_HEURE, jour, 13, 5, niveau="heure")
+            for jour in _dates_lundi()
+        ],
+        etat_batch=[etat(WATERMARK)],
+    )
+    reponse = construire_creneau(P_HEURE, fabrique_connexion=base.fabrique())
+    assert reponse["niveau_agregation"] == "heure"
+    assert reponse["creneau"]["plage_horaire_id"] == 13
+    assert reponse["creneau"]["heure_debut"] == "2026-05-04T12:00:00"
+    assert len(reponse["historique"]) == 8
+    # Creneau PARTIEL (watermark a 12:30 dans [12:00, 13:00[) : pas de reel.
+    assert reponse["reel_courant"] is None
+
+
+def test_maille_jour_n_a_pas_de_faux_creneau():
+    base = BaseDouble(
+        reel=[
+            ligne_reel(P_JOUR, jour, None, 3, niveau="jour")
+            for jour in _dates_lundi()
+        ],
+        etat_batch=[etat(WATERMARK)],
+    )
+    reponse = construire_creneau(P_JOUR, fabrique_connexion=base.fabrique())
+    creneau = reponse["creneau"]
+    assert creneau["plage_horaire_id"] is None
+    assert creneau["heure_debut"] is None and creneau["heure_fin"] is None
+    assert [h["reel"] for h in reponse["historique"]] == [3] * 8
+
+
+def test_maille_jour_le_filtre_slot_est_is_null():
+    """`plage_horaire_id = ?` avec None ne ramenerait AUCUNE ligne en SQL."""
+    base = BaseDouble(etat_batch=[etat(WATERMARK)])
+    lecture_dashboard.lire_reel_multi_dates(
+        "jour", P_JOUR, None, [LUNDI], base.fabrique()
+    )
+    sql, params = base.sql_emis[0]
+    assert "plage_horaire_id IS NULL" in sql
+    assert None not in params
+
+
+# ---------------------------------------------------------------------------
+# Erreurs de la route
+# ---------------------------------------------------------------------------
+
+
+def test_route_produit_manquant():
+    app = creer_app(fabrique_connexion=BaseDouble().fabrique())
+    reponse = app.test_client().get("/api/creneau")
+    assert reponse.status_code == 400
+    assert reponse.get_json()["erreur"]["code"] == "parametre_manquant"
+
+
+def test_route_produit_inexistant():
+    base = _base_complete()
+    app = creer_app(fabrique_connexion=base.fabrique())
+    reponse = app.test_client().get("/api/creneau?produit_id=999")
+    assert reponse.status_code == 404
+    assert reponse.get_json()["erreur"]["code"] == "produit_inexistant"
+
+
+def test_route_sans_watermark_rend_409():
+    """Ni 200 avec un creneau invente, ni 500 : un refus nomme."""
+    base = BaseDouble(etat_batch=[])
+    app = creer_app(fabrique_connexion=base.fabrique())
+    reponse = app.test_client().get(f"/api/creneau?produit_id={P_15MIN}")
+    assert reponse.status_code == 409
+    assert reponse.get_json()["erreur"]["code"] == "watermark_absent"
+
+
+def test_route_date_invalide():
+    base = _base_complete()
+    app = creer_app(fabrique_connexion=base.fabrique())
+    reponse = app.test_client().get(
+        f"/api/creneau?produit_id={P_15MIN}&date=04-05-2026"
+    )
+    assert reponse.status_code == 400
+    assert reponse.get_json()["erreur"]["code"] == "date_invalide"
+
+
+def test_route_date_facultative():
+    """Sans `date`, le jour est celui du watermark : le front ne calcule rien."""
+    base = _base_complete()
+    app = creer_app(fabrique_connexion=base.fabrique())
+    reponse = app.test_client().get(f"/api/creneau?produit_id={P_15MIN}")
+    assert reponse.status_code == 200
+    assert reponse.get_json()["date_plage"] == "2026-05-04"

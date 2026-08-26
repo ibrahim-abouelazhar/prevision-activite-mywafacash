@@ -53,7 +53,14 @@ class _Curseur:
         if "BATCH_AGREGATION_ETAT" in normalise:
             self._servir_etat_batch(params)
         elif "MONITORING_ACTIVITE_PRODUITS" in normalise:
-            self._servir_reel(params)
+            # Deux formes de lecture du reel coexistent depuis P9-5 : la lecture
+            # d'UNE journee (P9-2) et celle d'UN creneau sur PLUSIEURS dates.
+            # Elles n'ont ni le meme nombre de parametres ni la meme cle ; les
+            # confondre ferait echouer le deballage.
+            if "DATE_PLAGE IN (" in normalise:
+                self._servir_reel_multi_dates(normalise, params)
+            else:
+                self._servir_reel(params)
         elif "MONITORING_PREDICTIONS" in normalise:
             self._servir_previsions(params)
         elif "MONITORING_PROFILS_PRODUITS" in normalise:
@@ -94,6 +101,44 @@ class _Curseur:
             and l["date_plage"] == date
         ]
         lignes.sort(key=lambda l: (l["plage_horaire_id"] is not None, l["plage_horaire_id"]))
+        self._poser(colonnes, lignes)
+
+    def _servir_reel_multi_dates(self, normalise, params):
+        """Le MEME creneau sur plusieurs dates (P9-5).
+
+        Le filtre de slot a deux formes, exactement comme en SQL reel :
+        `plage_horaire_id = ?` porte un parametre, `IS NULL` n'en porte aucun.
+        Le double reproduit cette difference plutot que de la lisser — c'est
+        precisement le piege qu'un `= NULL` silencieux poserait en base, ou il
+        ne ramenerait aucune ligne.
+        """
+        colonnes = (
+            "niveau_agregation",
+            "produit_id",
+            "date_plage",
+            "plage_horaire_id",
+            "heure_debut",
+            "heure_fin",
+            "nb_transactions",
+            "date_derniere_maj",
+        )
+        if "PLAGE_HORAIRE_ID IS NULL" in normalise:
+            niveau, produit_id = params[0], params[1]
+            slot = None
+            dates = set(params[2:])
+        else:
+            niveau, produit_id, slot = params[0], params[1], params[2]
+            dates = set(params[3:])
+
+        lignes = [
+            l
+            for l in self._base.reel
+            if l["niveau_agregation"] == niveau
+            and l["produit_id"] == produit_id
+            and l["plage_horaire_id"] == slot
+            and l["date_plage"] in dates
+        ]
+        lignes.sort(key=lambda l: l["date_plage"])
         self._poser(colonnes, lignes)
 
     def _servir_previsions(self, params):

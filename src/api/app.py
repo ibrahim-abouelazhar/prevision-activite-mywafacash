@@ -40,11 +40,13 @@ import logging
 from flask import Flask, jsonify, request
 
 from src.api.service_activite import (
+    CreneauIndisponible,
     DateInvalide,
     NiveauIncoherent,
     ProduitInexistant,
     analyser_date,
     construire_activite,
+    construire_creneau,
 )
 
 logger = logging.getLogger(__name__)
@@ -211,6 +213,71 @@ def creer_app(fabrique_connexion=None) -> Flask:
             # Une erreur SQL n'est JAMAIS masquee par une reponse vide : le
             # dashboard doit pouvoir la distinguer d'une journee sans donnee.
             logger.exception("echec de lecture pour produit %s au %s", produit_id, date)
+            return _erreur(
+                503,
+                "erreur_sql",
+                f"lecture impossible : {type(erreur).__name__}: {erreur}",
+            )
+
+        return jsonify(reponse)
+
+    @app.get("/api/creneau")
+    def creneau():
+        """Le PROCHAIN creneau a predire, replace dans son historique (P9-5).
+
+        La ou `/api/activite` rend une journee entiere — 96 points dont 95 ne
+        concernent pas la decision du moment — cette route rend UN creneau : le
+        premier que le batch n'a pas encore integralement traite, avec les 8
+        occurrences precedentes du meme jour de semaine au meme creneau, le
+        profil, l'unique prevision qui le vise, et son reel des qu'il arrive.
+
+        Le creneau cible vient du WATERMARK du batch, jamais de l'horloge : le
+        dashboard suit ainsi le temps SIMULE de la demonstration. Sans
+        watermark, la route refuse plutot que de deviner (409).
+
+        Parametres : `produit_id` (entier, requis), `date` (AAAA-MM-JJ,
+        optionnelle — par defaut le jour du watermark), `niveau` (optionnel).
+        """
+        brut_id = request.args.get("produit_id")
+        if brut_id is None or not brut_id.strip():
+            return _erreur(400, "parametre_manquant", "parametre `produit_id` requis")
+        try:
+            produit_id = int(brut_id)
+        except ValueError:
+            return _erreur(
+                400, "produit_id_invalide", f"produit_id {brut_id!r} n'est pas un entier"
+            )
+
+        # `date` est FACULTATIVE ici, contrairement a `/api/activite` : le jour
+        # par defaut est celui du watermark, pour que le front n'ait aucun
+        # calendrier a calculer.
+        brut_date = request.args.get("date")
+        date = None
+        if brut_date is not None and brut_date.strip():
+            try:
+                date = analyser_date(brut_date)
+            except DateInvalide as erreur:
+                return _erreur(400, "date_invalide", str(erreur))
+
+        niveau = request.args.get("niveau")
+        if niveau is not None and not niveau.strip():
+            niveau = None
+
+        try:
+            reponse = construire_creneau(
+                produit_id, date, niveau, fabrique_connexion=fabrique_connexion
+            )
+        except ProduitInexistant as erreur:
+            return _erreur(404, "produit_inexistant", str(erreur))
+        except NiveauIncoherent as erreur:
+            return _erreur(400, "niveau_incoherent", str(erreur))
+        except CreneauIndisponible as erreur:
+            # 409 et non 200 : l'absence de watermark n'est pas une journee
+            # vide, c'est une impossibilite de designer la cible. La rendre
+            # comme une reponse normale ferait afficher un creneau invente.
+            return _erreur(409, "watermark_absent", str(erreur))
+        except Exception as erreur:  # pragma: no cover - chemin d'incident
+            logger.exception("echec de lecture du creneau pour produit %s", produit_id)
             return _erreur(
                 503,
                 "erreur_sql",

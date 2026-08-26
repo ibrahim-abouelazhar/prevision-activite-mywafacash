@@ -387,7 +387,10 @@ class ScenarioDemo:
         )
 
         if self.predire:
-            from src.inference.ordonnanceur import Ordonnanceur
+            from src.inference.ordonnanceur import (
+                Ordonnanceur,
+                lecteur_watermark_batch_sql,
+            )
             from src.inference.predictor import Predicteur
             from src.inference.source_activite import SourceMonitoringSql
 
@@ -395,6 +398,14 @@ class ScenarioDemo:
                 SourceMonitoringSql(),
                 Predicteur(),
                 journal=self._journal_depuis_sql(),
+                # Le flux du scenario, EXPLICITEMENT. L'ordonnanceur borne son
+                # watermark de donnees par ce que le batch a reellement traite
+                # (voir l'en-tete de `ordonnanceur`), et le batch de la demo
+                # ecrit sur `etat.scenario` — pas sur le flux par defaut de
+                # l'API. Le laisser deduire de `MYWAFACASH_BATCH_FLUX` ferait
+                # lire l'etat d'un AUTRE flux, donc borner sur une valeur sans
+                # rapport avec la demo en cours.
+                lecteur_watermark_batch=lecteur_watermark_batch_sql(etat.scenario),
             )
             self._ecrivain_predictions = EcrivainPredictions()
 

@@ -39,6 +39,37 @@ Le meme raisonnement, avec un pas d'une heure, donne [08:00, 09:00[ a la maille
 horaire. Les deux cadences sont independantes : sur une heure pleine, la maille
 15 min franchit quatre watermarks et la maille horaire un seul.
 
+Deux watermarks, un seul instant cible
+--------------------------------------
+Le watermark ci-dessus se DEDUIT des lignes ecrites (`MAX(heure_debut) + pas`).
+Il repond a « jusqu'ou la table est-elle remplie ? » et il peut DEPASSER ce que
+le batch a reellement traite, parce que la borne haute du lot est INCLUSIVE :
+
+    MN_date_op > ancien_watermark  AND  MN_date_op <= nouveau_watermark
+
+Une transaction posee EXACTEMENT sur la frontiere — 12:45:00 pour un watermark
+batch a 12:45 — entre donc dans le lot, ouvre le creneau [12:45, 13:00[ et fait
+sauter le watermark de donnees a 13:00. Le creneau [12:45, 13:00[ n'est
+pourtant PAS complet : seule sa premiere seconde a ete traitee. Predire 13:00
+sauterait [12:45, 13:00[ sans jamais le servir.
+
+La borne du batch — `batch_agregation_etat.watermark_date_op` — est la seule
+information qui distingue « traite » de « ecrit ». L'instant cible est donc le
+plus PRUDENT des deux :
+
+    watermark_effectif = min(watermark_donnees, watermark_batch)
+
+Le `min` ne peut que RETENIR un declenchement, jamais en avancer un : il ne
+sert que le creneau dont on sait qu'il est a la fois ecrit ET integralement
+traite. Quand le batch est a jour (cas nominal), les deux valeurs coincident et
+le `min` est l'identite. Quand la borne batch est inconnue (`NULL`, flux
+absent), aucune valeur n'est fabriquee : on retombe sur le watermark de donnees,
+qui reste le comportement sur lequel P8-3 a ete gele.
+
+La correction est LOCALE a l'ordonnanceur. Rendre la borne du batch exclusive
+aurait le meme effet mais changerait le contrat de `source_transactions`, donc
+la definition de tout lot deja joue.
+
 Cette regle n'est pas un choix esthetique : elle est la SEULE compatible avec
 les garde-fous deja en place. `preparer_historique` (P5-D, durci en P6-C) exige
 `dernier_creneau_observe == instant_prevu - pas` a tolerance ZERO, et
@@ -87,6 +118,7 @@ from src.inference.predictor import Predicteur
 from src.inference.source_activite import (
     NIVEAUX_CADENCES,
     SourceActivite,
+    SourceMemoire,
     watermark,
 )
 from src.inference.types import DemandePrevision, ResultatPrevision
@@ -206,6 +238,51 @@ class JournalMailles:
         return max(instants) if instants else None
 
 
+def lecteur_watermark_batch_sql(flux: str | None = None):
+    """Fabrique le lecteur de borne batch pour un flux donne.
+
+    ``flux=None`` laisse `service_activite.flux_batch()` trancher, c'est-a-dire
+    `MYWAFACASH_BATCH_FLUX` puis le defaut du projet. Un appelant qui SAIT sur
+    quel flux il tourne — la demo, par exemple — passe son nom explicitement
+    plutot que de dependre d'une variable d'environnement du processus.
+    """
+
+    def lire() -> pd.Timestamp | None:
+        return _watermark_batch_defaut(flux)
+
+    return lire
+
+
+def _watermark_batch_defaut(flux: str | None = None) -> pd.Timestamp | None:
+    """Borne reellement traitee par le batch, lue en base — ou ``None``.
+
+    Delegue a `src.api.service_activite.watermark_batch`, DEJA en place depuis
+    P9-3b : c'est la seule lecture de `batch_agregation_etat` du chemin de
+    lecture, et elle porte deja la resolution du flux (`MYWAFACASH_BATCH_FLUX`)
+    et la reduction des deux cas d'ignorance — flux absent, `watermark_date_op`
+    a `NULL` — a un unique ``None``. En reecrire une seconde ici ferait diverger
+    les deux au premier changement de schema.
+
+    L'import est LOCAL et non au sommet du module : l'ordonnanceur est le coeur
+    d'inference et ne doit pas dependre du paquet `api` au chargement. Une base
+    injoignable ne doit pas non plus faire tomber le declenchement — elle rend
+    la borne inconnue, ce qui se traduit par ``None``, donc par le comportement
+    d'avant P9-6 : le watermark de donnees seul.
+    """
+    try:
+        from src.api.service_activite import watermark_batch
+
+        valeur = watermark_batch(flux)
+    except Exception:  # pragma: no cover - depend de la disponibilite SQL
+        logger.warning(
+            "Watermark batch illisible : l'instant cible retombe sur le "
+            "watermark de donnees seul.",
+            exc_info=True,
+        )
+        return None
+    return pd.Timestamp(valeur) if valeur is not None else None
+
+
 class Ordonnanceur:
     """Decide QUAND predire, pour QUI, et a quel INSTANT.
 
@@ -239,6 +316,16 @@ class Ordonnanceur:
         le jour le plus recent ecrit et le creneau le plus recent ecrit. Sept
         jours laissent une marge tres large devant un batch qui tourne aux 2
         minutes ; la sonde s'elargit d'elle-meme si elle revient vide.
+    lecteur_watermark_batch : callable, optional
+        Rend la borne REELLEMENT traitee par le batch, ou ``None`` si elle est
+        inconnue (voir l'en-tete du module). ``None`` choisit selon la source :
+        une `SourceMemoire` n'a aucun batch derriere elle et la borne reste
+        inconnue ; une source SQL installe le lecteur de production,
+        `src.api.service_activite.watermark_batch`, qui resout le flux via
+        `MYWAFACASH_BATCH_FLUX` et lit `batch_agregation_etat`. Aucune seconde
+        logique de lecture SQL n'est ecrite ici. Un appelant qui SAIT sur quel
+        flux il tourne passe `lecteur_watermark_batch_sql("son_flux")` plutot
+        que de dependre d'une variable d'environnement du processus.
 
     Notes
     -----
@@ -258,6 +345,7 @@ class Ordonnanceur:
         niveaux: tuple[str, ...] = ("15min", "heure"),
         fenetre_jours: int = 120,
         jours_sonde: int = 7,
+        lecteur_watermark_batch=None,
     ) -> None:
         inconnus = sorted(set(niveaux) - NIVEAUX_CADENCES)
         if inconnus:
@@ -275,6 +363,19 @@ class Ordonnanceur:
         self.niveaux = tuple(niveaux)
         self.fenetre_jours = int(fenetre_jours)
         self.jours_sonde = int(jours_sonde)
+        if lecteur_watermark_batch is not None:
+            self.lecteur_watermark_batch = lecteur_watermark_batch
+        elif isinstance(source, SourceMemoire):
+            # Une source EN MEMOIRE n'a pas de batch derriere elle : sa table
+            # est fabriquee par un test ou un simulateur, et
+            # `batch_agregation_etat` — qui decrit une base REELLE et souvent un
+            # autre flux — n'a aucune autorite sur elle. Lui appliquer la borne
+            # ferait dependre le resultat d'un etat SQL etranger a la fixture.
+            # On rend donc `None` : borne inconnue, watermark de donnees seul,
+            # exactement le comportement sur lequel P8-3 a ete gele.
+            self.lecteur_watermark_batch = lambda: None
+        else:
+            self.lecteur_watermark_batch = _watermark_batch_defaut
 
     # ------------------------------------------------------------------
     # Perimetre : construit depuis le registre, jamais ecrit en dur
@@ -338,6 +439,10 @@ class Ordonnanceur:
         creneau ecrit vit forcement dans le dernier jour ecrit : une sonde d'un
         seul jour suffirait deja, la marge n'est la que pour absorber une
         maille dont le dernier jour ne porterait aucune borne horaire.
+
+        La valeur rendue est ensuite BORNEE par ce que le batch a reellement
+        traite (voir `_borner_par_le_batch`, et l'en-tete du module pour le
+        pourquoi).
         """
         ancre = self.source.ancre(niveau=niveau)
         if ancre is None:
@@ -349,7 +454,60 @@ class Ordonnanceur:
             debut=pd.Timestamp(ancre).normalize()
             - pd.Timedelta(days=self.jours_sonde),
         )
-        return watermark(queue, niveau)
+        return self._borner_par_le_batch(watermark(queue, niveau), niveau)
+
+    def _borner_par_le_batch(
+        self, marque_donnees: pd.Timestamp | None, niveau: str
+    ) -> pd.Timestamp | None:
+        """``min(watermark_donnees, watermark_batch)`` — le plus prudent des deux.
+
+        Le watermark de DONNEES peut depasser le traite, parce que la borne
+        haute du lot est inclusive : une transaction posee exactement sur la
+        frontiere ouvre le creneau suivant sans qu'il soit complet. Le
+        watermark du BATCH ne le peut pas : il nomme l'instant jusqu'auquel
+        toutes les transactions ont ete versees.
+
+        Trois cas, et un seul deplace la valeur :
+
+        - batch inconnu (``None``)   -> watermark de donnees, inchange. On ne
+          fabrique aucune borne, et on ne bloque pas le declenchement sur une
+          base momentanement illisible ;
+        - batch >= donnees           -> watermark de donnees, inchange. C'est le
+          cas NOMINAL : le batch a traite au-dela de ce qui est ecrit parce que
+          les periodes vides n'ecrivent rien ;
+        - batch <  donnees           -> watermark du batch. C'est le cas
+          corrige : la donnee deborde le traite d'un creneau entame.
+
+        Le `min` ne peut donc que RETENIR un declenchement. Il ne fait jamais
+        reculer le watermark d'un appel a l'autre : le watermark batch est
+        lui-meme monotone (`ecrire_etat`), et le watermark de donnees aussi.
+        """
+        if marque_donnees is None:
+            return None
+        marque_batch = self.lecteur_watermark_batch()
+        if marque_batch is None:
+            return marque_donnees
+        # La borne du batch est un instant QUELCONQUE : le batch la recoit
+        # telle quelle (`Batch.executer(borne_haute)`) et la persiste sans
+        # l'aligner. Un watermark a 12:50 ne nomme aucune frontiere de creneau
+        # 15 min ; le rendre tel quel produirait un instant cible que le
+        # controle de fraicheur (tolerance ZERO) refuserait pour retard, sans
+        # dire pourquoi. On descend donc au dernier debut de creneau ATTEINT :
+        # a 12:50, tout ce qui est integralement traite s'arrete a 12:45.
+        # L'operation est l'identite sur une borne deja alignee, donc sans
+        # effet sur le cas nominal et sur la demarche par pas de 15 min.
+        pas = PAS_PAR_NIVEAU[niveau]
+        marque_batch = pd.Timestamp(marque_batch).floor(pas)
+        if marque_batch >= marque_donnees:
+            return marque_donnees
+        logger.info(
+            "Maille %r : watermark de donnees %s borne a %s par le batch "
+            "(creneau entame, non integralement traite).",
+            niveau,
+            marque_donnees,
+            marque_batch,
+        )
+        return marque_batch
 
     def _examiner(self, niveau: str) -> Declenchement:
         # Phase 1 — QUAND ? Une sonde bornee suffit a dater le watermark ; il

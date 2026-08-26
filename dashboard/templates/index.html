@@ -139,6 +139,14 @@
         <div class="champ">
             <label class="champ__libelle" for="filtre-date">Date de référence</label>
             <input class="champ__controle" id="filtre-date" type="date">
+            <!-- Decoche : le jour observe est celui du WATERMARK du batch,
+                 c'est-a-dire le temps simule de la demonstration. Cochee : on
+                 observe le meme rang de creneau sur une autre journee. Le
+                 creneau lui-meme reste toujours designe par le watermark. -->
+            <label class="champ__bascule">
+                <input type="checkbox" id="filtre-date-active">
+                Forcer cette date
+            </label>
         </div>
 
         <div class="champ">
@@ -147,6 +155,47 @@
                     title="L'API P9-2 restitue une journée : profondeur non applicable">
                 <option>8 semaines</option>
             </select>
+        </div>
+    </section>
+
+    <!-- ==================================================== CRENEAU CIBLE
+         Vue metier de P9-5 : le PROCHAIN creneau a predire. Le creneau est
+         designe par l'API a partir du watermark du batch — jamais par
+         l'horloge du navigateur — pour que le dashboard suive le temps simule
+         de la demonstration.
+
+         Les trois valeurs sont affichees cote a cote parce que c'est leur
+         comparaison qui porte le sens : PROFIL (ce qui se passe d'habitude),
+         PREDICTION (ce que le modele annonce), REEL (ce qui s'est produit).
+         Un « — » signifie ABSENT, jamais zero. -->
+    <section class="carte carte-creneau">
+        <div class="creneau__entete">
+            <div>
+                <div class="creneau__libelle">Prochain créneau à prédire</div>
+                <h2 class="creneau__titre" id="creneau-titre">—</h2>
+                <div class="creneau__date" id="creneau-date">&nbsp;</div>
+            </div>
+            <div class="creneau__etat" id="creneau-etat">&nbsp;</div>
+        </div>
+
+        <div class="creneau__valeurs">
+            <div class="valeur valeur--profil">
+                <div class="valeur__libelle">Profil / moyenne historique</div>
+                <div class="valeur__nombre" id="creneau-profil">—</div>
+                <div class="valeur__note" id="creneau-profil-note">&nbsp;</div>
+            </div>
+
+            <div class="valeur valeur--prediction">
+                <div class="valeur__libelle">Prédiction</div>
+                <div class="valeur__nombre" id="creneau-prediction">—</div>
+                <div class="valeur__note" id="creneau-prediction-note" hidden></div>
+            </div>
+
+            <div class="valeur valeur--reel">
+                <div class="valeur__libelle">Réel du créneau</div>
+                <div class="valeur__nombre" id="creneau-reel">—</div>
+                <div class="valeur__note">« — » tant que le créneau n'est pas clôturé et traité.</div>
+            </div>
         </div>
     </section>
 
