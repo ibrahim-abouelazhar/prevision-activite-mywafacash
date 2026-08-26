@@ -1,0 +1,3 @@
+produit,premiere_date,derniere_date,premiere_transaction,derniere_transaction,volume_total,nb_jours,nb_jours_actifs,part_jours_actifs_pct,max,mediane_globale,mediane_jours_actifs,moyenne_jours_actifs,q25_actifs,q75_actifs,q90_actifs,jours_pour_50pct_volume,jours_pour_80pct_volume
+Virement recu,2025-01-16,2026-05-17,2025-01-16,2026-05-15,1921364.0,487,328,67.35,108155.0,222.0,678.0,5857.817073170731,217.25,1171.75,3317.500000000003,10,17
+Prelevement CNSS,2025-06-04,2026-05-17,2025-06-17,2026-04-21,1773.0,348,12,3.45,244.0,0.0,152.0,147.75,89.0,213.0,223.8,4,8

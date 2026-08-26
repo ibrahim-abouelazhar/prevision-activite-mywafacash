@@ -1,0 +1,112 @@
+2026-08-15 12:46:29,547 | INFO    | Graines fixees : random_state=42 (random, numpy, PYTHONHASHSEED), optuna_seed=42 (applique a l'echantillonneur Optuna)
+2026-08-15 12:46:29,547 | INFO    | ======================================================================
+2026-08-15 12:46:29,547 | INFO    | SENSIBILITE — evenement operationnel 14-20 mars 2026 — A/B/C
+2026-08-15 12:46:29,547 | INFO    | ======================================================================
+2026-08-15 12:46:31,340 | INFO    | Variables 15min chargees : 2020182 lignes, 55 colonnes
+2026-08-15 12:46:31,746 | INFO    | Developpement : 1764922 lignes sur 2020182 (87.4 %), jusqu'au 2026-05-17 inclus
+2026-08-15 12:46:31,759 | INFO    | 11 fenetres de 28 jours (pas 28 j, historique initial 180 j) | developpement 2025-01-15 -> 2026-05-17 | validation 2025-07-14 -> 2026-05-17
+2026-08-15 12:46:39,649 | INFO    | Baselines calculees (15min) : ['pred_zero', 'pred_persistance', 'pred_naif_saisonnier', 'pred_moyenne_mobile_4s']
+2026-08-15 12:46:43,906 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 12:46:44,000 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 12:47:08,792 | INFO    | Modele 15min entraine : 220256 lignes, 47 variables, 1308 iterations retenues
+2026-08-15 12:47:16,757 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 12:47:16,856 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 12:47:37,465 | INFO    | Modele 15min entraine : 255148 lignes, 47 variables, 885 iterations retenues
+2026-08-15 12:47:42,417 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 12:47:42,512 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 12:47:56,680 | INFO    | Modele 15min entraine : 289910 lignes, 47 variables, 686 iterations retenues
+2026-08-15 12:48:00,684 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 12:48:00,773 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 12:48:11,214 | INFO    | Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-15 12:48:13,401 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 12:48:13,491 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 12:48:28,810 | INFO    | Modele 15min entraine : 358992 lignes, 47 variables, 705 iterations retenues
+2026-08-15 12:48:32,568 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 12:48:32,666 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 12:48:52,759 | INFO    | Modele 15min entraine : 393936 lignes, 47 variables, 889 iterations retenues
+2026-08-15 12:48:57,588 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 12:48:57,700 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 12:49:10,309 | INFO    | Modele 15min entraine : 428880 lignes, 47 variables, 416 iterations retenues
+2026-08-15 12:49:12,900 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 12:49:13,000 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 12:50:00,014 | INFO    | Modele 15min entraine : 463385 lignes, 47 variables, 2111 iterations retenues
+2026-08-15 12:50:11,467 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 12:50:11,593 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 12:50:19,200 | INFO    | Modele 15min entraine : 497958 lignes, 47 variables, 182 iterations retenues
+2026-08-15 12:50:21,240 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 12:50:21,351 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 12:50:52,291 | INFO    | Modele 15min entraine : 532674 lignes, 47 variables, 1135 iterations retenues
+2026-08-15 12:50:58,544 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 12:50:58,660 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 12:51:44,237 | INFO    | Modele 15min entraine : 567088 lignes, 47 variables, 1599 iterations retenues
+2026-08-15 12:51:51,223 | INFO    | Configuration A : 309 s, MAE 2.421752, lignes retirees [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+2026-08-15 12:51:51,674 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 12:51:51,742 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 12:52:10,633 | INFO    | Modele 15min entraine : 220256 lignes, 47 variables, 1308 iterations retenues
+2026-08-15 12:52:18,312 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 12:52:18,423 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 12:52:40,176 | INFO    | Modele 15min entraine : 255148 lignes, 47 variables, 885 iterations retenues
+2026-08-15 12:52:46,071 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 12:52:46,221 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 12:53:03,082 | INFO    | Modele 15min entraine : 289910 lignes, 47 variables, 686 iterations retenues
+2026-08-15 12:53:06,727 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 12:53:06,813 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 12:53:16,414 | INFO    | Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-15 12:53:18,714 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 12:53:18,806 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 12:53:33,910 | INFO    | Modele 15min entraine : 358992 lignes, 47 variables, 705 iterations retenues
+2026-08-15 12:53:37,674 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 12:53:37,771 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 12:53:57,601 | INFO    | Modele 15min entraine : 393936 lignes, 47 variables, 889 iterations retenues
+2026-08-15 12:54:02,665 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 12:54:02,760 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 12:54:14,815 | INFO    | Modele 15min entraine : 428880 lignes, 47 variables, 416 iterations retenues
+2026-08-15 12:54:17,381 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 12:54:17,481 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 12:55:02,419 | INFO    | Modele 15min entraine : 463385 lignes, 47 variables, 2111 iterations retenues
+2026-08-15 12:55:12,782 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 12:55:12,892 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 12:55:20,466 | INFO    | Modele 15min entraine : 497958 lignes, 47 variables, 182 iterations retenues
+2026-08-15 12:55:22,661 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 527213 lignes sur 1534947
+2026-08-15 12:55:22,780 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 12:55:49,992 | INFO    | Modele 15min entraine : 523938 lignes, 47 variables, 988 iterations retenues
+2026-08-15 12:55:55,525 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 561834 lignes sur 1638298
+2026-08-15 12:55:55,640 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 12:56:32,422 | INFO    | Modele 15min entraine : 558352 lignes, 47 variables, 1377 iterations retenues
+2026-08-15 12:56:39,038 | INFO    | Configuration B : 288 s, MAE 2.419571, lignes retirees [0, 0, 0, 0, 0, 0, 0, 0, 0, 26208, 26208]
+2026-08-15 12:56:39,633 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 12:56:39,712 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 12:56:57,855 | INFO    | Modele 15min entraine : 220256 lignes, 47 variables, 1308 iterations retenues
+2026-08-15 12:57:05,167 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 12:57:05,247 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 12:57:19,540 | INFO    | Modele 15min entraine : 255148 lignes, 47 variables, 885 iterations retenues
+2026-08-15 12:57:24,461 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 12:57:24,540 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 12:57:37,938 | INFO    | Modele 15min entraine : 289910 lignes, 47 variables, 686 iterations retenues
+2026-08-15 12:57:41,915 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 12:57:42,005 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 12:57:52,958 | INFO    | Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-15 12:57:55,516 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 12:57:55,597 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 12:58:10,593 | INFO    | Modele 15min entraine : 358992 lignes, 47 variables, 705 iterations retenues
+2026-08-15 12:58:14,937 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 12:58:15,033 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 12:58:34,491 | INFO    | Modele 15min entraine : 393936 lignes, 47 variables, 889 iterations retenues
+2026-08-15 12:58:39,568 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 12:58:39,664 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 12:58:52,614 | INFO    | Modele 15min entraine : 428880 lignes, 47 variables, 416 iterations retenues
+2026-08-15 12:58:55,484 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 12:58:55,591 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 12:59:41,180 | INFO    | Modele 15min entraine : 463385 lignes, 47 variables, 2111 iterations retenues
+2026-08-15 12:59:52,104 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 12:59:52,220 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 12:59:59,704 | INFO    | Modele 15min entraine : 497958 lignes, 47 variables, 182 iterations retenues
+2026-08-15 13:00:02,151 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 534605 lignes sur 1559811
+2026-08-15 13:00:02,251 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 13:00:30,409 | INFO    | Modele 15min entraine : 531330 lignes, 47 variables, 942 iterations retenues
+2026-08-15 13:00:36,363 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 569226 lignes sur 1663162
+2026-08-15 13:00:36,480 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 13:01:18,955 | INFO    | Modele 15min entraine : 565744 lignes, 47 variables, 1653 iterations retenues
+2026-08-15 13:01:27,193 | INFO    | Configuration C : 288 s, MAE 2.421095, lignes retirees [0, 0, 0, 0, 0, 0, 0, 0, 0, 1344, 1344]
+2026-08-15 13:01:27,282 | INFO    | Fenetres neutres [1, 2, 3, 4, 5, 6, 7, 8, 9] : A, B et C strictement identiques.
+2026-08-15 13:01:29,932 | INFO    | Resultats ecrits dans data\processed

@@ -1,0 +1,593 @@
+"""Assemblage de la reponse `/api/activite` (etape P9-2).
+
+Ce module ne contient AUCUNE definition metier nouvelle. Chacune des quatre
+notions dont l'API a besoin existe deja ailleurs dans le projet, et est
+IMPORTEE plutot que redite :
+
+    libelle produit     src/data/referentiel_produits.py   (produits.csv)
+    perimetre/strategie src/models/routage.py              (routage_produits.yaml)
+    type_jour           src/data/profils_produits.py       (calendrier `ferie_chome`)
+    jour_semaine        pandas `dt.dayofweek`, 0 = lundi   (convention du projet)
+
+Le dashboard, lui, ne lit ni le YAML ni le CSV ni le calendrier : il recoit ces
+informations resolues dans le JSON. C'est ce qui ferme les manques M-2 et M-3
+du contrat de donnees.
+
+Regles de serialisation non negociables (contrat, section 20) :
+
+1. `null` reste `null`. Aucun `fillna(0)` nulle part. Un `0` est une valeur
+   mesuree ou prevue, `null` est une absence.
+2. `prediction` est recopiee telle quelle : pas de clip, pas de `max(0, .)`,
+   pas d'arrondi. L'arrondi est une decision d'AFFICHAGE.
+3. Un creneau futur n'a pas de reel, meme si une ligne existe en base.
+
+Densification (etape P9-3c)
+---------------------------
+`series` couvre la grille complete de la journee — 96 / 24 / 1 points selon la
+maille — alors que `monitoring_activite_produits` reste SPARSE. Les creneaux
+absents sont fabriques A LA LECTURE, jamais ecrits. Un creneau absent vaut
+`reel = 0` s'il est integralement couvert par le watermark du batch, et
+`reel = null` sinon. La regle 1 ci-dessus n'est pas affaiblie : ce zero n'est
+pas un `fillna`, c'est la lecture d'une absence dans une periode dont on sait
+qu'elle a ete comptee.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+
+import pandas as pd
+
+from src.api import lecture_dashboard
+
+logger = logging.getLogger(__name__)
+
+#: Etats de disponibilite du reel (contrat section 12), ensemble ferme.
+DISPO_CLOSE = "close"
+DISPO_EN_COURS = "en_cours"
+DISPO_FUTUR = "futur"
+
+NIVEAUX = ("15min", "heure", "jour")
+
+#: Champs statistiques du profil, recopies tels quels (NULL compris).
+CHAMPS_PROFIL = (
+    "nb_transactions_moyen",
+    "nb_transactions_median",
+    "ecart_type",
+    "nb_transactions_min",
+    "nb_transactions_max",
+    "nb_jours_analyse",
+)
+
+
+class ProduitInexistant(LookupError):
+    """`produit_id` hors du referentiel projet (1..46)."""
+
+
+class NiveauIncoherent(ValueError):
+    """Le `niveau` demande contredit la maille du produit au registre."""
+
+
+class DateInvalide(ValueError):
+    """La date fournie n'est pas une date ISO `AAAA-MM-JJ`."""
+
+
+# ---------------------------------------------------------------------------
+# Referentiel : produit_id -> libelle + routage
+# ---------------------------------------------------------------------------
+
+
+def _registre_produits() -> dict[int, dict]:
+    """`produit_id -> {libelle, statut_perimetre, strategie_code, maille}`.
+
+    Construit en joignant le referentiel (source des libelles et des ids) au
+    registre de routage (source du perimetre et de la strategie). Aucun mapping
+    n'est recree ici, et l'ordre SQL n'entre jamais dans la construction des
+    identifiants.
+    """
+    from src.data.referentiel_produits import charger_referentiel_produits
+    from src.models.routage import charger_registre
+
+    referentiel = charger_referentiel_produits()
+    registre = charger_registre()
+
+    resultat: dict[int, dict] = {}
+    for produit_id, libelle in zip(
+        referentiel["produit_id"].astype(int), referentiel["produit"].astype(str)
+    ):
+        entree = registre[libelle]
+        resultat[int(produit_id)] = {
+            # Libelle EXACT du referentiel, fautes historiques et espaces
+            # compris : les corriger romprait la jointure avec le registre.
+            "libelle": libelle,
+            "statut_perimetre": entree.statut,
+            "strategie_code": entree.strategie_code,
+            "maille": entree.maille,
+        }
+    return resultat
+
+
+def resoudre_produit(produit_id: int, niveau: str | None = None) -> dict:
+    """Identite complete d'un produit, avec sa maille de restitution.
+
+    La maille EFFECTIVE d'un produit hors perimetre est `jour` : le registre lui
+    donne `maille: null` (il n'a pas de maille de SERVICE, c'est-a-dire pas de
+    prevision), mais le batch stocke bien son reel en une ligne par jour
+    (contrat section 11). Confondre les deux ferait disparaitre leur activite
+    reelle.
+    """
+    produits = _registre_produits()
+    if produit_id not in produits:
+        raise ProduitInexistant(
+            f"produit_id {produit_id} absent du referentiel projet (1..46)"
+        )
+    produit = dict(produits[produit_id])
+
+    maille_service = produit["maille"]
+    niveau_effectif = maille_service if maille_service is not None else "jour"
+
+    if niveau is not None:
+        if niveau not in NIVEAUX:
+            raise NiveauIncoherent(
+                f"niveau {niveau!r} inconnu ; valeurs admises : {list(NIVEAUX)}"
+            )
+        if niveau != niveau_effectif:
+            raise NiveauIncoherent(
+                f"produit_id {produit_id} ({produit['libelle']!r}) est restitue a la "
+                f"maille {niveau_effectif!r} d'apres le registre de routage "
+                f"(statut {produit['statut_perimetre']!r}), pas {niveau!r}"
+            )
+
+    produit["niveau_agregation"] = niveau_effectif
+    return produit
+
+
+# ---------------------------------------------------------------------------
+# Contexte de la date
+# ---------------------------------------------------------------------------
+
+
+def analyser_date(valeur: str) -> dt.date:
+    """`AAAA-MM-JJ` vers une date. Toute autre forme est refusee."""
+    if not isinstance(valeur, str) or not valeur.strip():
+        raise DateInvalide("parametre `date` absent ou vide")
+    try:
+        return dt.date.fromisoformat(valeur.strip())
+    except ValueError as erreur:
+        raise DateInvalide(
+            f"date {valeur!r} invalide ; format attendu AAAA-MM-JJ"
+        ) from erreur
+
+
+def jour_semaine(date: dt.date) -> int:
+    """0 = lundi ... 6 = dimanche.
+
+    Convention `pandas.dt.dayofweek` du projet, celle des profils et de tout le
+    feature engineering. `DATEPART(weekday)` de SQL Server n'est PAS utilise :
+    il depend de `@@DATEFIRST` et compte a partir du dimanche.
+    """
+    return int(pd.Timestamp(date).dayofweek)
+
+
+def type_jour(date: dt.date, feries: set | None = None) -> str:
+    """`'FERIE'` ou `'NORMAL'`, avec la definition UNIQUE du projet.
+
+    Deleguee a `src.data.profils_produits`, qui la tient elle-meme de
+    `est_ferie` du feature engineering. L'API ne redefinit pas les feries :
+    une seconde definition ferait diverger le `type_jour` du profil stocke de
+    celui demande a la lecture, et le profil d'un jour ferie serait perdu.
+    """
+    from src.data.profils_produits import type_jour_des_dates
+
+    serie = type_jour_des_dates(pd.Series([pd.Timestamp(date)]), feries)
+    return str(serie.iloc[0])
+
+
+# ---------------------------------------------------------------------------
+# Disponibilite du reel
+# ---------------------------------------------------------------------------
+
+
+def disponibilite(
+    heure_debut, heure_fin, date_plage: dt.date, niveau: str, maintenant: dt.datetime
+) -> str:
+    """`close` / `en_cours` / `futur` (contrat section 12).
+
+    Le filtre porte sur `heure_fin`/`heure_debut`, JAMAIS sur `date_creation` :
+    l'instant d'ecriture d'une ligne ne dit rien de la fin de la periode qu'elle
+    mesure.
+
+    A la maille `jour`, il n'y a pas de bornes horaires stockees : la periode
+    est la journee elle-meme, donc `[date_plage 00:00, lendemain 00:00[`. C'est
+    la seule reconstruction faite par l'API, et elle ne fabrique aucun creneau —
+    elle borne un jour par son lendemain.
+    """
+    if niveau == "jour" or heure_debut is None or heure_fin is None:
+        debut = dt.datetime.combine(date_plage, dt.time.min)
+        fin = debut + dt.timedelta(days=1)
+    else:
+        debut = _en_datetime(heure_debut)
+        fin = _en_datetime(heure_fin)
+
+    if fin <= maintenant:
+        return DISPO_CLOSE
+    if debut <= maintenant:
+        return DISPO_EN_COURS
+    return DISPO_FUTUR
+
+
+def _en_datetime(valeur) -> dt.datetime:
+    if isinstance(valeur, dt.datetime):
+        return valeur
+    return pd.Timestamp(valeur).to_pydatetime()
+
+
+# ---------------------------------------------------------------------------
+# Borne reellement traitee par le batch (etape P9-3b)
+# ---------------------------------------------------------------------------
+#
+# `disponibilite` ci-dessus repond a « cette periode est-elle passee ? » en
+# consultant l'HORLOGE. C'est la bonne question pour savoir s'il est legitime
+# d'attendre une valeur, et la mauvaise pour savoir si la valeur est ARRIVEE :
+# une periode close depuis une heure reste sans donnee si le batch a une heure
+# de retard. Les deux notions sont ici gardees SEPAREES et non fusionnees.
+#
+# La borne « donnee arrivee » est `batch_agregation_etat.watermark_date_op`,
+# et elle seule. C'est la seule information du projet qui distingue « aucune
+# transaction » de « pas encore traite », parce que le batch l'avance meme
+# quand le lot est vide (`batch_agregation.Batch.executer`, branche
+# `transactions.empty`). Les deux autres candidats audites ne le peuvent pas :
+#
+#   `source_activite.watermark(...)`  se deduit du MAX(heure_debut) des lignes
+#       ECRITES. Une periode sans transaction n'ecrit aucune ligne, donc ne
+#       fait pas avancer cette borne : elle confond exactement les deux cas
+#       qu'il s'agit de distinguer.
+#   `source_activite.ancre(...)`      est un MAX(date_plage), donc un JOUR. Il
+#       a la meme faiblesse et n'a de surcroit aucune resolution intra-jour.
+#
+# Ces deux fonctions restent justes pour ce qu'elles servent (cadencer
+# l'ordonnanceur sur la donnee observee) et ne sont pas touchees.
+
+#: Flux d'agregation dont l'API lit l'etat. Surchargeable comme les autres
+#: parametres d'environnement du projet, pour que le passage de la base de
+#: demonstration a la production ne demande aucune modification de code.
+FLUX_BATCH_DEFAUT = "demo_p8_6a"
+
+
+def flux_batch() -> str:
+    """Nom du flux d'agregation interroge par l'API."""
+    import os
+
+    return os.environ.get("MYWAFACASH_BATCH_FLUX", FLUX_BATCH_DEFAUT)
+
+
+def watermark_batch(flux: str | None = None, fabrique_connexion=None) -> dt.datetime | None:
+    """Instant jusqu'auquel le batch a REELLEMENT traite, ou `None`.
+
+    `None` couvre deux situations volontairement rendues identiques a l'appelant
+    — flux inconnu, et flux declare mais `watermark_date_op = NULL` — parce
+    qu'elles ont la meme consequence : rien ne peut etre affirme traite. Aucune
+    valeur par defaut n'est fabriquee, et l'horloge n'est jamais consultee en
+    remplacement.
+    """
+    etat = lecture_dashboard.lire_watermark_batch(
+        flux if flux is not None else flux_batch(), fabrique_connexion
+    )
+    if etat is None or etat.get("watermark_date_op") is None:
+        return None
+    return _en_datetime(etat["watermark_date_op"])
+
+
+def bornes_periode(
+    heure_debut, heure_fin, date_plage: dt.date, niveau: str
+) -> tuple[dt.datetime, dt.datetime]:
+    """`[debut, fin[` d'une periode, meme reconstruction que `disponibilite`.
+
+    Extraite pour que les deux notions — periode passee, periode traitee —
+    reposent sur des bornes IDENTIQUES. Les redefinir de leur cote les ferait
+    diverger au premier changement de maille.
+    """
+    if niveau == "jour" or heure_debut is None or heure_fin is None:
+        debut = dt.datetime.combine(date_plage, dt.time.min)
+        return debut, debut + dt.timedelta(days=1)
+    return _en_datetime(heure_debut), _en_datetime(heure_fin)
+
+
+def est_traitee(
+    heure_debut, heure_fin, date_plage: dt.date, niveau: str, watermark: dt.datetime | None
+) -> bool:
+    """La periode a-t-elle ete INTEGRALEMENT couverte par le batch ?
+
+    Critere : `heure_fin <= watermark`. C'est `heure_fin` et non `heure_debut`
+    qui tranche, et le cas n'est pas theorique — l'etat reel du flux
+    `demo_p8_6a` porte un watermark a 09:10 alors que le creneau 15min
+    `[09:00, 09:15[` et le creneau horaire `[09:00, 10:00[` sont tous deux
+    ecrits, donc PARTIELS. Les declarer traites sur la foi de leur seule
+    presence figerait un comptage incomplet.
+
+    Consequence directe, mise en oeuvre en P9-3c : une periode traitee et
+    SANS ligne en base peut etre representee par `reel = 0` — l'absence y est
+    une mesure. Une periode non traitee ne le peut pas : son absence est une
+    ignorance. Cette fonction ne fait que rendre le booleen ; elle ne fabrique
+    aucun creneau et n'ecrit nulle part.
+
+    Un watermark `None` rend `False` pour toute periode : sans borne connue,
+    rien n'est affirme traite.
+    """
+    if watermark is None:
+        return False
+    _, fin = bornes_periode(heure_debut, heure_fin, date_plage, niveau)
+    return fin <= watermark
+
+
+# ---------------------------------------------------------------------------
+# Densification de la grille (etape P9-3c)
+# ---------------------------------------------------------------------------
+#
+# `monitoring_activite_produits` est SPARSE et le reste : le batch n'ecrit une
+# ligne que la ou il a compte au moins une transaction. Une heure creuse n'y
+# laisse aucune trace. Cette section fabrique, A LA LECTURE SEULE, les creneaux
+# manquants pour que le dashboard recoive la grille complete de la journee.
+#
+# Rien n'est ecrit en base. La sparsite est une propriete du STOCKAGE, la
+# grille complete une propriete de la PRESENTATION ; les confondre reviendrait
+# a inserer des dizaines de milliers de zeros par jour dans une table dont
+# l'index est justement dimensionne pour ne porter que le non-vide.
+#
+# La cardinalite et le pas de chaque maille ne sont pas redits ici : ils sont
+# IMPORTES de `src.data.batch_agregation`, le module qui ECRIT. Les recopier
+# ferait diverger la grille lue de la grille ecrite au premier changement de
+# maille, et l'API fabriquerait alors des creneaux que le batch ne peut pas
+# remplir.
+
+
+def grille_slots(niveau: str) -> list[int | None]:
+    """Tous les `plage_horaire_id` attendus pour une journee a cette maille.
+
+    `[1..96]` en 15 min, `[1..24]` a l'heure, `[None]` au jour — un seul point,
+    dont le slot est `NULL` (contrat section 10 : « pas de faux creneaux
+    1..96 » a la maille jour).
+    """
+    from src.data.batch_agregation import SLOTS_PAR_NIVEAU
+
+    if niveau not in SLOTS_PAR_NIVEAU:
+        raise NiveauIncoherent(f"niveau {niveau!r} inconnu pour la grille")
+    nombre = SLOTS_PAR_NIVEAU[niveau]
+    if nombre is None:
+        return [None]
+    return list(range(1, nombre + 1))
+
+
+def bornes_slot(slot: int | None, date_plage: dt.date, niveau: str):
+    """Bornes `[debut, fin[` d'un creneau FABRIQUE, ou `(None, None)` au jour.
+
+    Formule inverse exacte de `batch_agregation._plage_horaire_id` :
+    `debut = date_plage + (slot - 1) * pas`. Elle est deja ecrite deux fois
+    dans le projet — a l'ecriture (batch) et a la lecture moteur
+    (`adaptateur_sql._construire_slot_start`) — et n'est pas reinventee : le
+    pas vient du meme dictionnaire que celui du batch.
+
+    A la maille `jour`, les bornes stockees sont `NULL` et le restent : les
+    lignes reelles portent `heure_debut = heure_fin = NULL`, et un creneau
+    fabrique qui porterait des bornes non nulles ne serait pas de la meme forme
+    que la ligne qu'il remplace.
+    """
+    from src.data.batch_agregation import PAS_PAR_NIVEAU
+
+    if niveau == "jour" or slot is None:
+        return None, None
+    pas = PAS_PAR_NIVEAU[niveau].to_pytimedelta()
+    debut = dt.datetime.combine(date_plage, dt.time.min) + (int(slot) - 1) * pas
+    return debut, debut + pas
+
+
+# ---------------------------------------------------------------------------
+# Assemblage
+# ---------------------------------------------------------------------------
+
+
+def _cle_slot(valeur) -> int | None:
+    """`plage_horaire_id` normalise. `None` reste `None` (maille `jour`)."""
+    return None if valeur is None else int(valeur)
+
+
+def _iso(valeur):
+    """Horodatage ISO, ou `None`. Ne fabrique jamais de valeur."""
+    if valeur is None:
+        return None
+    return _en_datetime(valeur).isoformat()
+
+
+def _nombre(valeur):
+    """Recopie d'un nombre sans arrondi ni clip. `None` reste `None`."""
+    if valeur is None:
+        return None
+    return float(valeur)
+
+
+def _profil_json(ligne: dict | None) -> dict | None:
+    """Le profil d'un creneau, ou `None` s'il n'en existe pas.
+
+    Aucun profil n'est fabrique quand il manque, et aucune statistique `NULL`
+    n'est remplacee par zero : `ecart_type` est `null` quand
+    `nb_jours_analyse = 1` parce qu'il est INDEFINI, pas nul.
+    """
+    if ligne is None:
+        return None
+    profil = {champ: ligne.get(champ) for champ in CHAMPS_PROFIL}
+    for champ in ("nb_transactions_moyen", "nb_transactions_median", "ecart_type"):
+        profil[champ] = _nombre(profil[champ])
+    for champ in ("nb_transactions_min", "nb_transactions_max", "nb_jours_analyse"):
+        profil[champ] = None if profil[champ] is None else int(profil[champ])
+    return profil
+
+
+def construire_activite(
+    produit_id: int,
+    date: dt.date,
+    niveau: str | None = None,
+    maintenant: dt.datetime | None = None,
+    fabrique_connexion=None,
+) -> dict:
+    """Reponse complete de `/api/activite` pour un produit et une journee."""
+    produit = resoudre_produit(produit_id, niveau)
+    niveau_effectif = produit["niveau_agregation"]
+    maintenant = maintenant or dt.datetime.now()
+
+    js = jour_semaine(date)
+    tj = type_jour(date)
+
+    # Borne reellement traitee par le batch. Lue UNE fois par reponse : elle
+    # decide du `0` de chaque creneau absent (P9-3c), est jointe a chaque point
+    # sous `traite_par_batch` et rendue telle quelle dans le contexte.
+    marque = watermark_batch(fabrique_connexion=fabrique_connexion)
+
+    reel = lecture_dashboard.lire_reel(
+        niveau_effectif, produit_id, date, fabrique_connexion
+    )
+    previsions = lecture_dashboard.lire_previsions(
+        niveau_effectif, produit_id, date, fabrique_connexion
+    )
+    # Le profil n'est demande que pour les produits qui peuvent en avoir un :
+    # `perimetre_profils()` n'admet que les mailles de service. Une requete pour
+    # un hors-perimetre rendrait toujours zero ligne — autant ne pas la poser.
+    profils: list[dict] = []
+    if produit["statut_perimetre"] == "actif":
+        profils = lecture_dashboard.lire_profils(
+            niveau_effectif, produit_id, js, tj, fabrique_connexion
+        )
+
+    # Indexation par cle exacte. Aucune tolerance, aucun `BETWEEN`, aucun
+    # rapprochement par timestamp : les index uniques des trois tables
+    # garantissent qu'une cle designe au plus une ligne, donc aucun doublon.
+    par_slot_prevision = {_cle_slot(l["plage_horaire_id"]): l for l in previsions}
+    par_slot_profil = {_cle_slot(l["plage_horaire_id"]): l for l in profils}
+    par_slot_reel = {_cle_slot(l["plage_horaire_id"]): l for l in reel}
+
+    # La serie couvre desormais la GRILLE COMPLETE de la journee (etape P9-3c),
+    # et non plus les seules lignes ecrites : 96 creneaux en 15 min, 24 a
+    # l'heure, 1 au jour. Le LEFT JOIN a partir du reel du contrat (section 7)
+    # est conserve dans son fond — une ligne reelle presente n'est jamais
+    # remplacee ni recalculee — mais son support devient la grille attendue.
+    #
+    # Les slots eventuellement prevus HORS grille sont ajoutes a la fin plutot
+    # qu'ignores : ils ne devraient pas exister (les contraintes
+    # `CK_*_forme_maille` les interdisent en base), et les taire ferait
+    # disparaitre de l'affichage une donnee anormale au lieu de la montrer.
+    grille = grille_slots(niveau_effectif)
+    hors_grille = sorted(
+        (s for s in par_slot_prevision if s not in set(grille)),
+        key=lambda s: (s is not None, s),
+    )
+
+    series = []
+    for slot in list(grille) + hors_grille:
+        ligne_reel = par_slot_reel.get(slot)
+        ligne_prev = par_slot_prevision.get(slot)
+
+        # Bornes du creneau. Celles des lignes STOCKEES priment toujours : elles
+        # sont la verite ecrite. Les bornes fabriquees ne servent qu'aux
+        # creneaux qu'aucune table ne porte, par la formule inverse exacte de
+        # celle du batch.
+        source = ligne_reel or ligne_prev
+        if source is not None:
+            heure_debut = source.get("heure_debut")
+            heure_fin = source.get("heure_fin")
+        else:
+            heure_debut, heure_fin = bornes_slot(slot, date, niveau_effectif)
+
+        dispo = disponibilite(
+            heure_debut, heure_fin, date, niveau_effectif, maintenant
+        )
+        traitee = est_traitee(
+            heure_debut, heure_fin, date, niveau_effectif, marque
+        )
+
+        # Le coeur de P9-3c, en trois cas exclusifs :
+        #
+        #   ligne presente        -> sa valeur EXACTE, un vrai `0` compris.
+        #   absente + traitee     -> `0` : le batch a couvert la periode en
+        #                            entier et n'y a rien compte ; l'absence est
+        #                            une MESURE.
+        #   absente + non traitee -> `null` : l'absence est une IGNORANCE.
+        #
+        # Ce n'est PAS un `fillna(0)` : le zero depend du watermark, pas du
+        # trou. Et le futur reste prioritaire — un creneau a venir n'a pas de
+        # reel, ni stocke ni fabrique.
+        if dispo == DISPO_FUTUR:
+            valeur_reel = None
+        elif ligne_reel is not None:
+            valeur_reel = int(ligne_reel["nb_transactions"])
+        elif traitee:
+            valeur_reel = 0
+        else:
+            valeur_reel = None
+
+        # `prediction` est recopiee telle quelle. L'invariant SQL
+        # CK_predictions_valeur_si_ok garantit deja qu'elle est NULL des que le
+        # statut n'est pas 'ok' ; on ne la reecrit pas, on ne la comble pas.
+        if ligne_prev is None:
+            prediction, statut, message = None, None, None
+        else:
+            prediction = _nombre(ligne_prev["prediction"])
+            statut = ligne_prev["statut"]
+            message = ligne_prev["message"]
+
+        series.append(
+            {
+                "plage_horaire_id": slot,
+                "heure_debut": _iso(heure_debut),
+                "heure_fin": _iso(heure_fin),
+                "disponibilite_reel": dispo,
+                # Le batch a-t-il couvert cette periode EN ENTIER ? Distinct de
+                # `disponibilite_reel`, qui ne parle que de l'horloge. C'est ce
+                # booleen — et non `dispo == 'close'` — qui autorisera l'etape
+                # suivante a representer une absence de ligne par `reel = 0`.
+                "traite_par_batch": traitee,
+                "reel": valeur_reel,
+                "prediction": prediction,
+                "statut": statut,
+                "message": message,
+                "profil": _profil_json(par_slot_profil.get(slot)),
+            }
+        )
+
+    return {
+        "produit": {
+            "produit_id": int(produit_id),
+            "libelle": produit["libelle"],
+            "niveau_agregation": niveau_effectif,
+            "statut_perimetre": produit["statut_perimetre"],
+            "strategie_code": produit["strategie_code"],
+        },
+        "contexte": {
+            "date_plage": date.isoformat(),
+            "jour_semaine": js,
+            "type_jour": tj,
+            "genere_a": maintenant.isoformat(),
+            # `genere_a` est l'horloge ; `batch` est la DONNEE. Les deux sont
+            # rendus separement, jamais l'un a la place de l'autre.
+            "batch": {
+                "flux": flux_batch(),
+                "watermark": marque.isoformat() if marque is not None else None,
+            },
+            "fraicheur": {
+                # MAX sur la selection. Une valeur ancienne n'est PAS
+                # interpretee comme une erreur : elle peut vouloir dire
+                # « stable » (contrat section 16). L'API la transmet, sans
+                # verdict.
+                "reel_derniere_maj": _max_maj(reel),
+                "prediction_derniere_maj": _max_maj(previsions),
+                "profil_derniere_maj": _max_maj(profils),
+            },
+        },
+        "series": series,
+    }
+
+
+def _max_maj(lignes: list[dict]) -> str | None:
+    valeurs = [l.get("date_derniere_maj") for l in lignes if l.get("date_derniere_maj")]
+    if not valeurs:
+        return None
+    return _en_datetime(max(valeurs)).isoformat()

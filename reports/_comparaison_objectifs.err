@@ -1,0 +1,440 @@
+2026-08-15 03:01:48,318 INFO     src.config_loader — Graines fixees : random_state=42 (random, numpy, PYTHONHASHSEED), optuna_seed=42 (applique a l'echantillonneur Optuna)
+2026-08-15 03:01:48,318 INFO     __main__ — ======================================================================
+2026-08-15 03:01:48,318 INFO     __main__ — OBJECTIF — Poisson contre Tweedie, p = [1.1, 1.3, 1.5, 1.7, 1.9]
+2026-08-15 03:01:48,318 INFO     __main__ — ======================================================================
+2026-08-15 03:01:48,320 INFO     __main__ — Isolation verifiee : seul l'objectif differe entre les variantes.
+2026-08-15 03:01:50,350 INFO     src.models.data_preparation — Variables 15min chargees : 2020182 lignes, 55 colonnes
+2026-08-15 03:01:50,737 INFO     src.models.data_preparation — Developpement : 1764922 lignes sur 2020182 (87.4 %), jusqu'au 2026-05-17 inclus
+2026-08-15 03:01:50,744 INFO     src.models.run_backtest_objectifs — 11 fenetres de 28 jours (pas 28 j, historique initial 180 j) | developpement 2025-01-15 -> 2026-05-17 | validation 2025-07-14 -> 2026-05-17
+2026-08-15 03:02:05,690 INFO     src.models.baseline — Baselines calculees (15min) : ['pred_zero', 'pred_persistance', 'pred_naif_saisonnier', 'pred_moyenne_mobile_4s']
+2026-08-15 03:02:26,749 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 03:02:27,004 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 03:03:40,939 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1253 iterations retenues
+2026-08-15 03:04:02,550 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 03:04:02,737 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:05:00,214 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 617 iterations retenues
+2026-08-15 03:05:06,085 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 03:05:06,347 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 03:06:02,427 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 700 iterations retenues
+2026-08-15 03:06:13,511 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 03:06:14,007 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 03:07:04,229 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-15 03:07:16,417 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 03:07:17,191 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:09:30,075 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 619 iterations retenues
+2026-08-15 03:09:47,633 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 03:09:48,524 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 03:10:58,853 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 437 iterations retenues
+2026-08-15 03:11:16,125 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 03:11:17,776 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 03:12:27,760 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 473 iterations retenues
+2026-08-15 03:12:39,302 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 03:12:39,606 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 03:13:07,099 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 1064 iterations retenues
+2026-08-15 03:13:13,503 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 03:13:13,630 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 03:14:04,078 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1828 iterations retenues
+2026-08-15 03:14:17,255 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 03:14:17,418 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 03:14:59,467 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1116 iterations retenues
+2026-08-15 03:15:07,077 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 03:15:07,211 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 03:15:46,517 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1237 iterations retenues
+2026-08-15 03:15:53,272 INFO     src.models.run_backtest_objectifs — Objectif poisson      : 827 s, iterations [1253, 617, 700, 411, 619, 437, 473, 1064, 1828, 1116, 1237]
+2026-08-15 03:15:53,296 INFO     __main__ — poisson termine en 827 s
+2026-08-15 03:15:53,706 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 03:15:53,780 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 03:16:07,798 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 751 iterations retenues
+2026-08-15 03:16:12,030 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 03:16:12,106 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:16:29,176 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 281 iterations retenues
+2026-08-15 03:16:32,251 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 03:16:32,403 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 03:16:48,177 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 365 iterations retenues
+2026-08-15 03:16:51,226 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 03:16:51,367 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 03:17:04,148 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 342 iterations retenues
+2026-08-15 03:17:06,912 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 03:17:07,058 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:17:22,073 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 433 iterations retenues
+2026-08-15 03:17:25,179 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 03:17:25,309 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 03:17:37,263 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 300 iterations retenues
+2026-08-15 03:17:40,179 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 03:17:40,323 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 03:17:54,805 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 333 iterations retenues
+2026-08-15 03:17:57,706 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 03:17:57,860 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 03:18:49,313 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 1630 iterations retenues
+2026-08-15 03:18:58,683 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 03:18:58,828 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 03:19:34,502 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1000 iterations retenues
+2026-08-15 03:19:41,827 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 03:19:41,991 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 03:20:01,105 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 416 iterations retenues
+2026-08-15 03:20:04,753 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 03:20:04,914 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 03:20:42,255 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 921 iterations retenues
+2026-08-15 03:20:47,120 INFO     src.models.run_backtest_objectifs — Objectif tweedie_1.1  : 294 s, iterations [751, 281, 365, 342, 433, 300, 333, 1630, 1000, 416, 921]
+2026-08-15 03:20:47,153 INFO     __main__ — tweedie_1.1 termine en 294 s
+2026-08-15 03:20:47,563 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 03:20:47,643 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 03:21:15,321 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1418 iterations retenues
+2026-08-15 03:21:24,272 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 03:21:24,392 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:21:43,032 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 617 iterations retenues
+2026-08-15 03:21:46,928 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 03:21:47,140 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 03:22:10,809 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 574 iterations retenues
+2026-08-15 03:22:16,082 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 03:22:16,227 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 03:22:28,155 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 357 iterations retenues
+2026-08-15 03:22:30,258 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 03:22:30,348 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:22:41,909 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 430 iterations retenues
+2026-08-15 03:22:44,747 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 03:22:44,857 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 03:23:03,528 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 595 iterations retenues
+2026-08-15 03:23:07,450 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 03:23:07,648 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 03:23:25,997 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 335 iterations retenues
+2026-08-15 03:23:30,329 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 03:23:30,475 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 03:24:05,023 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 930 iterations retenues
+2026-08-15 03:24:10,584 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 03:24:10,740 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 03:24:44,876 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 834 iterations retenues
+2026-08-15 03:24:53,870 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 03:24:54,144 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 03:25:54,740 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1103 iterations retenues
+2026-08-15 03:26:06,634 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 03:26:06,842 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 03:27:06,365 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1235 iterations retenues
+2026-08-15 03:27:13,051 INFO     src.models.run_backtest_objectifs — Objectif tweedie_1.3  : 386 s, iterations [1418, 617, 574, 357, 430, 595, 335, 930, 834, 1103, 1235]
+2026-08-15 03:27:13,083 INFO     __main__ — tweedie_1.3 termine en 386 s
+2026-08-15 03:27:13,672 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 03:27:13,783 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 03:28:23,952 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 2465 iterations retenues
+2026-08-15 03:28:50,277 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 03:28:50,399 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:29:42,164 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 1610 iterations retenues
+2026-08-15 03:29:59,367 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 03:29:59,561 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 03:30:41,257 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 1278 iterations retenues
+2026-08-15 03:30:55,010 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 03:30:55,294 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 03:31:28,266 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 806 iterations retenues
+2026-08-15 03:31:33,769 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 03:31:33,933 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:32:12,094 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 1149 iterations retenues
+2026-08-15 03:32:18,484 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 03:32:18,612 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 03:32:45,847 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 1069 iterations retenues
+2026-08-15 03:32:51,803 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 03:32:51,951 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 03:33:19,115 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 1054 iterations retenues
+2026-08-15 03:33:24,765 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 03:33:24,906 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 03:33:40,119 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 496 iterations retenues
+2026-08-15 03:33:43,514 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 03:33:43,701 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 03:34:29,026 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1858 iterations retenues
+2026-08-15 03:34:38,372 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 03:34:38,527 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 03:35:08,666 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1071 iterations retenues
+2026-08-15 03:35:14,541 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 03:35:14,700 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 03:36:06,701 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1923 iterations retenues
+2026-08-15 03:36:15,470 INFO     src.models.run_backtest_objectifs — Objectif tweedie_1.5  : 542 s, iterations [2465, 1610, 1278, 806, 1149, 1069, 1054, 496, 1858, 1071, 1923]
+2026-08-15 03:36:15,517 INFO     __main__ — tweedie_1.5 termine en 542 s
+2026-08-15 03:36:16,013 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 03:36:16,107 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 03:37:01,968 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 03:37:18,974 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 03:37:19,096 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:37:55,994 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 2124 iterations retenues
+2026-08-15 03:38:06,761 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 03:38:06,874 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 03:39:18,731 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 03:39:45,978 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 03:39:46,102 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 03:40:31,745 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 1416 iterations retenues
+2026-08-15 03:40:43,938 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 03:40:44,080 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:41:50,685 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 2004 iterations retenues
+2026-08-15 03:42:07,851 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 03:42:07,997 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 03:43:35,560 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 2642 iterations retenues
+2026-08-15 03:44:01,197 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 03:44:01,387 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 03:44:48,053 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 986 iterations retenues
+2026-08-15 03:44:59,733 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 03:44:59,961 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 03:45:30,991 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 517 iterations retenues
+2026-08-15 03:45:35,286 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 03:45:35,472 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 03:47:16,116 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 2115 iterations retenues
+2026-08-15 03:47:35,509 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 03:47:35,755 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 03:49:49,312 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 2736 iterations retenues
+2026-08-15 03:50:22,948 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 03:50:23,192 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 03:52:57,770 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 2998 iterations retenues
+2026-08-15 03:53:34,492 INFO     src.models.run_backtest_objectifs — Objectif tweedie_1.7  : 1039 s, iterations [3000, 2124, 3000, 1416, 2004, 2642, 986, 517, 2115, 2736, 2998]
+2026-08-15 03:53:34,554 INFO     __main__ — tweedie_1.7 termine en 1039 s
+2026-08-15 03:53:35,458 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 03:53:35,610 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 03:54:38,105 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1999 iterations retenues
+2026-08-15 03:54:58,869 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 03:54:59,033 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:55:24,688 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 742 iterations retenues
+2026-08-15 03:55:31,142 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 03:55:31,463 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 03:55:41,695 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 159 iterations retenues
+2026-08-15 03:55:44,918 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 03:55:45,135 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 03:57:38,895 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 03:58:15,448 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 03:58:15,612 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 03:58:47,531 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 624 iterations retenues
+2026-08-15 03:58:53,782 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 03:58:54,106 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 03:59:12,130 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 261 iterations retenues
+2026-08-15 03:59:16,111 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 03:59:16,383 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 03:59:29,335 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 125 iterations retenues
+2026-08-15 03:59:32,616 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 03:59:32,811 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 03:59:48,102 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 183 iterations retenues
+2026-08-15 03:59:52,002 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 03:59:52,249 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:00:19,609 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 393 iterations retenues
+2026-08-15 04:00:25,492 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:00:25,805 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:01:00,822 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 393 iterations retenues
+2026-08-15 04:01:09,207 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:01:09,477 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:03:52,471 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 04:04:26,228 INFO     src.models.run_backtest_objectifs — Objectif tweedie_1.9  : 652 s, iterations [1999, 742, 159, 3000, 624, 261, 125, 183, 393, 393, 3000]
+2026-08-15 04:04:26,262 INFO     __main__ — tweedie_1.9 termine en 652 s
+2026-08-15 04:04:27,153 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 04:04:27,284 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 04:05:22,523 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1253 iterations retenues
+2026-08-15 04:05:35,544 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 04:05:35,682 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:06:02,365 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 617 iterations retenues
+2026-08-15 04:06:08,182 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 04:06:08,356 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 04:06:41,109 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 700 iterations retenues
+2026-08-15 04:06:48,226 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 04:06:48,419 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 04:07:15,050 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-15 04:07:18,509 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 04:07:18,673 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:07:49,893 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 619 iterations retenues
+2026-08-15 04:07:54,995 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 04:07:55,135 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 04:08:20,528 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 437 iterations retenues
+2026-08-15 04:08:24,758 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 04:08:24,970 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 04:08:57,526 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 473 iterations retenues
+2026-08-15 04:09:03,096 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 04:09:03,321 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 04:10:08,376 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 1064 iterations retenues
+2026-08-15 04:10:20,256 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 04:10:20,640 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:12:04,916 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1828 iterations retenues
+2026-08-15 04:12:26,700 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:12:26,971 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:13:48,800 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1116 iterations retenues
+2026-08-15 04:14:03,499 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:14:03,850 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:15:36,740 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1237 iterations retenues
+2026-08-15 04:15:45,641 INFO     __main__ — Predictions ligne a ligne terminees : poisson
+2026-08-15 04:15:46,421 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 04:15:46,536 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 04:16:17,187 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 751 iterations retenues
+2026-08-15 04:16:24,480 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 04:16:24,652 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:16:41,776 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 281 iterations retenues
+2026-08-15 04:16:44,228 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 04:16:44,385 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 04:17:02,134 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 365 iterations retenues
+2026-08-15 04:17:05,422 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 04:17:05,558 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 04:17:21,743 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 342 iterations retenues
+2026-08-15 04:17:24,484 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 04:17:24,620 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:17:43,552 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 433 iterations retenues
+2026-08-15 04:17:47,035 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 04:17:47,191 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 04:18:01,970 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 300 iterations retenues
+2026-08-15 04:18:04,406 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 04:18:04,619 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 04:18:19,867 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 333 iterations retenues
+2026-08-15 04:18:22,371 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 04:18:22,521 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 04:19:15,653 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 1630 iterations retenues
+2026-08-15 04:19:25,943 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 04:19:26,090 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:20:03,674 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1000 iterations retenues
+2026-08-15 04:20:09,967 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:20:10,122 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:20:29,547 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 416 iterations retenues
+2026-08-15 04:20:32,866 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:20:33,027 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:21:10,520 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 921 iterations retenues
+2026-08-15 04:21:14,846 INFO     __main__ — Predictions ligne a ligne terminees : tweedie_1.1
+2026-08-15 04:21:15,407 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 04:21:15,523 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 04:21:49,818 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1418 iterations retenues
+2026-08-15 04:21:59,832 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 04:21:59,963 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:22:17,496 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 617 iterations retenues
+2026-08-15 04:22:21,175 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 04:22:21,288 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 04:22:38,183 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 574 iterations retenues
+2026-08-15 04:22:41,882 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 04:22:42,035 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 04:22:56,134 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 357 iterations retenues
+2026-08-15 04:22:58,761 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 04:22:58,882 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:23:15,120 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 430 iterations retenues
+2026-08-15 04:23:18,047 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 04:23:18,214 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 04:23:40,810 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 595 iterations retenues
+2026-08-15 04:23:44,925 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 04:23:45,098 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 04:24:00,264 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 335 iterations retenues
+2026-08-15 04:24:02,929 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 04:24:03,077 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 04:24:34,621 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 930 iterations retenues
+2026-08-15 04:24:40,387 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 04:24:40,543 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:25:13,975 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 834 iterations retenues
+2026-08-15 04:25:19,649 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:25:19,832 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:26:03,121 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1103 iterations retenues
+2026-08-15 04:26:10,011 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:26:10,188 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:27:05,849 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1235 iterations retenues
+2026-08-15 04:27:12,706 INFO     __main__ — Predictions ligne a ligne terminees : tweedie_1.3
+2026-08-15 04:27:13,355 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 04:27:13,456 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 04:28:05,809 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 2465 iterations retenues
+2026-08-15 04:28:19,003 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 04:28:19,114 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:28:49,049 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 1610 iterations retenues
+2026-08-15 04:29:02,484 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 04:29:02,599 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 04:29:47,580 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 1278 iterations retenues
+2026-08-15 04:29:54,540 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 04:29:54,642 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 04:30:24,137 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 806 iterations retenues
+2026-08-15 04:30:30,501 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 04:30:30,680 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:31:11,529 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 1149 iterations retenues
+2026-08-15 04:31:18,380 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 04:31:18,580 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 04:31:57,472 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 1069 iterations retenues
+2026-08-15 04:32:06,467 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 04:32:06,658 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 04:32:55,219 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 1054 iterations retenues
+2026-08-15 04:33:02,197 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 04:33:02,341 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 04:33:23,500 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 496 iterations retenues
+2026-08-15 04:33:26,611 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 04:33:26,766 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:34:16,664 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1858 iterations retenues
+2026-08-15 04:34:26,931 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:34:27,149 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:35:01,012 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1071 iterations retenues
+2026-08-15 04:35:06,851 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:35:07,009 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:36:09,652 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1923 iterations retenues
+2026-08-15 04:36:18,383 INFO     __main__ — Predictions ligne a ligne terminees : tweedie_1.5
+2026-08-15 04:36:18,988 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 04:36:19,088 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 04:37:06,000 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 04:37:23,658 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 04:37:23,760 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:38:04,908 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 2124 iterations retenues
+2026-08-15 04:38:17,190 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 04:38:17,300 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 04:39:11,207 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 04:39:28,833 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 04:39:28,954 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 04:39:57,480 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 1416 iterations retenues
+2026-08-15 04:40:04,053 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 04:40:04,185 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:40:45,878 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 2004 iterations retenues
+2026-08-15 04:40:56,332 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 04:40:56,591 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 04:41:56,984 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 2642 iterations retenues
+2026-08-15 04:42:10,652 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 04:42:10,801 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 04:42:34,351 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 986 iterations retenues
+2026-08-15 04:42:39,148 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 04:42:39,321 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 04:42:54,402 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 517 iterations retenues
+2026-08-15 04:42:57,128 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 04:42:57,319 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:43:54,537 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 2115 iterations retenues
+2026-08-15 04:44:07,434 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:44:07,596 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:45:18,219 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 2736 iterations retenues
+2026-08-15 04:45:32,324 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:45:32,541 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:46:48,323 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 2998 iterations retenues
+2026-08-15 04:47:01,830 INFO     __main__ — Predictions ligne a ligne terminees : tweedie_1.7
+2026-08-15 04:47:02,337 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-15 04:47:02,433 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-15 04:47:34,527 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1999 iterations retenues
+2026-08-15 04:47:43,578 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-15 04:47:43,681 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:47:57,870 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 742 iterations retenues
+2026-08-15 04:48:01,162 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-15 04:48:01,272 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-15 04:48:06,559 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 159 iterations retenues
+2026-08-15 04:48:07,944 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-15 04:48:08,061 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-15 04:49:05,492 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 04:49:22,576 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-15 04:49:22,703 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-15 04:49:37,206 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 624 iterations retenues
+2026-08-15 04:49:40,083 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-15 04:49:40,217 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-15 04:49:48,438 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 261 iterations retenues
+2026-08-15 04:49:50,261 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-15 04:49:50,398 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-15 04:49:56,237 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 125 iterations retenues
+2026-08-15 04:49:57,837 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-15 04:49:57,979 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-15 04:50:05,764 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 183 iterations retenues
+2026-08-15 04:50:07,638 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-15 04:50:07,785 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-15 04:50:21,396 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 393 iterations retenues
+2026-08-15 04:50:24,136 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-15 04:50:24,305 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-15 04:50:39,432 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 393 iterations retenues
+2026-08-15 04:50:43,004 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-15 04:50:43,324 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-15 04:52:02,047 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 3000 iterations retenues
+2026-08-15 04:52:18,299 INFO     __main__ — Predictions ligne a ligne terminees : tweedie_1.9
+2026-08-15 04:52:21,080 INFO     __main__ — Artefacts ecrits dans data/processed/objectif_cmp_*.csv
+2026-08-15 04:52:21,105 INFO     __main__ — Rapport ecrit : reports\comparaison_objectifs_poisson_tweedie.md
+2026-08-15 04:52:21,113 INFO     __main__ — Synthese :
+   objectif    mae   mase  rmsse   biais   rmse  deviance_poisson  iterations_moyennes  duree_s  delta_mae  delta_mae_pct  delta_biais_pct  biais_absolu  ecart_type_apparie  signal_sur_bruit  concluant  n_fenetres_gagnees  n_fenetres_perdues  p_test_de_signe
+    poisson 2.4027 0.8560 1.5689 -0.1047 5.2296            1.9883                886.8    827.0     0.0000           0.00             0.00      0.104683                 NaN               NaN      False                   0                   0              NaN
+tweedie_1.1 2.3856 0.8511 1.5628 -0.1625 5.2107            1.9868                615.6    293.8    -0.0172          -0.71            55.19      0.162500              0.0449              0.38      False                   7                   4         0.548828
+tweedie_1.3 2.3660 0.8442 1.5543 -0.1889 5.1918            2.0026                766.2    385.9    -0.0367          -1.53            80.45      0.188900              0.0622              0.59      False                   9                   2         0.065430
+tweedie_1.5 2.3748 0.8396 1.5632 -0.1876 5.2512            2.0570               1343.5    542.4    -0.0279          -1.16            79.21      0.187600              0.0423              0.65      False                   9                   2         0.065430
+tweedie_1.7 2.4021 0.8363 1.5722 -0.2134 5.3840            2.2326               2139.8   1039.0    -0.0006          -0.03           103.87      0.213400              0.0408              0.01      False                   5                   6         1.000000
+tweedie_1.9 2.6040 0.8611 1.5993 -0.3526 6.1274            2.2377                989.0    651.7     0.2013           8.38           236.85      0.352600              0.1078              1.86       True                   0                  11         0.000977
+2026-08-15 04:52:21,116 INFO     __main__ — Stabilite selon p :
+  p    objectif    mae  delta_mae_pct   biais  delta_biais_pct  signal_sur_bruit  n_fenetres_gagnees  n_fenetres_perdues
+1.1 tweedie_1.1 2.3856          -0.71 -0.1625            55.19              0.38                   7                   4
+1.3 tweedie_1.3 2.3660          -1.53 -0.1889            80.45              0.59                   9                   2
+1.5 tweedie_1.5 2.3748          -1.16 -0.1876            79.21              0.65                   9                   2
+1.7 tweedie_1.7 2.4021          -0.03 -0.2134           103.87              0.01                   5                   6
+1.9 tweedie_1.9 2.6040           8.38 -0.3526           236.85              1.86                   0                  11

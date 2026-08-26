@@ -1,0 +1,454 @@
+# Registre de routage des produits — MyWafacash / prevision d'activite
+#
+# Source de verite : decisions finales du projet, consolidees depuis
+#   - data/processed/synthese_finale_46_produits.csv
+#   - models/final_15min_metadonnees.json  (liste canonique des 13 produits servis a 15 min)
+#   - models/final_heure_metadonnees.json  (liste canonique des 5 produits servis a l'heure)
+#   - src/models/evaluate_final_classe2.py (codes de strategie regle_paie / mm7 / mm56)
+#
+# Ce fichier ne modifie aucun modele, aucune donnee et aucune decision scientifique.
+# Il ne fait que declarer, pour chaque produit, comment l'inference doit le router.
+#
+# Reclassement applique : les deux produits anciennement Classe 1 / sous-groupe B
+# sont desormais Classe 3 (eteints, hors perimetre). Ils ne recoivent AUCUNE
+# strategie de prevision et ne sont PAS routes vers zero_marque.
+
+version: 1
+date_generation: "2026-08-17"
+n_produits: 46
+
+# Ensemble ferme des codes de strategie autorises.
+strategies_autorisees:
+  - lgbm_15min
+  - lgbm_heure
+  - regle_paie
+  - mm7
+  - mm56
+  - aucune
+
+# Modele associe a chaque strategie ML. Les strategies par regle n'ont pas de modele.
+modeles:
+  lgbm_15min: "models/final_15min.txt"
+  lgbm_heure: "models/final_heure.txt"
+
+# Statuts possibles.
+#   actif          : le produit est servi, une prevision doit etre produite
+#   hors_perimetre : produit connu mais eteint / non previsible ; aucune prevision
+statuts_autorises:
+  - actif
+  - hors_perimetre
+
+produits:
+  - produit: "CMI TO WALLET"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "Micro Paiement - Paiement commerçant Emission"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "Micro Paiement - Paiement commerçant Réception"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "Paiment facture"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "emission cash express"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "mobile to mobile Réception Confrère"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "mobile to mobile emission"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "mobile to mobile emission Confrère"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "mobile to mobile réception"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "payement binga"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "retrait"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "versement propre"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "versement tiers"
+    classe: 1
+    sous_groupe: "A"
+    statut: "actif"
+    strategie_code: "lgbm_15min"
+    maille: "15min"
+    modele: "models/final_15min.txt"
+    commentaire_routage: "Classe 1 sous-groupe A — modele ML 15 min partage (13 produits)"
+
+  - produit: "Alimentation carte Floussy Propre"
+    classe: 1
+    sous_groupe: "C"
+    statut: "actif"
+    strategie_code: "lgbm_heure"
+    maille: "heure"
+    modele: "models/final_heure.txt"
+    commentaire_routage: "Classe 1 sous-groupe C — modele ML horaire partage (5 produits) ; restitution 15 min par cle uniforme /4"
+
+  - produit: "Virement émis vers AWB"
+    classe: 1
+    sous_groupe: "C"
+    statut: "actif"
+    strategie_code: "lgbm_heure"
+    maille: "heure"
+    modele: "models/final_heure.txt"
+    commentaire_routage: "Classe 1 sous-groupe C — modele ML horaire partage (5 produits) ; restitution 15 min par cle uniforme /4"
+
+  - produit: "Virement émis vers un confrère"
+    classe: 1
+    sous_groupe: "C"
+    statut: "actif"
+    strategie_code: "lgbm_heure"
+    maille: "heure"
+    modele: "models/final_heure.txt"
+    commentaire_routage: "Classe 1 sous-groupe C — modele ML horaire partage (5 produits) ; restitution 15 min par cle uniforme /4"
+
+  - produit: "distribution cash express"
+    classe: 1
+    sous_groupe: "C"
+    statut: "actif"
+    strategie_code: "lgbm_heure"
+    maille: "heure"
+    modele: "models/final_heure.txt"
+    commentaire_routage: "Classe 1 sous-groupe C — modele ML horaire partage (5 produits) ; restitution 15 min par cle uniforme /4"
+
+  - produit: "resiliation"
+    classe: 1
+    sous_groupe: "C"
+    statut: "actif"
+    strategie_code: "lgbm_heure"
+    maille: "heure"
+    modele: "models/final_heure.txt"
+    commentaire_routage: "Classe 1 sous-groupe C — modele ML horaire partage (5 produits) ; restitution 15 min par cle uniforme /4"
+
+  - produit: "Paiement Commerçant emission"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Reclasse Classe 3 depuis Classe 1 sous-groupe B — produit eteint le 2025-10-20 ; aucune prevision ; NE PAS router vers zero_marque"
+
+  - produit: "Paiement commerçant réception"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Reclasse Classe 3 depuis Classe 1 sous-groupe B — produit eteint le 2025-10-20 ; aucune prevision ; NE PAS router vers zero_marque"
+
+  - produit: "Annulation cash express"
+    classe: 2
+    sous_groupe: null
+    statut: "actif"
+    strategie_code: "mm7"
+    maille: "jour"
+    modele: null
+    commentaire_routage: "Classe 2 — regle statistique gelee, sans modele ML"
+
+  - produit: "Retour Cash Express"
+    classe: 2
+    sous_groupe: null
+    statut: "actif"
+    strategie_code: "mm56"
+    maille: "jour"
+    modele: null
+    commentaire_routage: "Classe 2 — regle statistique gelee, sans modele ML"
+
+  - produit: "Virement reçu"
+    classe: 2
+    sous_groupe: null
+    statut: "actif"
+    strategie_code: "regle_paie"
+    maille: "jour"
+    modele: null
+    commentaire_routage: "Classe 2 — regle statistique gelee, sans modele ML"
+
+  - produit: "Alimentation Détaillant réception"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Alimentation Détaillant émission"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Alimentation carte Floussy Tier"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Extourne"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Paiement Commerçant emission Confrère"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Paiement Télecom"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Paiement Vignette"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Prélèvement CNSS"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Retrait Détaillant réception"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Retrait Détaillant émission"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Alimentation Détaillant réception Tiers"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Alimentation Détaillant émission Tiers"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "CASH IN EMISSION"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "CASH IN RECEPTION"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "CTM"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Commerçant to commerçant emission"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Commerçant to commerçant réception"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "MINTROUTE"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Micro Paiement - Commerçant to commerçant Emission"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Micro Paiement - Commerçant to commerçant Réc"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Paiement commerçant réception Confrère"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Réception de Regul"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"
+
+  - produit: "Transfert Wafacash"
+    classe: 3
+    sous_groupe: null
+    statut: "hors_perimetre"
+    strategie_code: "aucune"
+    maille: null
+    modele: null
+    commentaire_routage: "Classe 3 — hors perimetre previsionnel (aucune prevision produite)"

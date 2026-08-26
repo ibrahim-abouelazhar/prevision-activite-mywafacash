@@ -1,0 +1,42 @@
+[
+  {
+    "produit": "Virement recu",
+    "premiere_date": "2025-01-16",
+    "derniere_date": "2026-05-17",
+    "premiere_transaction": "2025-01-16",
+    "derniere_transaction": "2026-05-15",
+    "volume_total": 1921364.0,
+    "nb_jours": 487,
+    "nb_jours_actifs": 328,
+    "part_jours_actifs_pct": 67.35,
+    "max": 108155.0,
+    "mediane_globale": 222.0,
+    "mediane_jours_actifs": 678.0,
+    "moyenne_jours_actifs": 5857.817073170731,
+    "q25_actifs": 217.25,
+    "q75_actifs": 1171.75,
+    "q90_actifs": 3317.500000000003,
+    "jours_pour_50pct_volume": 10,
+    "jours_pour_80pct_volume": 17
+  },
+  {
+    "produit": "Prelevement CNSS",
+    "premiere_date": "2025-06-04",
+    "derniere_date": "2026-05-17",
+    "premiere_transaction": "2025-06-17",
+    "derniere_transaction": "2026-04-21",
+    "volume_total": 1773.0,
+    "nb_jours": 348,
+    "nb_jours_actifs": 12,
+    "part_jours_actifs_pct": 3.45,
+    "max": 244.0,
+    "mediane_globale": 0.0,
+    "mediane_jours_actifs": 152.0,
+    "moyenne_jours_actifs": 147.75,
+    "q25_actifs": 89.0,
+    "q75_actifs": 213.0,
+    "q90_actifs": 223.8,
+    "jours_pour_50pct_volume": 4,
+    "jours_pour_80pct_volume": 8
+  }
+]

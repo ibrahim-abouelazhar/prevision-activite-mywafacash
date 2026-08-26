@@ -1,0 +1,133 @@
+r"""Alimente `dbo.monitoring_profils_produits` (etape P8-6).
+
+    python -m scripts.alimenter_profils --fin 2026-05-01
+    python -m scripts.alimenter_profils --fin 2026-05-01 --semaines 12
+
+Chaine executee, sans aucun calcul dans le dashboard :
+
+    dbo.monitoring_activite_produits
+              -> lire_monitoring()            (P8-2)
+              -> calculer_profils()           (P8-6, tout le calcul Python)
+              -> EcrivainProfils.ecrire()     (MERGE idempotent)
+    dbo.monitoring_profils_produits
+
+Le script est REJOUABLE : la cle metier interdit tout doublon, et un recalcul
+a l'identique ne touche meme pas `date_derniere_maj`.
+
+Il ne LIT que `monitoring_activite_produits` et n'ECRIT que
+`monitoring_profils_produits`. Aucune autre table n'est ouverte en ecriture,
+aucun modele n'est charge, aucune prevision n'est produite.
+
+`--fin` est OBLIGATOIRE : la fenetre d'observation qui a produit un profil doit
+etre explicite et tracable, jamais deduite silencieusement de l'horloge.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[1]
+if str(RACINE) not in sys.path:
+    sys.path.insert(0, str(RACINE))
+
+import pandas as pd  # noqa: E402
+
+from database.connexion import parametres  # noqa: E402
+from src.data.lecture_monitoring import lire_monitoring  # noqa: E402
+from src.data.profils_produits import (  # noqa: E402
+    FENETRE_SEMAINES_DEFAUT,
+    EcrivainProfils,
+    calculer_profils,
+    fenetre_historique,
+)
+
+
+def analyser_arguments(argv=None) -> argparse.Namespace:
+    analyseur = argparse.ArgumentParser(description=__doc__)
+    analyseur.add_argument(
+        "--fin",
+        required=True,
+        help="Derniere date OBSERVEE de la fenetre historique (incluse), AAAA-MM-JJ",
+    )
+    analyseur.add_argument(
+        "--semaines",
+        type=int,
+        default=FENETRE_SEMAINES_DEFAUT,
+        help=f"Profondeur de la fenetre, en semaines (defaut : {FENETRE_SEMAINES_DEFAUT})",
+    )
+    analyseur.add_argument(
+        "--simulation",
+        action="store_true",
+        help="Calcule et affiche, sans ecrire en base",
+    )
+    return analyseur.parse_args(argv)
+
+
+def main(argv=None) -> int:
+    logging.basicConfig(
+        level=logging.INFO, format="%(levelname)s %(name)s : %(message)s"
+    )
+    args = analyser_arguments(argv)
+
+    config = parametres()
+    fenetre = fenetre_historique(args.fin, args.semaines)
+    print(f"Serveur : {config['serveur']}    Base : {config['base']}")
+    print(f"Fenetre historique : {fenetre}\n")
+
+    source = lire_monitoring(debut=fenetre.debut, fin=fenetre.fin)
+    profils, rapport = calculer_profils(source, fenetre=fenetre)
+
+    print(f"Lignes lues dans monitoring_activite_produits : {rapport.lignes_source}")
+    print(f"Lignes retenues apres perimetre et maille     : {rapport.lignes_retenues}")
+    print(f"  dont ecartees pour maille incoherente       : "
+          f"{rapport.lignes_maille_incoherente}")
+    print(f"Produits hors perimetre ecartes               : "
+          f"{len(rapport.produits_hors_perimetre_ecartes)} "
+          f"{rapport.produits_hors_perimetre_ecartes}")
+    print(f"\nProfils calcules : {rapport.profils} "
+          f"sur {rapport.produits_profiles} produit(s)")
+    for niveau, nombre in sorted(rapport.profils_par_niveau.items()):
+        print(f"  {niveau:<6} : {nombre}")
+    for avertissement in rapport.avertissements:
+        print(f"  AVERTISSEMENT : {avertissement}")
+
+    if profils.empty:
+        print("\nAucun profil a ecrire.")
+        return 0
+
+    apercu = profils.head(8)[
+        [
+            "niveau_agregation",
+            "produit_id",
+            "jour_semaine",
+            "plage_horaire_id",
+            "type_jour",
+            "nb_transactions_moyen",
+            "nb_transactions_median",
+            "ecart_type",
+            "nb_transactions_min",
+            "nb_transactions_max",
+            "nb_jours_analyse",
+        ]
+    ]
+    with pd.option_context("display.width", 200, "display.max_columns", 20):
+        print(f"\nApercu :\n{apercu.to_string(index=False)}")
+
+    if args.simulation:
+        print("\n--simulation : rien n'a ete ecrit.")
+        return 0
+
+    compteurs = EcrivainProfils().ecrire(profils)
+    print(
+        f"\nEcriture : {compteurs['inserees']} insertion(s), "
+        f"{compteurs['mises_a_jour']} mise(s) a jour, "
+        f"{compteurs['inchangees']} inchangee(s)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

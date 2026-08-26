@@ -1,0 +1,944 @@
+2026-08-23 19:12:40,293 INFO Amorce de l'historique 2026-03-02 00:00:00 -> 2026-05-01 08:00:00 ...
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:66: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  table = pd.read_sql(
+2026-08-23 19:17:16,038 INFO Amorce : 1194819 transactions agregees.
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:66: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  table = pd.read_sql(
+2026-08-23 19:17:16,056 INFO Fenetre simulee : 365 transactions chargees.
+2026-08-23 19:17:17,515 INFO Adaptation SQL '15min' : 42876 lignes source -> 42876 lignes, 13 produits, 26137 trous
+2026-08-23 19:17:17,712 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,723 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:17,733 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:17,736 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,754 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:17,760 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,770 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,787 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,803 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,812 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,823 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,832 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:17,848 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:17,865 INFO Bord droit : 653 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:17:17,904 INFO Grille 15min construite : 69139 lignes | 13 produits | 26263 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:17:17,919 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:17:18,116 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:17:18,154 INFO Historique prepare (maille 15min) : 69139 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:17:18,271 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:18,295 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:18,347 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:18,347 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:18,354 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:18,354 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:18,354 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:18,354 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5793}
+2026-08-23 19:17:18,354 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:18,363 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:18,387 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:18,404 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:18,418 INFO Features 15min | Paiment facture @ 2026-05-01 08:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.3 jours d'historique
+2026-08-23 19:17:18,470 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:18,500 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:18,554 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:18,554 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:18,554 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:18,554 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:18,563 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:18,564 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5793}
+2026-08-23 19:17:18,564 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:18,574 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:18,587 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:18,616 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:18,625 INFO Features 15min | mobile to mobile emission @ 2026-05-01 08:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.3 jours d'historique
+2026-08-23 19:17:18,676 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:18,723 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:18,786 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:18,787 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:18,787 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:18,787 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:18,787 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:18,787 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5793}
+2026-08-23 19:17:18,787 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:18,797 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:18,818 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:18,837 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:18,845 INFO Features 15min | mobile to mobile réception @ 2026-05-01 08:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.3 jours d'historique
+2026-08-23 19:17:18,906 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:18,958 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:19,009 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:19,009 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:19,009 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:19,009 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:19,017 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:19,018 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5793}
+2026-08-23 19:17:19,019 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:19,028 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:19,047 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:19,063 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:19,071 INFO Features 15min | payement binga @ 2026-05-01 08:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.3 jours d'historique
+2026-08-23 19:17:19,119 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:19,160 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:19,226 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:19,228 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:19,228 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:19,228 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:19,230 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:19,232 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5793}
+2026-08-23 19:17:19,232 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:19,241 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:19,263 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:19,273 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:19,305 INFO Features 15min | retrait @ 2026-05-01 08:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.3 jours d'historique
+2026-08-23 19:17:19,346 INFO Maille 15min : salve pour 2026-05-01 08:00:00 — 13 produit(s), 5 servi(s)
+2026-08-23 19:17:19,539 INFO Adaptation SQL 'heure' : 3106 lignes source -> 3106 lignes, 5 produits, 4086 trous
+2026-08-23 19:17:19,601 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:17:19,620 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:17:19,636 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:17:19,654 INFO Grille completee : 1 produits x 60 dates x 24 creneaux = 1440 lignes
+2026-08-23 19:17:19,671 INFO Grille completee : 1 produits x 60 dates x 24 creneaux = 1440 lignes
+2026-08-23 19:17:19,672 INFO Bord droit : 61 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:17:19,688 INFO Grille heure construite : 7211 lignes | 5 produits | 4105 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:17:19,707 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:17:19,707 INFO Aucune anomalie active pour statuts_actifs=[] : panel inchange.
+2026-08-23 19:17:19,722 INFO Historique prepare (maille heure) : 7211 lignes | 5 produits | 0 observation(s) masquee(s) par 0 entree(s) active(s) (statuts [])
+2026-08-23 19:17:19,739 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:19,754 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:19,838 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:19,838 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:19,838 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:19,838 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:19,838 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:19,838 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 1449}
+2026-08-23 19:17:19,838 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:19,846 INFO Decalages ajoutes : ['lag_1', 'lag_24', 'lag_168']
+2026-08-23 19:17:19,854 INFO Fenetres glissantes ajoutees : ['moy_3', 'ect_3', 'moy_12', 'ect_12', 'moy_24', 'ect_24', 'moy_168', 'ect_168']
+2026-08-23 19:17:19,873 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:19,887 INFO Features heure | Alimentation carte Floussy Propre @ 2026-05-01 08:00:00 : 43 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:19,902 INFO Maille heure : salve pour 2026-05-01 08:00:00 — 5 produit(s), 1 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:21,289 INFO Batch p8_5 ]2026-05-01 08:04:00, 2026-05-01 08:06:00] : 4 tx -> 2 periodes (2 I / 0 U / 0 =)
+2026-08-23 19:17:22,637 INFO Adaptation SQL '15min' : 42878 lignes source -> 42878 lignes, 13 produits, 26137 trous
+2026-08-23 19:17:22,698 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,714 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:22,714 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:22,734 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,746 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:22,756 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,770 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,770 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,788 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,802 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,813 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,820 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:22,830 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:22,847 INFO Bord droit : 651 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:17:22,887 INFO Grille 15min construite : 69141 lignes | 13 produits | 26263 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:17:22,898 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:17:23,104 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:17:23,145 INFO Historique prepare (maille 15min) : 69141 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:17:23,238 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:23,266 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:23,315 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:23,315 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:23,317 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:23,317 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:23,317 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:23,320 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5794}
+2026-08-23 19:17:23,320 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:23,321 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:23,337 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:23,369 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:23,380 INFO Features 15min | payement binga @ 2026-05-01 08:15:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:23,425 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:23,465 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:23,526 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:23,526 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:23,526 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:23,526 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:23,535 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:23,537 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5794}
+2026-08-23 19:17:23,537 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:23,537 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:23,562 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:23,570 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:23,591 INFO Features 15min | retrait @ 2026-05-01 08:15:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:23,630 INFO Maille 15min : salve pour 2026-05-01 08:15:00 — 13 produit(s), 2 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:23,823 INFO Batch p8_5 ]2026-05-01 08:06:00, 2026-05-01 08:08:00] : 6 tx -> 4 periodes (2 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:25,123 INFO Batch p8_5 ]2026-05-01 08:08:00, 2026-05-01 08:10:00] : 2 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:26,481 INFO Batch p8_5 ]2026-05-01 08:10:00, 2026-05-01 08:12:00] : 3 tx -> 3 periodes (1 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:29,006 INFO Batch p8_5 ]2026-05-01 08:14:00, 2026-05-01 08:16:00] : 3 tx -> 3 periodes (3 I / 0 U / 0 =)
+2026-08-23 19:17:30,372 INFO Adaptation SQL '15min' : 42885 lignes source -> 42885 lignes, 13 produits, 26178 trous
+2026-08-23 19:17:30,442 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,455 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:30,455 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:30,471 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,484 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:30,500 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,504 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,526 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,537 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,550 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,564 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,570 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:30,578 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:30,602 INFO Bord droit : 603 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:17:30,637 INFO Grille 15min construite : 69189 lignes | 13 produits | 26304 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:17:30,653 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:17:30,848 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:17:30,887 INFO Historique prepare (maille 15min) : 69189 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:17:30,935 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:30,954 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:31,005 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:31,005 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:31,005 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:31,005 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:31,005 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:31,005 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5795}
+2026-08-23 19:17:31,005 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:31,017 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:31,032 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:31,053 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:31,054 INFO Features 15min | Paiment facture @ 2026-05-01 08:30:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:31,152 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:31,170 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:31,234 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:31,237 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:31,237 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:31,237 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:31,237 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:31,240 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5795}
+2026-08-23 19:17:31,240 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:31,240 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:31,266 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:31,282 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:31,298 INFO Features 15min | retrait @ 2026-05-01 08:30:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:31,329 INFO Maille 15min : salve pour 2026-05-01 08:30:00 — 13 produit(s), 2 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:31,497 INFO Batch p8_5 ]2026-05-01 08:16:00, 2026-05-01 08:18:00] : 2 tx -> 2 periodes (2 I / 0 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:32,822 INFO Batch p8_5 ]2026-05-01 08:18:00, 2026-05-01 08:20:00] : 1 tx -> 1 periodes (1 I / 0 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:34,149 INFO Batch p8_5 ]2026-05-01 08:20:00, 2026-05-01 08:22:00] : 2 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:38,003 INFO Batch p8_5 ]2026-05-01 08:26:00, 2026-05-01 08:28:00] : 2 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:39,355 INFO Batch p8_5 ]2026-05-01 08:28:00, 2026-05-01 08:30:00] : 2 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:40,732 INFO Batch p8_5 ]2026-05-01 08:30:00, 2026-05-01 08:32:00] : 2 tx -> 1 periodes (1 I / 0 U / 0 =)
+2026-08-23 19:17:42,232 INFO Adaptation SQL '15min' : 42890 lignes source -> 42890 lignes, 13 produits, 26181 trous
+2026-08-23 19:17:42,315 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,320 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:42,335 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:42,340 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,353 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:42,369 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,373 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,393 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,405 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,415 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,423 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,441 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:42,454 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:42,471 INFO Bord droit : 595 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:17:42,517 INFO Grille 15min construite : 69197 lignes | 13 produits | 26307 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:17:42,523 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:17:42,731 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:17:42,766 INFO Historique prepare (maille 15min) : 69197 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:17:42,870 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:42,895 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:42,946 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:42,946 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:42,946 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:42,946 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:42,946 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:42,953 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5796}
+2026-08-23 19:17:42,953 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:42,953 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:42,981 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:42,986 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:43,003 INFO Features 15min | retrait @ 2026-05-01 08:45:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:43,033 INFO Maille 15min : salve pour 2026-05-01 08:45:00 — 13 produit(s), 1 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:43,216 INFO Batch p8_5 ]2026-05-01 08:32:00, 2026-05-01 08:34:00] : 3 tx -> 3 periodes (2 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:44,557 INFO Batch p8_5 ]2026-05-01 08:34:00, 2026-05-01 08:36:00] : 5 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:45,820 INFO Batch p8_5 ]2026-05-01 08:36:00, 2026-05-01 08:38:00] : 1 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:47,089 INFO Batch p8_5 ]2026-05-01 08:38:00, 2026-05-01 08:40:00] : 3 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:48,406 INFO Batch p8_5 ]2026-05-01 08:40:00, 2026-05-01 08:42:00] : 1 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:49,709 INFO Batch p8_5 ]2026-05-01 08:42:00, 2026-05-01 08:44:00] : 4 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:51,053 INFO Batch p8_5 ]2026-05-01 08:44:00, 2026-05-01 08:46:00] : 4 tx -> 3 periodes (2 I / 1 U / 0 =)
+2026-08-23 19:17:52,403 INFO Adaptation SQL '15min' : 42895 lignes source -> 42895 lignes, 13 produits, 26181 trous
+2026-08-23 19:17:52,481 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,486 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:52,497 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:17:52,505 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,520 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:52,520 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,546 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,553 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,570 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,570 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,592 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,603 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:17:52,615 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:17:52,633 INFO Bord droit : 590 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:17:52,670 INFO Grille 15min construite : 69202 lignes | 13 produits | 26307 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:17:52,686 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:17:52,887 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:17:52,920 INFO Historique prepare (maille 15min) : 69202 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:17:52,953 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:52,977 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:53,022 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:53,022 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:53,022 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:53,022 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:53,022 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:53,031 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5797}
+2026-08-23 19:17:53,031 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:53,036 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:53,055 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:53,066 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:53,086 INFO Features 15min | CMI TO WALLET @ 2026-05-01 09:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:53,238 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:17:53,264 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:17:53,315 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:17:53,317 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:17:53,317 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:17:53,317 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:17:53,318 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:17:53,321 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5797}
+2026-08-23 19:17:53,321 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:17:53,329 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:17:53,346 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:17:53,358 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:17:53,369 INFO Features 15min | retrait @ 2026-05-01 09:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:17:53,407 INFO Maille 15min : salve pour 2026-05-01 09:00:00 — 13 produit(s), 2 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:53,563 INFO Batch p8_5 ]2026-05-01 08:46:00, 2026-05-01 08:48:00] : 2 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:54,958 INFO Batch p8_5 ]2026-05-01 08:48:00, 2026-05-01 08:50:00] : 1 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:56,326 INFO Batch p8_5 ]2026-05-01 08:50:00, 2026-05-01 08:52:00] : 5 tx -> 3 periodes (1 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:57,608 INFO Batch p8_5 ]2026-05-01 08:52:00, 2026-05-01 08:54:00] : 3 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:17:59,056 INFO Batch p8_5 ]2026-05-01 08:54:00, 2026-05-01 08:56:00] : 3 tx -> 3 periodes (1 I / 2 U / 0 =)
+2026-08-23 19:18:00,438 INFO Adaptation SQL 'heure' : 3107 lignes source -> 3107 lignes, 5 produits, 4089 trous
+2026-08-23 19:18:00,480 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:18:00,487 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:18:00,509 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:18:00,521 INFO Grille completee : 1 produits x 60 dates x 24 creneaux = 1440 lignes
+2026-08-23 19:18:00,531 INFO Grille completee : 1 produits x 60 dates x 24 creneaux = 1440 lignes
+2026-08-23 19:18:00,540 INFO Bord droit : 57 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:18:00,546 INFO Grille heure construite : 7215 lignes | 5 produits | 4108 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:18:00,558 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:18:00,562 INFO Aucune anomalie active pour statuts_actifs=[] : panel inchange.
+2026-08-23 19:18:00,562 INFO Historique prepare (maille heure) : 7215 lignes | 5 produits | 0 observation(s) masquee(s) par 0 entree(s) active(s) (statuts [])
+2026-08-23 19:18:00,589 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:00,603 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:00,650 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:00,650 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:00,650 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:00,653 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:00,653 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:00,653 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 1450}
+2026-08-23 19:18:00,653 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:00,653 INFO Decalages ajoutes : ['lag_1', 'lag_24', 'lag_168']
+2026-08-23 19:18:00,673 INFO Fenetres glissantes ajoutees : ['moy_3', 'ect_3', 'moy_12', 'ect_12', 'moy_24', 'ect_24', 'moy_168', 'ect_168']
+2026-08-23 19:18:00,682 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:00,686 INFO Features heure | Virement émis vers un confrère @ 2026-05-01 09:00:00 : 43 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:00,705 INFO Maille heure : salve pour 2026-05-01 09:00:00 — 5 produit(s), 1 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:00,842 INFO Batch p8_5 ]2026-05-01 08:56:00, 2026-05-01 08:58:00] : 1 tx -> 1 periodes (1 I / 0 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:02,195 INFO Batch p8_5 ]2026-05-01 08:58:00, 2026-05-01 09:00:00] : 4 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:03,495 INFO Batch p8_5 ]2026-05-01 09:00:00, 2026-05-01 09:02:00] : 1 tx -> 1 periodes (1 I / 0 U / 0 =)
+2026-08-23 19:18:04,920 INFO Adaptation SQL '15min' : 42899 lignes source -> 42899 lignes, 13 produits, 26220 trous
+2026-08-23 19:18:04,989 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,003 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:05,014 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:05,023 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,035 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,048 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,060 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,072 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,084 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,096 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,104 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,104 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:05,119 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:18:05,141 INFO Bord droit : 643 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:18:05,182 INFO Grille 15min construite : 69245 lignes | 13 produits | 26346 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:18:05,202 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:18:05,411 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:18:05,453 INFO Historique prepare (maille 15min) : 69245 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:18:05,553 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:05,581 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:05,619 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:05,619 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:05,619 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:05,619 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:05,619 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:05,619 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5798}
+2026-08-23 19:18:05,635 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:05,636 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:05,659 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:05,669 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:05,686 INFO Features 15min | retrait @ 2026-05-01 09:15:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:05,711 INFO Maille 15min : salve pour 2026-05-01 09:15:00 — 13 produit(s), 1 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:05,881 INFO Batch p8_5 ]2026-05-01 09:02:00, 2026-05-01 09:04:00] : 6 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:07,174 INFO Batch p8_5 ]2026-05-01 09:04:00, 2026-05-01 09:06:00] : 5 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:08,523 INFO Batch p8_5 ]2026-05-01 09:06:00, 2026-05-01 09:08:00] : 2 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:09,845 INFO Batch p8_5 ]2026-05-01 09:08:00, 2026-05-01 09:10:00] : 6 tx -> 4 periodes (3 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:11,131 INFO Batch p8_5 ]2026-05-01 09:10:00, 2026-05-01 09:12:00] : 7 tx -> 3 periodes (1 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:12,410 INFO Batch p8_5 ]2026-05-01 09:12:00, 2026-05-01 09:14:00] : 5 tx -> 2 periodes (1 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:13,729 INFO Batch p8_5 ]2026-05-01 09:14:00, 2026-05-01 09:16:00] : 9 tx -> 6 periodes (3 I / 3 U / 0 =)
+2026-08-23 19:18:15,078 INFO Adaptation SQL '15min' : 42909 lignes source -> 42909 lignes, 13 produits, 26228 trous
+2026-08-23 19:18:15,147 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,152 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:15,169 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:15,180 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,188 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,206 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,219 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,240 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,251 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,265 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,269 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,286 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:15,286 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:18:15,316 INFO Bord droit : 625 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:18:15,352 INFO Grille 15min construite : 69263 lignes | 13 produits | 26354 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:18:15,369 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:18:15,586 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:18:15,625 INFO Historique prepare (maille 15min) : 69263 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:18:15,651 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:15,672 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:15,723 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:15,723 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:15,723 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:15,723 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:15,723 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:15,723 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5799}
+2026-08-23 19:18:15,723 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:15,736 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:15,752 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:15,769 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:15,786 INFO Features 15min | CMI TO WALLET @ 2026-05-01 09:30:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:15,919 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:15,949 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:15,997 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:15,997 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:15,997 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:15,997 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:16,002 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:16,002 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5799}
+2026-08-23 19:18:16,002 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:16,015 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:16,029 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:16,038 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:16,057 INFO Features 15min | payement binga @ 2026-05-01 09:30:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:16,111 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:16,150 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:16,220 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:16,220 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:16,220 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:16,220 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:16,220 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:16,233 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5799}
+2026-08-23 19:18:16,233 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:16,239 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:16,269 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:16,290 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:16,304 INFO Features 15min | retrait @ 2026-05-01 09:30:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:16,349 INFO Maille 15min : salve pour 2026-05-01 09:30:00 — 13 produit(s), 3 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:16,531 INFO Batch p8_5 ]2026-05-01 09:16:00, 2026-05-01 09:18:00] : 7 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:17,839 INFO Batch p8_5 ]2026-05-01 09:18:00, 2026-05-01 09:20:00] : 6 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:19,222 INFO Batch p8_5 ]2026-05-01 09:20:00, 2026-05-01 09:22:00] : 12 tx -> 5 periodes (2 I / 3 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:20,519 INFO Batch p8_5 ]2026-05-01 09:22:00, 2026-05-01 09:24:00] : 7 tx -> 1 periodes (0 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:21,806 INFO Batch p8_5 ]2026-05-01 09:24:00, 2026-05-01 09:26:00] : 15 tx -> 4 periodes (2 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:23,128 INFO Batch p8_5 ]2026-05-01 09:26:00, 2026-05-01 09:28:00] : 10 tx -> 2 periodes (1 I / 1 U / 0 =)
+2026-08-23 19:18:24,495 INFO Adaptation SQL 'heure' : 3108 lignes source -> 3108 lignes, 5 produits, 4090 trous
+2026-08-23 19:18:24,519 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:18:24,530 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:18:24,538 INFO Grille completee : 1 produits x 61 dates x 24 creneaux = 1464 lignes
+2026-08-23 19:18:24,553 INFO Grille completee : 1 produits x 60 dates x 24 creneaux = 1440 lignes
+2026-08-23 19:18:24,565 INFO Grille completee : 1 produits x 60 dates x 24 creneaux = 1440 lignes
+2026-08-23 19:18:24,569 INFO Bord droit : 55 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:18:24,577 INFO Grille heure construite : 7217 lignes | 5 produits | 4109 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:18:24,587 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:18:24,587 INFO Aucune anomalie active pour statuts_actifs=[] : panel inchange.
+2026-08-23 19:18:24,602 INFO Historique prepare (maille heure) : 7217 lignes | 5 produits | 0 observation(s) masquee(s) par 0 entree(s) active(s) (statuts [])
+2026-08-23 19:18:24,616 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:24,619 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:24,680 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:24,680 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:24,680 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:24,680 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:24,685 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:24,688 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 1451}
+2026-08-23 19:18:24,688 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:24,688 INFO Decalages ajoutes : ['lag_1', 'lag_24', 'lag_168']
+2026-08-23 19:18:24,702 INFO Fenetres glissantes ajoutees : ['moy_3', 'ect_3', 'moy_12', 'ect_12', 'moy_24', 'ect_24', 'moy_168', 'ect_168']
+2026-08-23 19:18:24,716 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:24,728 INFO Features heure | Alimentation carte Floussy Propre @ 2026-05-01 10:00:00 : 43 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.5 jours d'historique
+2026-08-23 19:18:24,742 INFO Maille heure : salve pour 2026-05-01 10:00:00 — 5 produit(s), 1 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:24,899 INFO Batch p8_5 ]2026-05-01 09:28:00, 2026-05-01 09:30:00] : 13 tx -> 5 periodes (3 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:26,195 INFO Batch p8_5 ]2026-05-01 09:30:00, 2026-05-01 09:32:00] : 12 tx -> 5 periodes (5 I / 0 U / 0 =)
+2026-08-23 19:18:27,519 INFO Adaptation SQL '15min' : 42920 lignes source -> 42920 lignes, 13 produits, 26234 trous
+2026-08-23 19:18:27,585 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,609 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:27,621 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:27,631 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,641 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,652 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,664 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,677 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,686 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,696 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,712 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,719 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:27,730 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:18:27,744 INFO Bord droit : 608 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:18:27,795 INFO Grille 15min construite : 69280 lignes | 13 produits | 26360 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:18:27,804 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:18:28,002 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:18:28,038 INFO Historique prepare (maille 15min) : 69280 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:18:28,053 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:28,085 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:28,135 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:28,135 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:28,135 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:28,135 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:28,135 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:28,135 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5800}
+2026-08-23 19:18:28,135 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:28,147 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:28,170 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:28,186 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:28,207 INFO Features 15min | CMI TO WALLET @ 2026-05-01 09:45:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:28,261 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:28,299 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:28,352 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:28,352 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:28,352 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:28,352 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:28,352 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:28,352 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5800}
+2026-08-23 19:18:28,352 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:28,370 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:28,389 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:28,411 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:28,427 INFO Features 15min | Paiment facture @ 2026-05-01 09:45:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:28,525 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:28,552 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:28,619 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:28,619 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:28,619 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:28,619 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:28,619 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:28,635 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5800}
+2026-08-23 19:18:28,635 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:28,642 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:28,665 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:28,685 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:28,702 INFO Features 15min | mobile to mobile Réception Confrère @ 2026-05-01 09:45:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:28,808 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:28,835 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:28,885 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:28,885 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:28,885 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:28,885 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:28,885 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:28,902 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5800}
+2026-08-23 19:18:28,903 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:28,903 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:28,919 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:28,950 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:28,952 INFO Features 15min | payement binga @ 2026-05-01 09:45:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:29,005 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:29,044 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:29,105 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:29,105 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:29,105 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:29,105 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:29,105 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:29,105 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5800}
+2026-08-23 19:18:29,105 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:29,119 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:29,137 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:29,163 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:29,179 INFO Features 15min | retrait @ 2026-05-01 09:45:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:29,218 INFO Maille 15min : salve pour 2026-05-01 09:45:00 — 13 produit(s), 5 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:29,437 INFO Batch p8_5 ]2026-05-01 09:32:00, 2026-05-01 09:34:00] : 14 tx -> 4 periodes (1 I / 3 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:30,752 INFO Batch p8_5 ]2026-05-01 09:34:00, 2026-05-01 09:36:00] : 8 tx -> 3 periodes (2 I / 1 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:32,105 INFO Batch p8_5 ]2026-05-01 09:36:00, 2026-05-01 09:38:00] : 7 tx -> 3 periodes (1 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:33,398 INFO Batch p8_5 ]2026-05-01 09:38:00, 2026-05-01 09:40:00] : 8 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:34,846 INFO Batch p8_5 ]2026-05-01 09:40:00, 2026-05-01 09:42:00] : 12 tx -> 3 periodes (0 I / 3 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:36,147 INFO Batch p8_5 ]2026-05-01 09:42:00, 2026-05-01 09:44:00] : 16 tx -> 3 periodes (0 I / 3 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:37,424 INFO Batch p8_5 ]2026-05-01 09:44:00, 2026-05-01 09:46:00] : 15 tx -> 4 periodes (3 I / 1 U / 0 =)
+2026-08-23 19:18:38,787 INFO Adaptation SQL '15min' : 42927 lignes source -> 42927 lignes, 13 produits, 26234 trous
+2026-08-23 19:18:38,854 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,863 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:38,868 INFO Grille completee : 1 produits x 29 dates x 96 creneaux = 2784 lignes
+2026-08-23 19:18:38,879 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,897 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,910 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,918 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,936 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,937 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,960 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,969 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,969 INFO Grille completee : 1 produits x 61 dates x 96 creneaux = 5856 lignes
+2026-08-23 19:18:38,992 INFO Grille completee : 1 produits x 60 dates x 96 creneaux = 5760 lignes
+2026-08-23 19:18:39,008 INFO Bord droit : 601 creneau(x) fabrique(s) au-dela de la derniere observation ont ete retire(s) (ils masqueraient un retard de source).
+2026-08-23 19:18:39,054 INFO Grille 15min construite : 69287 lignes | 13 produits | 26360 creneau(x) complete(s) a zero | 0 inconnu(s) preserve(s)
+2026-08-23 19:18:39,056 INFO Referentiel d'anomalies charge : 58 lignes (confirme=4, provisoire=54).
+2026-08-23 19:18:39,286 INFO Masque d'anomalies applique : 323 observations mises a NA sur 58 entrees actives (statuts ['confirme', 'provisoire']).
+2026-08-23 19:18:39,329 INFO Historique prepare (maille 15min) : 69287 lignes | 13 produits | 323 observation(s) masquee(s) par 58 entree(s) active(s) (statuts ['confirme', 'provisoire'])
+2026-08-23 19:18:39,385 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:39,412 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:39,470 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:39,470 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:39,470 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:39,470 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:39,470 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:39,477 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5801}
+2026-08-23 19:18:39,477 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:39,486 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:39,504 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:39,522 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:39,534 INFO Features 15min | Paiment facture @ 2026-05-01 10:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:39,586 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:39,628 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:39,685 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:39,685 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:39,691 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:39,691 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:39,691 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:39,691 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5801}
+2026-08-23 19:18:39,691 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:39,703 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:39,719 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:39,736 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:39,752 INFO Features 15min | mobile to mobile Réception Confrère @ 2026-05-01 10:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:39,830 INFO Referentiel calendaire charge : 30 evenements (20 civils, 10 religieux), annees couvertes [np.int32(2025), np.int32(2026)]
+2026-08-23 19:18:39,865 INFO Variables temporelles ajoutees (12) : ['creneau', 'creneau_sin', 'creneau_cos', 'jour_semaine', 'jour_semaine_sin', 'jour_semaine_cos', 'est_weekend', 'est_dimanche', 'jour_du_mois', 'jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois']
+2026-08-23 19:18:39,933 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Emission
+2026-08-23 19:18:39,935 WARNING Produit du referentiel tarifaire absent du panel : Micro Paiement - Paiement commerçant Réception
+2026-08-23 19:18:39,936 WARNING Produit du referentiel tarifaire absent du panel : Paiement Commerçant emission
+2026-08-23 19:18:39,936 WARNING Produit du referentiel tarifaire absent du panel : Paiement Télecom
+2026-08-23 19:18:39,936 WARNING Produit du referentiel tarifaire absent du panel : Paiement commerçant réception
+2026-08-23 19:18:39,936 INFO Regime tarifaire : 0 lignes concernees (5 produits), {'sans_objet': 5801}
+2026-08-23 19:18:39,936 INFO Variables calendaires ajoutees (17) : ['est_ramadan', 'jour_de_ramadan', 'part_de_ramadan', 'derniere_semaine_ramadan', 'est_aid_fitr', 'distance_aid_fitr', 'est_aid_adha', 'distance_aid_adha', 'ferie_effet_fort', 'ferie_effet_modere', 'ferie_effet_nul', 'est_ferie', 'est_veille_ferie', 'est_lendemain_ferie', 'est_veille_pont', 'regime_tarifaire', 'jours_depuis_bascule']
+2026-08-23 19:18:39,945 INFO Decalages ajoutes : ['lag_1', 'lag_2', 'lag_3', 'lag_4', 'lag_96', 'lag_672', 'lag_1344']
+2026-08-23 19:18:39,968 INFO Fenetres glissantes ajoutees : ['moy_4', 'ect_4', 'moy_24', 'ect_24', 'moy_96', 'ect_96', 'moy_672', 'ect_672']
+2026-08-23 19:18:39,993 INFO Fenetres « meme creneau » ajoutees : ['moy_meme_creneau_7j', 'moy_meme_creneau_28j']
+2026-08-23 19:18:40,002 INFO Features 15min | retrait @ 2026-05-01 10:00:00 : 47 colonnes, 5 NaN (['jour_de_ramadan', 'part_de_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule']), 60.4 jours d'historique
+2026-08-23 19:18:40,032 INFO Maille 15min : salve pour 2026-05-01 10:00:00 — 13 produit(s), 3 servi(s)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:40,199 INFO Batch p8_5 ]2026-05-01 09:46:00, 2026-05-01 09:48:00] : 8 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:41,493 INFO Batch p8_5 ]2026-05-01 09:48:00, 2026-05-01 09:50:00] : 12 tx -> 4 periodes (2 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:42,770 INFO Batch p8_5 ]2026-05-01 09:50:00, 2026-05-01 09:52:00] : 12 tx -> 5 periodes (2 I / 3 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:44,115 INFO Batch p8_5 ]2026-05-01 09:52:00, 2026-05-01 09:54:00] : 17 tx -> 5 periodes (2 I / 3 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:45,428 INFO Batch p8_5 ]2026-05-01 09:54:00, 2026-05-01 09:56:00] : 14 tx -> 2 periodes (0 I / 2 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:46,726 INFO Batch p8_5 ]2026-05-01 09:56:00, 2026-05-01 09:58:00] : 15 tx -> 4 periodes (0 I / 4 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+2026-08-23 19:18:48,082 INFO Batch p8_5 ]2026-05-01 09:58:00, 2026-05-01 10:00:00] : 15 tx -> 4 periodes (0 I / 4 U / 0 =)
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:120: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+C:\Users\dell\Documents\mywafacash_prevision_activite\scripts\verifier_p8_5.py:133: UserWarning: pandas only supports SQLAlchemy connectable (engine/connection) or database string URI or sqlite3 DBAPI2 connection. Other DBAPI2 objects are not tested. Please consider using SQLAlchemy.
+  return pd.read_sql(sql, conn, params=[debut.date(), fin.date()])
+ cycle          maintenant  nouvelles_transactions     watermark_15min     watermark_heure  predictions_15min  predictions_heure  lignes_reel  lignes_prediction
+     1 2026-05-01 08:02:00                       0 2026-05-01 08:00:00 2026-05-01 08:00:00                 13                  5          150                  0
+     2 2026-05-01 08:04:00                       0 2026-05-01 08:00:00 2026-05-01 08:00:00                  0                  0          150                  0
+     3 2026-05-01 08:06:00                       4 2026-05-01 08:15:00 2026-05-01 08:00:00                 13                  0          152                  0
+     4 2026-05-01 08:08:00                       6 2026-05-01 08:15:00 2026-05-01 08:00:00                  0                  0          154                  0
+     5 2026-05-01 08:10:00                       2 2026-05-01 08:15:00 2026-05-01 08:00:00                  0                  0          155                  0
+     6 2026-05-01 08:12:00                       3 2026-05-01 08:15:00 2026-05-01 08:00:00                  0                  0          156                  0
+     7 2026-05-01 08:14:00                       0 2026-05-01 08:15:00 2026-05-01 08:00:00                  0                  0          156                  0
+     8 2026-05-01 08:16:00                       3 2026-05-01 08:30:00 2026-05-01 08:00:00                 13                  0          159                  0
+     9 2026-05-01 08:18:00                       2 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          161                  0
+    10 2026-05-01 08:20:00                       1 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          162                  0
+    11 2026-05-01 08:22:00                       2 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          162                  0
+    12 2026-05-01 08:24:00                       0 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          162                  0
+    13 2026-05-01 08:26:00                       0 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          162                  0
+    14 2026-05-01 08:28:00                       2 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          162                  0
+    15 2026-05-01 08:30:00                       2 2026-05-01 08:30:00 2026-05-01 08:00:00                  0                  0          163                  0
+    16 2026-05-01 08:32:00                       2 2026-05-01 08:45:00 2026-05-01 08:00:00                 13                  0          164                  0
+    17 2026-05-01 08:34:00                       3 2026-05-01 08:45:00 2026-05-01 08:00:00                  0                  0          166                  0
+    18 2026-05-01 08:36:00                       5 2026-05-01 08:45:00 2026-05-01 08:00:00                  0                  0          166                  0
+    19 2026-05-01 08:38:00                       1 2026-05-01 08:45:00 2026-05-01 08:00:00                  0                  0          166                  0
+    20 2026-05-01 08:40:00                       3 2026-05-01 08:45:00 2026-05-01 08:00:00                  0                  0          166                  0
+    21 2026-05-01 08:42:00                       1 2026-05-01 08:45:00 2026-05-01 08:00:00                  0                  0          166                  0
+    22 2026-05-01 08:44:00                       4 2026-05-01 08:45:00 2026-05-01 08:00:00                  0                  0          167                  0
+    23 2026-05-01 08:46:00                       4 2026-05-01 09:00:00 2026-05-01 08:00:00                 13                  0          169                  0
+    24 2026-05-01 08:48:00                       2 2026-05-01 09:00:00 2026-05-01 08:00:00                  0                  0          169                  0
+    25 2026-05-01 08:50:00                       1 2026-05-01 09:00:00 2026-05-01 08:00:00                  0                  0          169                  0
+    26 2026-05-01 08:52:00                       5 2026-05-01 09:00:00 2026-05-01 08:00:00                  0                  0          170                  0
+    27 2026-05-01 08:54:00                       3 2026-05-01 09:00:00 2026-05-01 08:00:00                  0                  0          171                  0
+    28 2026-05-01 08:56:00                       3 2026-05-01 09:00:00 2026-05-01 09:00:00                  0                  5          172                  0
+    29 2026-05-01 08:58:00                       1 2026-05-01 09:00:00 2026-05-01 09:00:00                  0                  0          173                  0
+    30 2026-05-01 09:00:00                       4 2026-05-01 09:00:00 2026-05-01 09:00:00                  0                  0          173                  0
+    31 2026-05-01 09:02:00                       1 2026-05-01 09:15:00 2026-05-01 09:00:00                 13                  0          174                  0
+    32 2026-05-01 09:04:00                       6 2026-05-01 09:15:00 2026-05-01 09:00:00                  0                  0          175                  0
+    33 2026-05-01 09:06:00                       5 2026-05-01 09:15:00 2026-05-01 09:00:00                  0                  0          176                  0
+    34 2026-05-01 09:08:00                       2 2026-05-01 09:15:00 2026-05-01 09:00:00                  0                  0          176                  0
+    35 2026-05-01 09:10:00                       6 2026-05-01 09:15:00 2026-05-01 09:00:00                  0                  0          179                  0
+    36 2026-05-01 09:12:00                       7 2026-05-01 09:15:00 2026-05-01 09:00:00                  0                  0          180                  0
+    37 2026-05-01 09:14:00                       5 2026-05-01 09:15:00 2026-05-01 09:00:00                  0                  0          181                  0
+    38 2026-05-01 09:16:00                       9 2026-05-01 09:30:00 2026-05-01 09:00:00                 13                  0          184                  0
+    39 2026-05-01 09:18:00                       7 2026-05-01 09:30:00 2026-05-01 09:00:00                  0                  0          184                  0
+    40 2026-05-01 09:20:00                       6 2026-05-01 09:30:00 2026-05-01 09:00:00                  0                  0          184                  0
+    41 2026-05-01 09:22:00                      12 2026-05-01 09:30:00 2026-05-01 09:00:00                  0                  0          186                  0
+    42 2026-05-01 09:24:00                       7 2026-05-01 09:30:00 2026-05-01 09:00:00                  0                  0          186                  0
+    43 2026-05-01 09:26:00                      15 2026-05-01 09:30:00 2026-05-01 09:00:00                  0                  0          188                  0
+    44 2026-05-01 09:28:00                      10 2026-05-01 09:30:00 2026-05-01 10:00:00                  0                  5          189                  0
+    45 2026-05-01 09:30:00                      13 2026-05-01 09:30:00 2026-05-01 10:00:00                  0                  0          192                  0
+    46 2026-05-01 09:32:00                      12 2026-05-01 09:45:00 2026-05-01 10:00:00                 13                  0          197                  0
+    47 2026-05-01 09:34:00                      14 2026-05-01 09:45:00 2026-05-01 10:00:00                  0                  0          198                  0
+    48 2026-05-01 09:36:00                       8 2026-05-01 09:45:00 2026-05-01 10:00:00                  0                  0          200                  0
+    49 2026-05-01 09:38:00                       7 2026-05-01 09:45:00 2026-05-01 10:00:00                  0                  0          201                  0
+    50 2026-05-01 09:40:00                       8 2026-05-01 09:45:00 2026-05-01 10:00:00                  0                  0          201                  0
+    51 2026-05-01 09:42:00                      12 2026-05-01 09:45:00 2026-05-01 10:00:00                  0                  0          201                  0
+    52 2026-05-01 09:44:00                      16 2026-05-01 09:45:00 2026-05-01 10:00:00                  0                  0          201                  0
+    53 2026-05-01 09:46:00                      15 2026-05-01 10:00:00 2026-05-01 10:00:00                 13                  0          204                  0
+    54 2026-05-01 09:48:00                       8 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          204                  0
+    55 2026-05-01 09:50:00                      12 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          206                  0
+    56 2026-05-01 09:52:00                      12 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          208                  0
+    57 2026-05-01 09:54:00                      17 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          210                  0
+    58 2026-05-01 09:56:00                      14 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          210                  0
+    59 2026-05-01 09:58:00                      15 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          210                  0
+    60 2026-05-01 10:00:00                      15 2026-05-01 10:00:00 2026-05-01 10:00:00                  0                  0          210                  0
+
+--- SALVES ---
+{'cycle': 1, 'maintenant': Timestamp('2026-05-01 08:02:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 08:00:00'), 'fin_creneau': Timestamp('2026-05-01 08:15:00'), 'resultats': 13, 'servis': 5, 'refuses': 8, 'refus_par_motif': {'donnees_invalides': 8}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 1, 'maintenant': Timestamp('2026-05-01 08:02:00'), 'niveau': 'heure', 'instant_cible': Timestamp('2026-05-01 08:00:00'), 'fin_creneau': Timestamp('2026-05-01 09:00:00'), 'resultats': 5, 'servis': 1, 'refuses': 4, 'refus_par_motif': {'donnees_invalides': 4}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 3, 'maintenant': Timestamp('2026-05-01 08:06:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 08:15:00'), 'fin_creneau': Timestamp('2026-05-01 08:30:00'), 'resultats': 13, 'servis': 2, 'refuses': 11, 'refus_par_motif': {'donnees_invalides': 11}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 8, 'maintenant': Timestamp('2026-05-01 08:16:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 08:30:00'), 'fin_creneau': Timestamp('2026-05-01 08:45:00'), 'resultats': 13, 'servis': 2, 'refuses': 11, 'refus_par_motif': {'donnees_invalides': 11}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 16, 'maintenant': Timestamp('2026-05-01 08:32:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 08:45:00'), 'fin_creneau': Timestamp('2026-05-01 09:00:00'), 'resultats': 13, 'servis': 1, 'refuses': 12, 'refus_par_motif': {'donnees_invalides': 12}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 23, 'maintenant': Timestamp('2026-05-01 08:46:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 09:00:00'), 'fin_creneau': Timestamp('2026-05-01 09:15:00'), 'resultats': 13, 'servis': 2, 'refuses': 11, 'refus_par_motif': {'donnees_invalides': 11}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 28, 'maintenant': Timestamp('2026-05-01 08:56:00'), 'niveau': 'heure', 'instant_cible': Timestamp('2026-05-01 09:00:00'), 'fin_creneau': Timestamp('2026-05-01 10:00:00'), 'resultats': 5, 'servis': 1, 'refuses': 4, 'refus_par_motif': {'donnees_invalides': 4}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 31, 'maintenant': Timestamp('2026-05-01 09:02:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 09:15:00'), 'fin_creneau': Timestamp('2026-05-01 09:30:00'), 'resultats': 13, 'servis': 1, 'refuses': 12, 'refus_par_motif': {'donnees_invalides': 12}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 38, 'maintenant': Timestamp('2026-05-01 09:16:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 09:30:00'), 'fin_creneau': Timestamp('2026-05-01 09:45:00'), 'resultats': 13, 'servis': 3, 'refuses': 10, 'refus_par_motif': {'donnees_invalides': 10}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 44, 'maintenant': Timestamp('2026-05-01 09:28:00'), 'niveau': 'heure', 'instant_cible': Timestamp('2026-05-01 10:00:00'), 'fin_creneau': Timestamp('2026-05-01 11:00:00'), 'resultats': 5, 'servis': 1, 'refuses': 4, 'refus_par_motif': {'donnees_invalides': 4}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 46, 'maintenant': Timestamp('2026-05-01 09:32:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 09:45:00'), 'fin_creneau': Timestamp('2026-05-01 10:00:00'), 'resultats': 13, 'servis': 5, 'refuses': 8, 'refus_par_motif': {'donnees_invalides': 8}, 'ecrites': 0, 'ignorees_hors_maille': 0}
+{'cycle': 53, 'maintenant': Timestamp('2026-05-01 09:46:00'), 'niveau': '15min', 'instant_cible': Timestamp('2026-05-01 10:00:00'), 'fin_creneau': Timestamp('2026-05-01 10:15:00'), 'resultats': 13, 'servis': 3, 'refuses': 10, 'refus_par_motif': {'donnees_invalides': 10}, 'ecrites': 0, 'ignorees_hors_maille': 0}

@@ -1,0 +1,12 @@
+produit,slot,n_creneaux_actifs,volume_total,volume_median,volume_max,heure,minute,horaire
+Prelevement CNSS,51,1,244,244.0,244,12,30,12:30
+Prelevement CNSS,54,1,224,224.0,224,13,15,13:15
+Prelevement CNSS,40,1,222,222.0,222,9,45,09:45
+Prelevement CNSS,42,2,218,109.0,210,10,15,10:15
+Prelevement CNSS,61,1,198,198.0,198,15,0,15:00
+Prelevement CNSS,48,1,170,170.0,170,11,45,11:45
+Prelevement CNSS,65,1,134,134.0,134,16,0,16:00
+Prelevement CNSS,46,1,118,118.0,118,11,15,11:15
+Prelevement CNSS,36,1,91,91.0,91,8,45,08:45
+Prelevement CNSS,59,1,83,83.0,83,14,30,14:30
+Prelevement CNSS,43,1,71,71.0,71,10,30,10:30

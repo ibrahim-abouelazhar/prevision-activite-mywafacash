@@ -1,0 +1,108 @@
+2026-08-10 21:25:23,589 INFO     src.config_loader — Graines fixees : random_state=42 (random, numpy, PYTHONHASHSEED), optuna_seed=42 (applique a l'echantillonneur Optuna)
+2026-08-10 21:25:23,589 INFO     __main__ — ======================================================================
+2026-08-10 21:25:23,589 INFO     __main__ — BACKTESTING GLISSANT — maille 15min — poisson contre tweedie_1.3
+2026-08-10 21:25:23,589 INFO     __main__ — ======================================================================
+2026-08-10 21:25:23,589 INFO     __main__ — Isolation verifiee : seul l'objectif differe entre les deux variantes.
+2026-08-10 21:25:24,941 INFO     src.models.data_preparation — Variables 15min chargees : 2020182 lignes, 55 colonnes
+2026-08-10 21:25:25,254 INFO     src.models.data_preparation — Developpement : 1764922 lignes sur 2020182 (87.4 %), jusqu'au 2026-05-17 inclus
+2026-08-10 21:25:25,269 INFO     __main__ — 11 fenetres de 28 jours (pas 28 j, historique initial 180 j) | developpement 2025-01-15 -> 2026-05-17 | validation 2025-07-14 -> 2026-05-17
+2026-08-10 21:25:33,102 INFO     src.models.baseline — Baselines calculees (15min) : ['pred_zero', 'pred_persistance', 'pred_naif_saisonnier', 'pred_moyenne_mobile_4s']
+2026-08-10 21:25:33,539 INFO     __main__ — Fenetre 1 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:25:34,873 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-10 21:25:34,956 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-10 21:26:00,350 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1253 iterations retenues
+2026-08-10 21:26:07,317 INFO     __main__ — Fenetre 2 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:26:07,633 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-10 21:26:07,717 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-10 21:26:22,201 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 617 iterations retenues
+2026-08-10 21:26:25,017 INFO     __main__ — Fenetre 3 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:26:25,383 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-10 21:26:25,467 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-10 21:26:39,858 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 700 iterations retenues
+2026-08-10 21:26:43,337 INFO     __main__ — Fenetre 4 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:26:43,827 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-10 21:26:43,967 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-10 21:26:57,360 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-10 21:26:59,754 INFO     __main__ — Fenetre 5 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:27:00,269 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-10 21:27:00,400 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-10 21:27:20,925 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 619 iterations retenues
+2026-08-10 21:27:25,330 INFO     __main__ — Fenetre 6 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:27:26,297 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-10 21:27:26,463 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-10 21:27:45,762 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 437 iterations retenues
+2026-08-10 21:27:48,429 INFO     __main__ — Fenetre 7 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:27:49,061 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-10 21:27:49,195 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-10 21:28:11,373 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 473 iterations retenues
+2026-08-10 21:28:14,881 INFO     __main__ — Fenetre 8 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:28:15,546 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-10 21:28:15,692 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-10 21:29:00,710 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 1064 iterations retenues
+2026-08-10 21:29:08,382 INFO     __main__ — Fenetre 9 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:29:09,135 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-10 21:29:09,297 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-10 21:30:22,840 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 1828 iterations retenues
+2026-08-10 21:30:41,972 INFO     __main__ — Fenetre 10 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:30:42,922 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-10 21:30:43,092 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-10 21:31:41,683 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1116 iterations retenues
+2026-08-10 21:31:52,419 INFO     __main__ — Fenetre 11 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:31:53,675 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-10 21:31:53,978 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-10 21:32:55,136 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1237 iterations retenues
+2026-08-10 21:33:04,585 INFO     __main__ — Objectif poisson      : 451 s, iterations [1253, 617, 700, 411, 619, 437, 473, 1064, 1828, 1116, 1237]
+2026-08-10 21:33:04,765 INFO     __main__ — Fenetre 1 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:33:05,105 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-10 21:33:05,201 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-10 21:33:38,372 INFO     src.models.lightgbm_model — Modele 15min entraine : 220256 lignes, 47 variables, 1418 iterations retenues
+2026-08-10 21:33:49,566 INFO     __main__ — Fenetre 2 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:33:50,038 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-10 21:33:50,148 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-10 21:34:08,799 INFO     src.models.lightgbm_model — Modele 15min entraine : 255148 lignes, 47 variables, 617 iterations retenues
+2026-08-10 21:34:12,979 INFO     __main__ — Fenetre 3 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:34:13,429 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-10 21:34:13,546 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-10 21:34:32,566 INFO     src.models.lightgbm_model — Modele 15min entraine : 289910 lignes, 47 variables, 574 iterations retenues
+2026-08-10 21:34:36,728 INFO     __main__ — Fenetre 4 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:34:37,266 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-10 21:34:37,431 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-10 21:34:52,000 INFO     src.models.lightgbm_model — Modele 15min entraine : 324438 lignes, 47 variables, 357 iterations retenues
+2026-08-10 21:34:54,549 INFO     __main__ — Fenetre 5 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:34:55,116 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-10 21:34:55,237 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-10 21:35:13,960 INFO     src.models.lightgbm_model — Modele 15min entraine : 358992 lignes, 47 variables, 430 iterations retenues
+2026-08-10 21:35:16,460 INFO     __main__ — Fenetre 6 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:35:17,010 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-10 21:35:17,146 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-10 21:35:40,559 INFO     src.models.lightgbm_model — Modele 15min entraine : 393936 lignes, 47 variables, 595 iterations retenues
+2026-08-10 21:35:44,675 INFO     __main__ — Fenetre 7 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:35:45,407 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-10 21:35:45,542 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-10 21:36:01,611 INFO     src.models.lightgbm_model — Modele 15min entraine : 428880 lignes, 47 variables, 335 iterations retenues
+2026-08-10 21:36:03,924 INFO     __main__ — Fenetre 8 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:36:04,642 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-10 21:36:04,776 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-10 21:36:39,906 INFO     src.models.lightgbm_model — Modele 15min entraine : 463385 lignes, 47 variables, 930 iterations retenues
+2026-08-10 21:36:46,310 INFO     __main__ — Fenetre 9 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:36:47,146 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-10 21:36:47,323 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-10 21:37:18,708 INFO     src.models.lightgbm_model — Modele 15min entraine : 497958 lignes, 47 variables, 834 iterations retenues
+2026-08-10 21:37:23,721 INFO     __main__ — Fenetre 10 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:37:24,457 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-10 21:37:24,606 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-10 21:38:01,815 INFO     src.models.lightgbm_model — Modele 15min entraine : 532674 lignes, 47 variables, 1103 iterations retenues
+2026-08-10 21:38:08,657 INFO     __main__ — Fenetre 11 : 18 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['jours_depuis_debut_mois', 'jours_avant_fin_mois', 'mois', 'part_de_ramadan', 'derniere_semaine_ramadan', 'distance_aid_fitr', 'distance_aid_adha', 'jours_depuis_bascule', 'moy_4', 'ect_4']
+2026-08-10 21:38:09,441 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-10 21:38:09,590 INFO     src.models.lightgbm_model — Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-10 21:38:56,763 INFO     src.models.lightgbm_model — Modele 15min entraine : 567088 lignes, 47 variables, 1235 iterations retenues
+2026-08-10 21:39:05,218 INFO     __main__ — Objectif tweedie_1.3  : 361 s, iterations [1418, 617, 574, 357, 430, 595, 335, 930, 834, 1103, 1235]
+2026-08-10 21:39:05,466 INFO     __main__ — Artefacts ecrits dans data/processed/backtest_*.csv
+2026-08-10 21:39:05,467 INFO     __main__ — Rapport ecrit : reports\backtest_objectifs_10.md
+2026-08-10 21:39:05,483 INFO     __main__ — Synthese :
+   objectif    mae   mase  rmsse   biais  delta_mae_pct  signal_sur_bruit  concluant  n_fenetres_gagnees
+    poisson 2.4027 0.8560 1.5689 -0.1047           0.00               NaN      False                   0
+tweedie_1.3 2.3660 0.8442 1.5543 -0.1889          -1.53              0.59      False                   9
+2026-08-10 21:39:05,484 INFO     __main__ — Stabilite :
+ n_fenetres  n_gagnees  n_perdues  delta_pct_moyen  delta_pct_median  delta_pct_ecart_type  delta_pct_min  delta_pct_max  part_du_gain_fenetre_max  delta_pct_premiere_moitie  delta_pct_seconde_moitie
+         11          9          2            -1.35             -0.83                  2.07          -7.25           0.49                      0.52                      -0.45                     -2.11

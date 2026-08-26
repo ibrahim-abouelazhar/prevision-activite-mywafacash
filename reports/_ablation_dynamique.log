@@ -1,0 +1,183 @@
+2026-08-12 14:28:56,357 | INFO    | Graines fixees : random_state=42 (random, numpy, PYTHONHASHSEED), optuna_seed=42 (applique a l'echantillonneur Optuna)
+2026-08-12 14:28:56,357 | INFO    | ======================================================================
+2026-08-12 14:28:56,357 | INFO    | ABLATION DYNAMIQUE RECENTE — maille 15min — B0/B1/B2/B3
+2026-08-12 14:28:56,357 | INFO    | ======================================================================
+2026-08-12 14:28:57,312 | INFO    | Variables 15min chargees : 2020182 lignes, 55 colonnes
+2026-08-12 14:28:57,567 | INFO    | Developpement : 1764922 lignes sur 2020182 (87.4 %), jusqu'au 2026-05-17 inclus
+2026-08-12 14:28:57,574 | INFO    | 11 fenetres de 28 jours (pas 28 j, historique initial 180 j) | developpement 2025-01-15 -> 2026-05-17 | validation 2025-07-14 -> 2026-05-17
+2026-08-12 14:29:05,680 | INFO    | Baselines calculees (15min) : ['pred_zero', 'pred_persistance', 'pred_naif_saisonnier', 'pred_moyenne_mobile_4s']
+2026-08-12 14:29:05,992 | INFO    | 11 fenetres, 1764922 lignes de developpement.
+2026-08-12 14:29:08,514 | INFO    | Non-fuite verifiee : troncature au 2025-12-25, 8 variables inchangees.
+2026-08-12 14:29:08,894 | INFO    | Isolation verifiee : memes hyperparametres, aucune variable retiree.
+2026-08-12 14:29:11,172 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-12 14:29:11,247 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-12 14:29:24,470 | INFO    | Modele 15min entraine : 220256 lignes, 47 variables, 1308 iterations retenues
+2026-08-12 14:29:30,836 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-12 14:29:30,944 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:29:43,354 | INFO    | Modele 15min entraine : 255148 lignes, 47 variables, 885 iterations retenues
+2026-08-12 14:29:47,411 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-12 14:29:47,490 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-12 14:29:59,614 | INFO    | Modele 15min entraine : 289910 lignes, 47 variables, 686 iterations retenues
+2026-08-12 14:30:03,032 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-12 14:30:03,123 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-12 14:30:11,825 | INFO    | Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-12 14:30:14,001 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-12 14:30:14,092 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:30:28,615 | INFO    | Modele 15min entraine : 358992 lignes, 47 variables, 705 iterations retenues
+2026-08-12 14:30:32,400 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-12 14:30:32,496 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-12 14:30:51,934 | INFO    | Modele 15min entraine : 393936 lignes, 47 variables, 889 iterations retenues
+2026-08-12 14:30:56,796 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-12 14:30:56,903 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-12 14:31:08,625 | INFO    | Modele 15min entraine : 428880 lignes, 47 variables, 416 iterations retenues
+2026-08-12 14:31:11,099 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-12 14:31:11,210 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-12 14:31:56,158 | INFO    | Modele 15min entraine : 463385 lignes, 47 variables, 2111 iterations retenues
+2026-08-12 14:32:07,987 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-12 14:32:08,092 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-12 14:32:16,167 | INFO    | Modele 15min entraine : 497958 lignes, 47 variables, 182 iterations retenues
+2026-08-12 14:32:18,179 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-12 14:32:18,301 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-12 14:32:49,647 | INFO    | Modele 15min entraine : 532674 lignes, 47 variables, 1135 iterations retenues
+2026-08-12 14:32:55,861 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-12 14:32:55,977 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-12 14:33:41,613 | INFO    | Modele 15min entraine : 567088 lignes, 47 variables, 1599 iterations retenues
+2026-08-12 14:33:49,795 | INFO    | Variante B0 (47 variables) : 281 s, MAE 2.421752, iterations [1308, 885, 686, 411, 705, 889, 416, 2111, 182, 1135, 1599]
+2026-08-12 14:33:50,098 | INFO    | Fenetre 1 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:33:50,345 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-12 14:33:50,436 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-12 14:34:07,379 | INFO    | Modele 15min entraine : 220256 lignes, 48 variables, 1082 iterations retenues
+2026-08-12 14:34:13,463 | INFO    | Fenetre 2 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:34:13,800 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-12 14:34:13,885 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:34:30,113 | INFO    | Modele 15min entraine : 255148 lignes, 48 variables, 875 iterations retenues
+2026-08-12 14:34:35,039 | INFO    | Fenetre 3 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:34:35,398 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-12 14:34:35,500 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-12 14:34:50,512 | INFO    | Modele 15min entraine : 289910 lignes, 48 variables, 717 iterations retenues
+2026-08-12 14:34:54,159 | INFO    | Fenetre 4 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:34:54,518 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-12 14:34:54,614 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-12 14:35:03,439 | INFO    | Modele 15min entraine : 324438 lignes, 48 variables, 362 iterations retenues
+2026-08-12 14:35:05,169 | INFO    | Fenetre 5 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:35:05,594 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-12 14:35:05,689 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:35:26,099 | INFO    | Modele 15min entraine : 358992 lignes, 48 variables, 946 iterations retenues
+2026-08-12 14:35:31,754 | INFO    | Fenetre 6 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:35:32,363 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-12 14:35:32,486 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-12 14:35:57,988 | INFO    | Modele 15min entraine : 393936 lignes, 48 variables, 884 iterations retenues
+2026-08-12 14:36:03,574 | INFO    | Fenetre 7 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:36:04,400 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-12 14:36:04,579 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-12 14:36:24,333 | INFO    | Modele 15min entraine : 428880 lignes, 48 variables, 412 iterations retenues
+2026-08-12 14:36:27,805 | INFO    | Fenetre 8 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:36:28,690 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-12 14:36:28,905 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-12 14:37:06,393 | INFO    | Modele 15min entraine : 463385 lignes, 48 variables, 798 iterations retenues
+2026-08-12 14:37:12,166 | INFO    | Fenetre 9 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:37:12,922 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-12 14:37:13,082 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-12 14:37:21,870 | INFO    | Modele 15min entraine : 497958 lignes, 48 variables, 149 iterations retenues
+2026-08-12 14:37:23,199 | INFO    | Fenetre 10 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:37:23,992 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-12 14:37:24,135 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-12 14:38:03,457 | INFO    | Modele 15min entraine : 532674 lignes, 48 variables, 1131 iterations retenues
+2026-08-12 14:38:09,685 | INFO    | Fenetre 11 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag']
+2026-08-12 14:38:10,493 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-12 14:38:10,654 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-12 14:39:09,081 | INFO    | Modele 15min entraine : 567088 lignes, 48 variables, 1749 iterations retenues
+2026-08-12 14:39:20,093 | INFO    | Variante B1 (48 variables) : 330 s, MAE 2.427489, iterations [1082, 875, 717, 362, 946, 884, 412, 798, 149, 1131, 1749]
+2026-08-12 14:39:20,386 | INFO    | Fenetre 1 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:39:20,644 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-12 14:39:20,718 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-12 14:39:40,354 | INFO    | Modele 15min entraine : 220256 lignes, 48 variables, 1188 iterations retenues
+2026-08-12 14:39:47,356 | INFO    | Fenetre 2 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:39:47,671 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-12 14:39:47,789 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:40:06,735 | INFO    | Modele 15min entraine : 255148 lignes, 48 variables, 931 iterations retenues
+2026-08-12 14:40:11,895 | INFO    | Fenetre 3 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:40:12,353 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-12 14:40:12,456 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-12 14:40:37,165 | INFO    | Modele 15min entraine : 289910 lignes, 48 variables, 1209 iterations retenues
+2026-08-12 14:40:43,747 | INFO    | Fenetre 4 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:40:44,111 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-12 14:40:44,203 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-12 14:40:54,257 | INFO    | Modele 15min entraine : 324438 lignes, 48 variables, 356 iterations retenues
+2026-08-12 14:40:56,024 | INFO    | Fenetre 5 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:40:56,529 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-12 14:40:56,640 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:41:16,197 | INFO    | Modele 15min entraine : 358992 lignes, 48 variables, 840 iterations retenues
+2026-08-12 14:41:20,851 | INFO    | Fenetre 6 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:41:21,332 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-12 14:41:21,432 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-12 14:41:40,870 | INFO    | Modele 15min entraine : 393936 lignes, 48 variables, 659 iterations retenues
+2026-08-12 14:41:44,872 | INFO    | Fenetre 7 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:41:45,441 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-12 14:41:45,590 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-12 14:42:01,572 | INFO    | Modele 15min entraine : 428880 lignes, 48 variables, 398 iterations retenues
+2026-08-12 14:42:03,865 | INFO    | Fenetre 8 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:42:04,608 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-12 14:42:04,768 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-12 14:42:43,661 | INFO    | Modele 15min entraine : 463385 lignes, 48 variables, 1411 iterations retenues
+2026-08-12 14:42:52,319 | INFO    | Fenetre 9 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:42:53,075 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-12 14:42:53,317 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-12 14:43:04,044 | INFO    | Modele 15min entraine : 497958 lignes, 48 variables, 151 iterations retenues
+2026-08-12 14:43:06,603 | INFO    | Fenetre 10 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:43:08,540 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-12 14:43:08,876 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-12 14:43:57,104 | INFO    | Modele 15min entraine : 532674 lignes, 48 variables, 1083 iterations retenues
+2026-08-12 14:44:04,077 | INFO    | Fenetre 11 : 1 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_mean']
+2026-08-12 14:44:05,321 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-12 14:44:05,516 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-12 14:44:58,345 | INFO    | Modele 15min entraine : 567088 lignes, 48 variables, 1570 iterations retenues
+2026-08-12 14:45:08,839 | INFO    | Variante B2 (48 variables) : 349 s, MAE 2.420104, iterations [1188, 931, 1209, 356, 840, 659, 398, 1411, 151, 1083, 1570]
+2026-08-12 14:45:09,235 | INFO    | Fenetre 1 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:45:09,606 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-12 14:45:09,719 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-12 14:45:31,897 | INFO    | Modele 15min entraine : 220256 lignes, 49 variables, 1112 iterations retenues
+2026-08-12 14:45:39,255 | INFO    | Fenetre 2 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:45:39,560 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-12 14:45:39,651 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:45:59,041 | INFO    | Modele 15min entraine : 255148 lignes, 49 variables, 940 iterations retenues
+2026-08-12 14:46:04,541 | INFO    | Fenetre 3 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:46:05,091 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-12 14:46:05,243 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-12 14:46:22,117 | INFO    | Modele 15min entraine : 289910 lignes, 49 variables, 739 iterations retenues
+2026-08-12 14:46:26,606 | INFO    | Fenetre 4 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:46:27,095 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-12 14:46:27,191 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-12 14:46:38,378 | INFO    | Modele 15min entraine : 324438 lignes, 49 variables, 379 iterations retenues
+2026-08-12 14:46:40,620 | INFO    | Fenetre 5 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:46:41,133 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-12 14:46:41,229 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 14:47:14,584 | INFO    | Modele 15min entraine : 358992 lignes, 49 variables, 1146 iterations retenues
+2026-08-12 14:47:23,270 | INFO    | Fenetre 6 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:47:23,783 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-12 14:47:23,895 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-12 14:47:49,241 | INFO    | Modele 15min entraine : 393936 lignes, 49 variables, 886 iterations retenues
+2026-08-12 14:47:54,607 | INFO    | Fenetre 7 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:47:55,123 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-12 14:47:55,220 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-12 14:48:08,077 | INFO    | Modele 15min entraine : 428880 lignes, 49 variables, 343 iterations retenues
+2026-08-12 14:48:09,960 | INFO    | Fenetre 8 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:48:10,673 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-12 14:48:10,800 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-12 14:48:51,346 | INFO    | Modele 15min entraine : 463385 lignes, 49 variables, 1173 iterations retenues
+2026-08-12 14:48:58,752 | INFO    | Fenetre 9 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:48:59,425 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-12 14:48:59,599 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-12 14:49:08,521 | INFO    | Modele 15min entraine : 497958 lignes, 49 variables, 147 iterations retenues
+2026-08-12 14:49:10,074 | INFO    | Fenetre 10 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:49:10,990 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-12 14:49:11,141 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-12 14:49:56,678 | INFO    | Modele 15min entraine : 532674 lignes, 49 variables, 1277 iterations retenues
+2026-08-12 14:50:06,274 | INFO    | Fenetre 11 : 2 variable(s) non classee(s) par le controle nominal, listee(s) dans le rapport : ['delta_lag', 'delta_mean']
+2026-08-12 14:50:07,374 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-12 14:50:07,507 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-12 14:51:16,346 | INFO    | Modele 15min entraine : 567088 lignes, 49 variables, 1924 iterations retenues
+2026-08-12 14:51:27,101 | INFO    | Variante B3 (49 variables) : 378 s, MAE 2.422107, iterations [1112, 940, 739, 379, 1146, 886, 343, 1173, 147, 1277, 1924]
+2026-08-12 14:51:27,175 | INFO    | Fidelite de B0 confirmee : 2.421752 contre 2.421752 (etape 12).
+2026-08-12 14:51:28,469 | INFO    | Garde-fou export : max(date) = 2026-05-17 < 2026-05-18 (test scelle).
+2026-08-12 14:51:35,417 | INFO    | Resultats ecrits dans data\processed

@@ -1,0 +1,10 @@
+﻿Base [MyWafacash_Dev] deja presente.
+Tables verifiees / creees.
+Preparation du lot 'historique_complet' (debut=0, lignes=None)...
+  8,884,029 lignes preparees, fenetre 2025-01-01 00:01:00 -> 2026-07-27 23:59:34
+  BULK INSERT vers le staging...
+  Deversement idempotent vers la table cible...
+
+Lot 'historique_complet' : 8,884,029 lues, 8,884,029 inserees, 0 doublons ignores.
+Total dbo.raw_transactions : 8,884,029 lignes.
+Duree : 703.4 s.

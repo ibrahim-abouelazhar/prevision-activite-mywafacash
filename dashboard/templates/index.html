@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wafacash Monitoring</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+
+<!-- ================================================================ HEADER
+     Bandeau orange : marque a gauche, badge de date et onglets a droite.
+     Les onglets autres que « Monitoring » sont inertes : P9-3 ne livre
+     qu'une page, et un lien mort serait pire qu'un bouton sans action. -->
+<header class="entete">
+    <div class="entete__marque">
+        <svg class="entete__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18"></path>
+            <path d="M7 14l4-5 3 3 5-7"></path>
+        </svg>
+        <span>Wafacash Monitoring</span>
+    </div>
+
+    <nav class="entete__nav">
+        <!-- Date du jour, rendue par le navigateur : le serveur n'injecte
+             aucune donnee dans le HTML. -->
+        <span class="entete__date" id="entete-date">&nbsp;</span>
+
+        <button type="button" class="onglet">
+            <svg class="onglet__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+            </svg>
+            Homme
+        </button>
+
+        <button type="button" class="onglet onglet--actif" aria-current="page">
+            <svg class="onglet__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18"></path><path d="M7 14l4-5 3 3 5-7"></path>
+            </svg>
+            Monitoring
+        </button>
+
+        <button type="button" class="onglet">
+            <svg class="onglet__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M8 9h8M8 13h8M8 17h5"></path>
+            </svg>
+            Suivis
+        </button>
+
+        <button type="button" class="onglet">
+            <svg class="onglet__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"></path>
+            </svg>
+            Paramètres
+        </button>
+
+        <button type="button" class="onglet">
+            <svg class="onglet__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+            </svg>
+            Notifications
+        </button>
+
+        <!-- Rafraichir : relance la lecture courante, sans rien recalculer. -->
+        <button type="button" class="onglet" id="bouton-rafraichir" title="Rafraîchir">
+            <svg class="onglet__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 3v6h-6"></path>
+            </svg>
+        </button>
+    </nav>
+</header>
+
+<main class="corps">
+
+    <!-- ======================================================= FILTRES GEO
+         PAYS / REGION / VILLE sont sur la capture, mais `region_id`,
+         `ville_id` et `secteur_id` sont TOUJOURS NULL en base par decision
+         (contrat §6). Ils sont donc reproduits et desactives : les rendre
+         actifs laisserait croire a une dimension d'analyse inexistante. -->
+    <section class="carte filtres-geo">
+        <div class="filtres-geo__titre">
+            <svg class="filtres-geo__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18"></path><path d="M7 14l4-5 3 3 5-7"></path>
+            </svg>
+            <span>Monitoring Par :</span>
+        </div>
+
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-pays">Pays</label>
+            <input class="champ__controle" id="filtre-pays" value="MAROC" readonly
+                   title="Dimension non disponible en base (toujours NULL)">
+        </div>
+
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-region">Région</label>
+            <input class="champ__controle" id="filtre-region" value="Toutes les régions" readonly
+                   title="Dimension non disponible en base (toujours NULL)">
+        </div>
+
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-ville">Ville</label>
+            <input class="champ__controle" id="filtre-ville" value="Toutes les villes" readonly
+                   title="Dimension non disponible en base (toujours NULL)">
+        </div>
+    </section>
+
+    <!-- =================================================== FILTRES PRODUIT
+         PRODUIT et DATE DE REFERENCE pilotent reellement la lecture.
+         PLAGE HORAIRE choisit le creneau mis en avant dans le titre.
+         NOMBRE DE SEMAINES est present sur la capture mais l'API P9-2 lit
+         UNE journee : il est reproduit et desactive plutot que simule. -->
+    <section class="carte filtres-produit">
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-produit">Produit</label>
+            <!-- Peuple par GET /api/produits : aucun produit n'est ecrit ici. -->
+            <select class="champ__controle" id="filtre-produit">
+                <option value="">Chargement…</option>
+            </select>
+        </div>
+
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-plage">Plage horaire</label>
+            <select class="champ__controle" id="filtre-plage">
+                <option value="">Plage actuelle (automatique)</option>
+            </select>
+        </div>
+
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-date">Date de référence</label>
+            <input class="champ__controle" id="filtre-date" type="date">
+        </div>
+
+        <div class="champ">
+            <label class="champ__libelle" for="filtre-semaines">Nombre de semaines</label>
+            <select class="champ__controle" id="filtre-semaines" disabled
+                    title="L'API P9-2 restitue une journée : profondeur non applicable">
+                <option>8 semaines</option>
+            </select>
+        </div>
+    </section>
+
+    <!-- ======================================================== GRAPHIQUE -->
+    <section class="carte carte-graphique">
+        <div class="graphique__entete">
+            <h2 class="graphique__titre" id="graphique-titre">&nbsp;</h2>
+
+            <!-- Legende maison : Chart.js placerait la sienne au-dessus du
+                 canevas, alors que la capture la montre alignee a droite du
+                 titre. Chaque entree bascule la visibilite de sa serie. -->
+            <div class="graphique__legende" id="graphique-legende"></div>
+        </div>
+
+        <div class="graphique__zone">
+            <canvas id="graphique"></canvas>
+
+            <!-- Etat de chargement / erreur / absence de donnee. Un graphique
+                 vide n'est JAMAIS affiche en silence. -->
+            <div class="graphique__etat" id="graphique-etat" hidden>
+                <div class="etat__titre" id="etat-titre"></div>
+                <div class="etat__detail" id="etat-detail"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================== INFORMATIONS -->
+    <footer class="pied">
+        <!-- Mention discrete pour un produit hors perimetre : etat metier
+             normal, jamais une erreur. -->
+        <span class="mention" id="mention-perimetre" hidden></span>
+        <span class="pied__horodatage" id="pied-horodatage"></span>
+    </footer>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

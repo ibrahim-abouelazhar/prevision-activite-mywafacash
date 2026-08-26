@@ -1,0 +1,756 @@
+"""Profils historiques de monitoring (etape P8-6).
+
+Role
+----
+Resumer l'activite OBSERVEE en un « comportement habituel », pour que le
+dashboard puisse repondre a :
+
+    « Pour ce produit, ce jour de semaine et cette plage horaire, a quoi
+      ressemble d'ordinaire l'activite ? »
+
+    dbo.monitoring_activite_produits
+              |
+              v
+      lire_monitoring()            (src/data/lecture_monitoring.py, P8-2)
+              v
+      calculer_profils()           (CE MODULE, tout le calcul)
+              v
+      EcrivainProfils.ecrire()     (CE MODULE, MERGE idempotent)
+              v
+    dbo.monitoring_profils_produits
+              v
+          DASHBOARD (LECTURE SEULE)
+
+Ce que ce module N'EST PAS
+--------------------------
+- ce n'est PAS une feature ML : rien ici n'entre dans LightGBM, et le module
+  n'importe ni `src.features`, ni `src.inference`, ni aucun modele ;
+- ce n'est PAS une prevision : la prevision vit dans
+  `dbo.monitoring_predictions`, ecrite par P8-4, et n'est pas lue ici ;
+- ce n'est PAS une politique d'alerte : les seuils jaune/orange/rouge restent
+  NULL (voir `SEUILS`).
+
+Le calcul est ENTIEREMENT en Python et jamais dans le dashboard : c'est ce qui
+permet de le tester, de le rejouer et de le porter en production sans que
+l'interface ne devienne un moteur de calcul.
+
+Le zero et l'absence
+--------------------
+Regle centrale, appliquee sans exception : un zero present dans
+`monitoring_activite_produits` est un VRAI zero (activite mesuree nulle) et
+compte dans la statistique ; un creneau ABSENT de la table est un INCONNU et
+n'est PAS fabrique. Aucun `reindex`, aucun `fillna(0)`, aucune grille complete
+96 x 7 n'est construite. Confondre les deux ecraserait toutes les moyennes vers
+le bas, d'autant plus fort que le produit est intermittent.
+
+Conventions REUTILISEES (aucune n'est redefinie ici)
+----------------------------------------------------
+``produit_id``
+    `data/referentiel/produits.csv`, 1..46, via
+    :mod:`src.data.referentiel_produits`. Jamais un ROW_NUMBER, jamais un ordre
+    SQL, jamais une correspondance statistique.
+``niveau_agregation`` / perimetre
+    `config/routage_produits.yaml`, via :mod:`src.models.routage`. C'est le
+    registre qui dit quel produit a une maille et lequel est hors perimetre.
+``plage_horaire_id``
+    1-indexe (P8-1B section 3), tel quel depuis la table source. Ce module ne
+    le recalcule pas : il le lit.
+``jour_semaine``
+    `dt.dayofweek`, 0 = lundi ... 6 = dimanche, convention de
+    `src/features/temporal_features.py` et de tout l'EDA.
+``type_jour``
+    Derive du referentiel calendaire `data/calendar/*.csv`, avec la definition
+    de `est_ferie` de `src/features/calendar_features.py` et AUCUNE autre.
+    Voir :func:`type_jour_des_dates`.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.data.referentiel_produits import charger_referentiel_produits
+from src.inference.exceptions import DonneesInvalides
+
+logger = logging.getLogger(__name__)
+
+RACINE = Path(__file__).resolve().parents[2]
+
+TABLE_PROFILS = "dbo.monitoring_profils_produits"
+
+#: Fenetre historique par defaut, en SEMAINES. Valeur unique du projet : elle
+#: n'est ecrite qu'ICI, et `calculer_profils` / le script d'alimentation la
+#: prennent par defaut plutot que de la redire. 8 semaines est la valeur
+#: visible sur le dashboard de reference de l'encadrant.
+FENETRE_SEMAINES_DEFAUT = 8
+
+#: Types de jour. Ensemble FERME, calque sur la contrainte SQL
+#: CK_profils_type_jour. Voir `type_jour_des_dates` pour la definition.
+TYPE_JOUR_NORMAL = "NORMAL"
+TYPE_JOUR_FERIE = "FERIE"
+TYPES_JOUR = (TYPE_JOUR_NORMAL, TYPE_JOUR_FERIE)
+
+#: Mailles pouvant porter un profil. 'jour' EST admise ici, contrairement a
+#: `monitoring_predictions` : le profil resume de l'activite observee, or les
+#: trois produits de Classe 2 en ont une. Ce qu'ils n'ont pas, c'est une
+#: prevision ML — ce qui est une autre question.
+NIVEAUX_PROFILABLES = ("15min", "heure", "jour")
+
+SLOTS_PAR_NIVEAU = {"15min": 96, "heure": 24}
+
+#: Colonnes de seuil. Elles EXISTENT dans la table, et restent NULL a cette
+#: etape : la politique d'alerte metier n'a pas ete arbitree, et une formule
+#: inventee ici produirait de fausses alertes portant l'autorite de la base.
+SEUILS = ("seuil_jaune", "seuil_orange", "seuil_rouge")
+
+#: Colonnes geographiques du schema de l'encadrant. Le projet ne travaille pas
+#: avec ces dimensions : elles restent NULL et n'entrent dans AUCUN groupby.
+COLONNES_GEO = ("pay_id", "region_id", "ville_id", "secteur_id")
+
+#: Cle METIER du profil. C'est elle qui porte l'idempotence, pas `profil_id`
+#: qui n'est qu'un identifiant technique. Calquee sur UX_profils_cle.
+CLE_METIER = (
+    "niveau_agregation",
+    "produit_id",
+    "jour_semaine",
+    "plage_horaire_id",
+    "type_jour",
+)
+
+#: Colonnes statistiques, dans l'ordre de la table.
+COLONNES_STATS = (
+    "nb_transactions_moyen",
+    "nb_transactions_median",
+    "ecart_type",
+    "nb_transactions_min",
+    "nb_transactions_max",
+    "nb_jours_analyse",
+)
+
+COLONNES_PROFIL = CLE_METIER + COLONNES_GEO + COLONNES_STATS + SEUILS
+
+
+# ---------------------------------------------------------------------------
+# type_jour : DERIVE du calendrier existant, jamais redefini
+# ---------------------------------------------------------------------------
+
+
+def charger_feries_projet(config: dict | None = None) -> set[pd.Timestamp]:
+    """Jours feries du projet, au sens EXACT de `est_ferie`.
+
+    La definition n'est pas choisie ici : elle est recopiee de
+    `src.features.calendar_features._table_generiques`, qui pose
+
+        feries = {dates du referentiel dont `type` == 'ferie_chome'}
+
+    en depliant les intervalles par `src.eda.calendrier.jours_du_referentiel`.
+    Reprendre la MEME construction est le seul moyen de garantir qu'il n'existe
+    pas deux notions de « ferie » dans le projet : celle du ML et celle du
+    monitoring.
+
+    Les periodes (`type` == 'periode', c'est-a-dire le Ramadan) ne sont
+    volontairement PAS des feries : elles n'en sont pas dans le referentiel, et
+    en faire un type de jour serait introduire une seconde classification.
+    """
+    from src.calendar.calendrier_maroc import charger_referentiel_calendaire
+    from src.eda.calendrier import jours_du_referentiel
+
+    if config is None:
+        from src.config_loader import load_config
+
+        config = load_config()
+
+    referentiel = charger_referentiel_calendaire(config)
+    deplie = jours_du_referentiel(referentiel)
+    feries = deplie.loc[deplie["type"] == "ferie_chome", "date"]
+    return {pd.Timestamp(j).normalize() for j in feries}
+
+
+def type_jour_des_dates(
+    dates: pd.Series, feries: set[pd.Timestamp] | None = None
+) -> pd.Series:
+    """``'FERIE'`` si la date porte un ferie chome, ``'NORMAL'`` sinon.
+
+    Deux valeurs et pas davantage. En particulier :
+
+    - le WEEK-END n'est pas un type de jour : l'information est deja portee,
+      sans aucune perte, par `jour_semaine`, qui est une autre colonne de la
+      cle metier. En faire aussi un `type_jour` fragmenterait les effectifs en
+      croisant deux fois la meme information ;
+    - le RAMADAN n'est pas un type de jour : le projet le traite comme une
+      PERIODE orthogonale (`est_ramadan`, `jour_de_ramadan`), et le promouvoir
+      ici creerait une seconde classification calendaire.
+
+    Ces deux non-choix sont des DECISIONS EN ATTENTE d'arbitrage : ils sont
+    documentes comme tels dans `docs/p8_6_monitoring_profils.md`. Aucune
+    categorie n'est ajoutee tant que l'encadrant n'a pas tranche.
+    """
+    if feries is None:
+        feries = charger_feries_projet()
+    normalisees = pd.to_datetime(dates).dt.normalize()
+    return pd.Series(
+        np.where(normalisees.isin(feries), TYPE_JOUR_FERIE, TYPE_JOUR_NORMAL),
+        index=dates.index,
+        dtype=object,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Perimetre : QUI a droit a un profil
+# ---------------------------------------------------------------------------
+
+
+def perimetre_profils(registre=None, referentiel=None) -> dict[int, str]:
+    """``produit_id -> niveau_agregation``, pour les seuls produits profilables.
+
+    Un produit est profilable si le registre de routage lui donne une maille,
+    c'est-a-dire s'il est ``statut == 'actif'``. Les 25 produits hors perimetre
+    en sont ABSENTS : ils n'ont pas de maille de service, et leur fabriquer un
+    profil destine au forecasting leur donnerait une reference qu'ils n'ont pas.
+
+    Le perimetre n'est donc PAS decide ici : il est LU dans le registre.
+    """
+    if registre is None:
+        from src.models.routage import charger_registre
+
+        registre = charger_registre()
+    if referentiel is None:
+        referentiel = charger_referentiel_produits()
+
+    produit_vers_id = dict(
+        zip(
+            referentiel["produit"].astype(str),
+            referentiel["produit_id"].astype(int),
+            strict=True,
+        )
+    )
+
+    perimetre: dict[int, str] = {}
+    for produit, entree in registre.items():
+        if not entree.est_servi:
+            continue
+        if entree.maille not in NIVEAUX_PROFILABLES:
+            raise DonneesInvalides(
+                f"Registre de routage : maille {entree.maille!r} inconnue pour "
+                f"{produit!r}. Mailles profilables : {list(NIVEAUX_PROFILABLES)}"
+            )
+        if produit not in produit_vers_id:
+            raise DonneesInvalides(
+                f"Produit {produit!r} du registre absent du referentiel projet. "
+                "Le mapping produit_id n'est jamais reconstruit ici."
+            )
+        perimetre[produit_vers_id[produit]] = entree.maille
+    return perimetre
+
+
+# ---------------------------------------------------------------------------
+# Fenetre historique
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FenetreHistorique:
+    """Periode d'observation retenue, bornes INCLUSES.
+
+    Materialisee en objet plutot que laissee implicite : la periode exacte qui
+    a produit un profil fait partie du resultat, et doit pouvoir etre citee
+    dans le rapport et dans la documentation.
+    """
+
+    debut: pd.Timestamp
+    fin: pd.Timestamp
+    semaines: int
+
+    def __str__(self) -> str:
+        return (
+            f"{self.debut.date()} -> {self.fin.date()} "
+            f"({self.semaines} semaines, bornes incluses)"
+        )
+
+
+def fenetre_historique(
+    fin: pd.Timestamp | str,
+    semaines: int = FENETRE_SEMAINES_DEFAUT,
+) -> FenetreHistorique:
+    """Fenetre de ``semaines`` semaines s'achevant a ``fin``, bornes incluses.
+
+    `semaines * 7 - 1` jours en arriere : la borne haute etant INCLUSE, une
+    fenetre de 8 semaines couvre 56 jours, pas 57.
+    """
+    if semaines < 1:
+        raise DonneesInvalides(
+            f"Fenetre historique : {semaines} semaines demandee(s), minimum 1"
+        )
+    fin_ts = pd.Timestamp(fin).normalize()
+    debut = fin_ts - pd.Timedelta(days=semaines * 7 - 1)
+    return FenetreHistorique(debut=debut, fin=fin_ts, semaines=semaines)
+
+
+# ---------------------------------------------------------------------------
+# Calcul
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class RapportProfils:
+    """Constat du calcul, destine au journal et aux controles."""
+
+    fenetre: FenetreHistorique | None = None
+    lignes_source: int = 0
+    lignes_retenues: int = 0
+    profils: int = 0
+    profils_par_niveau: dict[str, int] = field(default_factory=dict)
+    produits_profiles: int = 0
+    #: Produits presents en source mais ECARTES parce que hors perimetre.
+    produits_hors_perimetre_ecartes: list[int] = field(default_factory=list)
+    #: Lignes ecartees parce que leur maille en source ne correspond pas a la
+    #: maille de service du produit au registre.
+    lignes_maille_incoherente: int = 0
+    avertissements: list[str] = field(default_factory=list)
+
+
+def _valider_source(source: pd.DataFrame) -> None:
+    attendues = {
+        "date_plage",
+        "plage_horaire_id",
+        "niveau_agregation",
+        "produit_id",
+        "nb_transactions",
+    }
+    manquantes = sorted(attendues - set(source.columns))
+    if manquantes:
+        raise DonneesInvalides(
+            f"Source de profil : colonne(s) absente(s) {manquantes}"
+        )
+
+
+def _valider_slots(table: pd.DataFrame) -> None:
+    """La maille et le creneau doivent se correspondre, comme en base."""
+    for niveau, maximum in SLOTS_PAR_NIVEAU.items():
+        sous = table[table["niveau_agregation"] == niveau]
+        if sous.empty:
+            continue
+        slots = pd.to_numeric(sous["plage_horaire_id"], errors="coerce")
+        if slots.isna().any():
+            raise DonneesInvalides(
+                f"Source de profil : plage_horaire_id manquant a la maille {niveau!r}"
+            )
+        hors = slots[(slots < 1) | (slots > maximum)]
+        if len(hors):
+            raise DonneesInvalides(
+                f"Source de profil : plage_horaire_id hors 1..{maximum} a la "
+                f"maille {niveau!r} : {sorted(hors.unique().tolist())[:5]}"
+            )
+
+    jour = table[table["niveau_agregation"] == "jour"]
+    if len(jour) and jour["plage_horaire_id"].notna().any():
+        raise DonneesInvalides(
+            "Source de profil : la maille 'jour' ne peut pas porter de "
+            "plage_horaire_id. Un produit journalier n'est jamais eclate en "
+            "creneaux."
+        )
+
+
+def calculer_profils(
+    source: pd.DataFrame,
+    fenetre: FenetreHistorique | None = None,
+    perimetre: dict[int, str] | None = None,
+    feries: set[pd.Timestamp] | None = None,
+) -> tuple[pd.DataFrame, RapportProfils]:
+    """Resume statistique de l'activite observee, une ligne par cle metier.
+
+    Parameters
+    ----------
+    source : DataFrame
+        Sortie de :func:`src.data.lecture_monitoring.lire_monitoring`, ou toute
+        table portant les memes colonnes.
+    fenetre : FenetreHistorique, optional
+        Restriction sur ``date_plage``, bornes INCLUSES. ``None`` prend tout ce
+        que la source contient — utile aux tests, jamais en production ou la
+        fenetre doit etre explicite et tracee.
+    perimetre : dict[int, str], optional
+        ``produit_id -> maille``. ``None`` le lit dans le registre de routage.
+    feries : set[Timestamp], optional
+        ``None`` les lit dans le referentiel calendaire du projet.
+
+    Returns
+    -------
+    (DataFrame, RapportProfils)
+        Le DataFrame porte :data:`COLONNES_PROFIL`, trie par cle metier.
+
+    Notes
+    -----
+    Aucune valeur manquante n'est fabriquee. Le groupby ne voit que les lignes
+    REELLEMENT presentes : un creneau jamais observe n'apparait pas en sortie,
+    et un creneau observe a zero apparait avec ses zeros.
+    """
+    _valider_source(source)
+    rapport = RapportProfils(fenetre=fenetre, lignes_source=len(source))
+
+    if perimetre is None:
+        perimetre = perimetre_profils()
+
+    table = source.copy()
+    table["date_plage"] = pd.to_datetime(table["date_plage"]).dt.normalize()
+    table["produit_id"] = table["produit_id"].astype(int)
+    table["niveau_agregation"] = table["niveau_agregation"].astype(str)
+
+    # La cible est un COMPTAGE. Un NA n'est pas un zero : il est ECARTE de la
+    # statistique, jamais converti. Une valeur negative est une incoherence de
+    # la source, pas une activite faible : elle leve, comme dans l'adaptateur.
+    mesure = pd.to_numeric(table["nb_transactions"], errors="coerce")
+    negatives = mesure.notna() & (mesure < 0)
+    if negatives.any():
+        raise DonneesInvalides(
+            f"Source de profil : nb_transactions negatif sur "
+            f"{int(negatives.sum())} ligne(s). Un comptage ne peut pas etre "
+            "negatif ; l'arbitrage revient a l'encadrant."
+        )
+    manquantes = int(mesure.isna().sum())
+    if manquantes:
+        rapport.avertissements.append(
+            f"{manquantes} ligne(s) sans mesure ecartee(s) du calcul "
+            "(un NA n'est pas un zero)"
+        )
+        table = table[mesure.notna()]
+        mesure = mesure[mesure.notna()]
+    table["nb_transactions"] = mesure.astype("int64")
+
+    _valider_slots(table)
+
+    # -- fenetre historique --------------------------------------------------
+    if fenetre is not None:
+        dans = table["date_plage"].between(fenetre.debut, fenetre.fin)
+        table = table[dans]
+
+    # -- perimetre : les hors perimetre sont ECARTES, pas mis a zero ---------
+    connus = table["produit_id"].isin(perimetre)
+    ecartes = sorted(table.loc[~connus, "produit_id"].unique().tolist())
+    if ecartes:
+        rapport.produits_hors_perimetre_ecartes = [int(p) for p in ecartes]
+    table = table[connus]
+
+    # -- maille : celle du registre fait foi ---------------------------------
+    # Une ligne 'jour' d'un produit servi a 15 min est une ligne de STOCKAGE,
+    # pas la maille de service : elle ne doit pas produire un profil journalier
+    # concurrent du profil 15 min.
+    if len(table):
+        maille_attendue = table["produit_id"].map(perimetre)
+        coherentes = table["niveau_agregation"] == maille_attendue
+        rapport.lignes_maille_incoherente = int((~coherentes).sum())
+        table = table[coherentes]
+
+    rapport.lignes_retenues = len(table)
+    if table.empty:
+        vide = pd.DataFrame({c: pd.Series(dtype="object") for c in COLONNES_PROFIL})
+        return vide, rapport
+
+    # -- axes du profil ------------------------------------------------------
+    table["jour_semaine"] = table["date_plage"].dt.dayofweek.astype("int8")
+    table["type_jour"] = type_jour_des_dates(table["date_plage"], feries)
+
+    # `plage_horaire_id` est NULL a la maille 'jour'. Un groupby pandas EXCLUT
+    # silencieusement les groupes dont une cle est NA (`dropna=True` par
+    # defaut) : tous les profils journaliers disparaitraient sans un mot. On
+    # groupe donc sur un substitut entier, retabli en NA juste apres.
+    SENTINELLE_JOUR = -1
+    table["_slot"] = (
+        pd.to_numeric(table["plage_horaire_id"], errors="coerce")
+        .fillna(SENTINELLE_JOUR)
+        .astype("int64")
+    )
+
+    cles = ["niveau_agregation", "produit_id", "jour_semaine", "_slot", "type_jour"]
+    groupes = table.groupby(cles, observed=True, dropna=False)["nb_transactions"]
+
+    profils = groupes.agg(
+        nb_transactions_moyen="mean",
+        nb_transactions_median="median",
+        # Ecart-type d'ECHANTILLON (ddof = 1), defaut de pandas. A une seule
+        # observation il vaut NaN, et ce NaN est CONSERVE jusqu'en base : un
+        # ecart-type indefini n'est pas un ecart-type nul.
+        ecart_type="std",
+        nb_transactions_min="min",
+        nb_transactions_max="max",
+        # Le nombre d'observations REELLEMENT agregees. A la maille 15min et
+        # heure, la cle metier ne retient qu'une ligne par jour, donc c'est
+        # bien un nombre de JOURS distincts.
+        nb_jours_analyse="size",
+    ).reset_index()
+
+    profils["plage_horaire_id"] = profils["_slot"].where(
+        profils["_slot"] != SENTINELLE_JOUR, other=pd.NA
+    ).astype("Int64")
+    profils = profils.drop(columns="_slot")
+
+    for colonne in COLONNES_GEO + SEUILS:
+        profils[colonne] = pd.NA
+
+    profils["produit_id"] = profils["produit_id"].astype("int64")
+    profils["jour_semaine"] = profils["jour_semaine"].astype("int64")
+    for colonne in ("nb_transactions_min", "nb_transactions_max", "nb_jours_analyse"):
+        profils[colonne] = profils[colonne].astype("int64")
+    for colonne in ("nb_transactions_moyen", "nb_transactions_median", "ecart_type"):
+        profils[colonne] = profils[colonne].astype("float64")
+
+    profils = profils[list(COLONNES_PROFIL)].sort_values(
+        list(CLE_METIER), na_position="first"
+    ).reset_index(drop=True)
+
+    rapport.profils = len(profils)
+    rapport.profils_par_niveau = (
+        profils["niveau_agregation"].value_counts().to_dict()
+    )
+    rapport.produits_profiles = int(profils["produit_id"].nunique())
+
+    logger.info(
+        "Profils calcules : %d profil(s) sur %d produit(s), %s",
+        rapport.profils,
+        rapport.produits_profiles,
+        rapport.profils_par_niveau,
+    )
+    return profils, rapport
+
+
+# ---------------------------------------------------------------------------
+# Ecriture / lecture SQL
+# ---------------------------------------------------------------------------
+
+
+class EcrivainProfils:
+    """UPSERT idempotent dans ``dbo.monitoring_profils_produits``.
+
+    Convention des horodatages, IDENTIQUE a `EcrivainMonitoring` (P8-2) et
+    `EcrivainPredictions` (P8-4) :
+
+    ``date_creation``
+        posee a l'INSERT, JAMAIS reecrite.
+    ``date_derniere_maj``
+        posee a l'INSERT, puis reecrite a chaque UPDATE qui change
+        EFFECTIVEMENT une statistique. Un recalcul a l'identique ne la touche
+        pas : sans cela l'idempotence serait vraie pour les valeurs et fausse
+        pour les metadonnees, et un simple rejeu se verrait dans la base.
+        SQL Server ne met PAS a jour cette colonne tout seul.
+
+    Parameters
+    ----------
+    fabrique_connexion : callable, optional
+        Gestionnaire de contexte rendant une connexion DB-API. ``None`` prend
+        `database.connexion.connexion`. C'est ce parametre, et lui seul, qui
+        distingue le local de la production : la logique metier est la meme.
+    """
+
+    def __init__(self, fabrique_connexion=None) -> None:
+        if fabrique_connexion is None:
+            from database.connexion import connexion as fabrique_connexion
+        self._connexion = fabrique_connexion
+
+    #: Une seule passe : l'unicite est garantie par UX_profils_cle, donc un
+    #: SELECT prealable n'ouvrirait qu'une fenetre de concurrence.
+    #:
+    #: Le JOIN sur `plage_horaire_id` porte le `OR (... IS NULL AND ... IS
+    #: NULL)` de la maille 'jour' : `NULL = NULL` est INCONNU en SQL, donc sans
+    #: cette clause tout profil journalier serait reinsere a chaque rejeu et
+    #: violerait l'index unique. Meme construction qu'en P8-2.
+    #:
+    #: La detection de changement compare la NULLITE par
+    #: `CASE WHEN ... IS NULL THEN 1 ELSE 0 END` et NON par
+    #: `(cible.x IS NULL) <> (source.x IS NULL)` : en T-SQL `x IS NULL` est un
+    #: PREDICAT, pas une expression comparable par `<>`. La forme parenthesee,
+    #: legale en PostgreSQL, est refusee par SQL Server des la preparation
+    #: (erreur 102) et bloquait TOUTE ecriture en P8-5. Seul `ecart_type` est
+    #: nullable parmi les statistiques comparees.
+    MERGE = f"""
+    MERGE {TABLE_PROFILS} WITH (HOLDLOCK) AS cible
+    USING (VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?))
+          AS source (niveau_agregation, produit_id, jour_semaine,
+                     plage_horaire_id, type_jour,
+                     nb_transactions_moyen, nb_transactions_median, ecart_type,
+                     nb_transactions_min, nb_transactions_max, nb_jours_analyse)
+    ON  cible.niveau_agregation = source.niveau_agregation
+    AND cible.produit_id        = source.produit_id
+    AND cible.jour_semaine      = source.jour_semaine
+    AND cible.type_jour         = source.type_jour
+    AND (cible.plage_horaire_id = source.plage_horaire_id
+         OR (cible.plage_horaire_id IS NULL AND source.plage_horaire_id IS NULL))
+    WHEN MATCHED AND (
+             cible.nb_transactions_moyen  <> source.nb_transactions_moyen
+          OR cible.nb_transactions_median <> source.nb_transactions_median
+          OR cible.nb_transactions_min    <> source.nb_transactions_min
+          OR cible.nb_transactions_max    <> source.nb_transactions_max
+          OR cible.nb_jours_analyse       <> source.nb_jours_analyse
+          OR CASE WHEN cible.ecart_type  IS NULL THEN 1 ELSE 0 END
+          <> CASE WHEN source.ecart_type IS NULL THEN 1 ELSE 0 END
+          OR cible.ecart_type <> source.ecart_type
+         ) THEN
+        UPDATE SET nb_transactions_moyen  = source.nb_transactions_moyen,
+                   nb_transactions_median = source.nb_transactions_median,
+                   ecart_type             = source.ecart_type,
+                   nb_transactions_min    = source.nb_transactions_min,
+                   nb_transactions_max    = source.nb_transactions_max,
+                   nb_jours_analyse       = source.nb_jours_analyse,
+                   date_derniere_maj      = SYSUTCDATETIME()
+    WHEN NOT MATCHED BY TARGET THEN
+        INSERT (niveau_agregation, produit_id, jour_semaine, plage_horaire_id,
+                type_jour, nb_transactions_moyen, nb_transactions_median,
+                ecart_type, nb_transactions_min, nb_transactions_max,
+                nb_jours_analyse, date_creation, date_derniere_maj)
+        VALUES (source.niveau_agregation, source.produit_id, source.jour_semaine,
+                source.plage_horaire_id, source.type_jour,
+                source.nb_transactions_moyen, source.nb_transactions_median,
+                source.ecart_type, source.nb_transactions_min,
+                source.nb_transactions_max, source.nb_jours_analyse,
+                SYSUTCDATETIME(), SYSUTCDATETIME())
+    OUTPUT $action;
+    """
+
+    @staticmethod
+    def _parametres(profils: pd.DataFrame) -> list[tuple]:
+        lignes = []
+        for r in profils.itertuples(index=False):
+            slot = getattr(r, "plage_horaire_id")
+            ecart = getattr(r, "ecart_type")
+            lignes.append(
+                (
+                    str(r.niveau_agregation),
+                    int(r.produit_id),
+                    int(r.jour_semaine),
+                    None if slot is None or pd.isna(slot) else int(slot),
+                    str(r.type_jour),
+                    float(r.nb_transactions_moyen),
+                    float(r.nb_transactions_median),
+                    # NaN et None deviennent tous deux NULL : un ecart-type
+                    # indefini reste indefini en base. La contrainte
+                    # CK_profils_ecart_type_defini refuserait un 0 ici.
+                    None if ecart is None or pd.isna(ecart) else float(ecart),
+                    int(r.nb_transactions_min),
+                    int(r.nb_transactions_max),
+                    int(r.nb_jours_analyse),
+                )
+            )
+        return lignes
+
+    def ecrire(self, profils: pd.DataFrame) -> dict[str, int]:
+        """Persiste les profils. Renvoie les compteurs insere/maj/inchange.
+
+        Appelable autant de fois qu'on veut sur le meme lot : la cle metier
+        garantit qu'aucune duplication n'est possible, y compris a la maille
+        'jour' ou le creneau est NULL.
+        """
+        compteurs = {"inserees": 0, "mises_a_jour": 0, "inchangees": 0}
+        if profils.empty:
+            return compteurs
+
+        with self._connexion() as conn:
+            curseur = conn.cursor()
+            for ligne in self._parametres(profils):
+                curseur.execute(self.MERGE, ligne)
+                action = curseur.fetchone()
+                if action is None:
+                    compteurs["inchangees"] += 1
+                elif str(action[0]).upper() == "INSERT":
+                    compteurs["inserees"] += 1
+                else:
+                    compteurs["mises_a_jour"] += 1
+                curseur.nextset()
+            conn.commit()
+
+        logger.info(
+            "monitoring_profils_produits : %d insertion(s), %d mise(s) a jour, "
+            "%d inchangee(s)",
+            compteurs["inserees"],
+            compteurs["mises_a_jour"],
+            compteurs["inchangees"],
+        )
+        return compteurs
+
+    def lire(
+        self,
+        niveau: str | None = None,
+        produit_ids: list[int] | None = None,
+    ) -> pd.DataFrame:
+        """Relit les profils, tries par cle metier.
+
+        Utilisee par les tests de parite et par le futur dashboard, qui ne fait
+        que LIRE : aucune statistique n'est recalculee cote lecture.
+        """
+        colonnes = ("profil_id",) + COLONNES_PROFIL + (
+            "date_creation",
+            "date_derniere_maj",
+        )
+        sql = f"SELECT {', '.join(colonnes)} FROM {TABLE_PROFILS}"
+        clauses: list[str] = []
+        parametres: list = []
+        if niveau is not None:
+            clauses.append("niveau_agregation = ?")
+            parametres.append(str(niveau))
+        if produit_ids:
+            marques = ", ".join("?" for _ in produit_ids)
+            clauses.append(f"produit_id IN ({marques})")
+            parametres.extend(int(p) for p in produit_ids)
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        sql += (
+            " ORDER BY niveau_agregation, produit_id, jour_semaine, "
+            "plage_horaire_id, type_jour"
+        )
+
+        with self._connexion() as conn:
+            curseur = conn.cursor()
+            curseur.execute(sql, parametres)
+            lignes = [tuple(l) for l in curseur.fetchall()]
+
+        if not lignes:
+            return pd.DataFrame({c: pd.Series(dtype="object") for c in colonnes})
+
+        # Construction COLONNE PAR COLONNE. Passer par une liste de tuples
+        # promeut une colonne mixte en float64 AVANT toute reparation, et le
+        # NULL de la base y devient NaN : on ne pourrait plus distinguer
+        # « ecart-type indefini » de « ecart-type nul ». Meme piege qu'en P8-4.
+        table = pd.DataFrame(
+            {
+                nom: pd.Series(
+                    [ligne[rang] for ligne in lignes],
+                    dtype=object if nom in ("ecart_type",) + SEUILS else None,
+                )
+                for rang, nom in enumerate(colonnes)
+            },
+            columns=list(colonnes),
+        )
+        table["produit_id"] = table["produit_id"].astype(int)
+        table["jour_semaine"] = table["jour_semaine"].astype(int)
+        table["plage_horaire_id"] = table["plage_horaire_id"].astype("Int64")
+        for colonne in ("date_creation", "date_derniere_maj"):
+            table[colonne] = pd.to_datetime(table[colonne])
+        return table
+
+
+# ---------------------------------------------------------------------------
+# Chaine complete
+# ---------------------------------------------------------------------------
+
+
+def construire_et_ecrire_profils(
+    fin: pd.Timestamp | str,
+    semaines: int = FENETRE_SEMAINES_DEFAUT,
+    fabrique_connexion=None,
+) -> tuple[pd.DataFrame, RapportProfils, dict[str, int]]:
+    """Chaine complete : lecture SQL -> calcul Python -> ecriture SQL.
+
+    Le SEUL point de variation entre le local et la production est
+    ``fabrique_connexion`` : la logique metier, elle, est unique.
+    """
+    from src.data.lecture_monitoring import lire_monitoring
+
+    fenetre = fenetre_historique(fin, semaines)
+    source = lire_monitoring(
+        debut=fenetre.debut, fin=fenetre.fin, fabrique_connexion=fabrique_connexion
+    )
+    profils, rapport = calculer_profils(source, fenetre=fenetre)
+    compteurs = EcrivainProfils(fabrique_connexion).ecrire(profils)
+    logger.info("Profils sur fenetre %s : %s", fenetre, compteurs)
+    return profils, rapport, compteurs

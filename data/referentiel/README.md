@@ -68,8 +68,55 @@ reste ouvert.
 **rampe, pas une marche**. Les clients ne réagissent pas tous instantanément, et
 un simple indicateur binaire ne capterait pas la décroissance.
 
+## `anomalies.csv`
+
+Periodes historiques dont les observations ne doivent pas etre utilisees
+normalement pour construire les features (changements d'heure legaux, incidents
+plateforme et produit). Genere depuis `config/config.yaml` ->
+`anomalies.periodes_suspectes` : 40 periodes, 58 lignes (une ligne par produit).
+
+Seuls les 4 changements d'heure sont `confirme` et masques par defaut. Les 36
+incidents restent `provisoire` : conserves pour tracabilite, **non utilises par
+defaut comme verite metier** tant que l'IT ne les a pas confirmes.
+
+Chargement et masquage : `src/data/anomalies.py`. Documentation complete :
+`docs/referentiel_anomalies.md`.
+
 ## `classes_evenements.csv`
 
 Classe d'intensité de chaque événement calendaire, **constituée à partir des
 ratios mesurés en 4.7** et non d'une typologie a priori. Voir l'en-tête du
 fichier pour la méthode et les seuils.
+
+## `produits.csv`
+
+Correspondance `produit_id` -> `produit` pour les **46 produits** du panel.
+
+| Colonne | Description |
+|---|---|
+| `produit_id` | Entier 1..46, **defini par le projet** (etape P8-1B) |
+| `produit` | Libelle exact, tel qu'il figure au registre de routage |
+
+### ⚠️ Identifiants DEFINIS par le projet, non decouverts dans la base
+
+La future table SQL `monitoring_activite_produits` designe les produits par un
+entier. En l'absence d'acces a la base reelle, ces identifiants ont ete **choisis
+par le projet en accord avec l'encadrant**, et non releves dans une table source.
+
+Ils ne sont donc **pas** un mapping constate. Ils sont neanmoins destines a etre
+**conserves** lors de l'integration reelle : c'est la contrepartie de les avoir
+definis nous-memes. Toute renumerotation cote base devra etre repercutee ici.
+
+### Ordre retenu
+
+Tri **lexicographique croissant** des 46 libelles du registre
+`config/routage_produits.yaml`. Critere choisi parce qu'il est reproductible et
+independant de l'ordre d'ecriture du YAML : deux relectures du registre rendent
+le meme mapping.
+
+Aucun libelle n'est renomme, reaccentue ni corrige — les fautes historiques
+eventuelles (`Paiment facture`, casse irreguliere) sont conservees telles quelles,
+sous peine de rompre la jointure avec le registre et le panel.
+
+Chargement et controles : `src/data/referentiel_produits.py`. Documentation
+complete : `docs/p8_1b_fixture_adaptateur_sql.md`.

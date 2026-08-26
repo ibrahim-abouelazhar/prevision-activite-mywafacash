@@ -1,0 +1,22 @@
+controle,resultat,detail
+lag_1 = valeur t-1 du meme produit,OK,"66920 lignes (5 produits, amorce exclue), ecart max 0.00e+00"
+lag_24 = valeur t-24 du meme produit,OK,"66920 lignes (5 produits, amorce exclue), ecart max 0.00e+00"
+lag_168 = valeur t-168 du meme produit,OK,"66920 lignes (5 produits, amorce exclue), ecart max 0.00e+00"
+moy_3 = moyenne des 3 h precedentes (shift(1) avant rolling),OK,"66920 lignes (5 produits, amorce exclue), ecart max 3.18e-07"
+ect_3 = ecart-type des 3 h precedentes,OK,"66920 lignes (5 produits, amorce exclue), ecart max 3.84e-07"
+moy_12 = moyenne des 12 h precedentes (shift(1) avant rolling),OK,"66920 lignes (5 produits, amorce exclue), ecart max 1.59e-07"
+ect_12 = ecart-type des 12 h precedentes,OK,"66920 lignes (5 produits, amorce exclue), ecart max 2.30e-07"
+moy_24 = moyenne des 24 h precedentes (shift(1) avant rolling),OK,"66920 lignes (5 produits, amorce exclue), ecart max 1.59e-07"
+ect_24 = ecart-type des 24 h precedentes,OK,"66920 lignes (5 produits, amorce exclue), ecart max 1.19e-07"
+moy_168 = moyenne des 168 h precedentes (shift(1) avant rolling),OK,"66920 lignes (5 produits, amorce exclue), ecart max 1.14e-07"
+ect_168 = ecart-type des 168 h precedentes,OK,"66920 lignes (5 produits, amorce exclue), ecart max 1.19e-07"
+moy_meme_creneau_7j = memes heures des 7 jours precedents,OK,"66920 lignes (5 produits, amorce exclue), ecart max 2.04e-07"
+moy_meme_creneau_28j = memes heures des 28 jours precedents,ECHEC,"66240 lignes (5 produits, amorce exclue), ecart max 5.00e-01"
+aucune feature ne reproduit la cible courante,OK,suspectes: []
+calendaire = fonction deterministe de la date,OK,16 variables sur 495 dates ; non deterministes: []
+amorce jamais evaluee,OK,"15 lignes de warm-up (2025-01-08), 1ere validation 2025-10-06 : ecart 9 mois"
+pli 1 : max(train) < min(validation),OK,train<= 2025-10-05 | val>= 2025-10-06 | n_tr=239928 n_val=53760
+pli 2 : max(train) < min(validation),OK,train<= 2025-11-30 | val>= 2025-12-01 | n_tr=293688 n_val=52968
+pli 3 : max(train) < min(validation),OK,train<= 2026-01-25 | val>= 2026-01-26 | n_tr=346656 n_val=52416
+pli 4 : max(train) < min(validation),OK,train<= 2026-03-22 | val>= 2026-03-23 | n_tr=399072 n_val=51696
+aucune ligne de dev >= date_debut_test,OK,max dev 2026-05-17 < 2026-05-18

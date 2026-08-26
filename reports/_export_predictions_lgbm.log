@@ -1,0 +1,57 @@
+2026-08-12 12:17:30,473 | INFO    | Graines fixees : random_state=42 (random, numpy, PYTHONHASHSEED), optuna_seed=42 (applique a l'echantillonneur Optuna)
+2026-08-12 12:17:30,473 | INFO    | ======================================================================
+2026-08-12 12:17:30,473 | INFO    | EXPORT DES PREVISIONS — lightgbm_poisson, maille 15min
+2026-08-12 12:17:30,473 | INFO    | ======================================================================
+2026-08-12 12:17:31,666 | INFO    | Variables 15min chargees : 2020182 lignes, 55 colonnes
+2026-08-12 12:17:31,968 | INFO    | Developpement : 1764922 lignes sur 2020182 (87.4 %), jusqu'au 2026-05-17 inclus
+2026-08-12 12:17:31,987 | INFO    | 11 fenetres de 28 jours (pas 28 j, historique initial 180 j) | developpement 2025-01-15 -> 2026-05-17 | validation 2025-07-14 -> 2026-05-17
+2026-08-12 12:17:38,586 | INFO    | Baselines calculees (15min) : ['pred_zero', 'pred_persistance', 'pred_naif_saisonnier', 'pred_moyenne_mobile_4s']
+2026-08-12 12:17:38,860 | INFO    | 11 fenetres, 1764922 lignes de developpement.
+2026-08-12 12:17:51,597 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 222464 lignes sur 604372
+2026-08-12 12:17:51,675 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34892 lignes sur 107360
+2026-08-12 12:18:03,309 | INFO    | Modele 15min entraine : 220256 lignes, 47 variables, 1308 iterations retenues
+2026-08-12 12:18:07,154 | INFO    | Fenetre  1/11 : 107360 lignes de validation, 1308 iterations.
+2026-08-12 12:18:07,582 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 257356 lignes sur 711732
+2026-08-12 12:18:07,661 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 12:18:19,052 | INFO    | Modele 15min entraine : 255148 lignes, 47 variables, 885 iterations retenues
+2026-08-12 12:18:22,593 | INFO    | Fenetre  2/11 : 107520 lignes de validation, 885 iterations.
+2026-08-12 12:18:23,125 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 292300 lignes sur 819252
+2026-08-12 12:18:23,232 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34762 lignes sur 106960
+2026-08-12 12:18:34,613 | INFO    | Modele 15min entraine : 289910 lignes, 47 variables, 686 iterations retenues
+2026-08-12 12:18:37,345 | INFO    | Fenetre  3/11 : 106960 lignes de validation, 686 iterations.
+2026-08-12 12:18:37,913 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 327062 lignes sur 926212
+2026-08-12 12:18:38,001 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34632 lignes sur 106560
+2026-08-12 12:18:46,829 | INFO    | Modele 15min entraine : 324438 lignes, 47 variables, 411 iterations retenues
+2026-08-12 12:18:48,011 | INFO    | Fenetre  4/11 : 106560 lignes de validation, 411 iterations.
+2026-08-12 12:18:48,647 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 361694 lignes sur 1032772
+2026-08-12 12:18:48,730 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107520
+2026-08-12 12:19:04,495 | INFO    | Modele 15min entraine : 358992 lignes, 47 variables, 705 iterations retenues
+2026-08-12 12:19:07,147 | INFO    | Fenetre  5/11 : 107520 lignes de validation, 705 iterations.
+2026-08-12 12:19:07,866 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 396638 lignes sur 1140292
+2026-08-12 12:19:07,976 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 107040
+2026-08-12 12:19:34,434 | INFO    | Modele 15min entraine : 393936 lignes, 47 variables, 889 iterations retenues
+2026-08-12 12:19:37,999 | INFO    | Fenetre  6/11 : 107040 lignes de validation, 889 iterations.
+2026-08-12 12:19:38,835 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 431582 lignes sur 1247332
+2026-08-12 12:19:38,949 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34732 lignes sur 104620
+2026-08-12 12:19:50,909 | INFO    | Modele 15min entraine : 428880 lignes, 47 variables, 416 iterations retenues
+2026-08-12 12:19:52,229 | INFO    | Fenetre  7/11 : 104620 lignes de validation, 416 iterations.
+2026-08-12 12:19:53,120 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 466314 lignes sur 1351952
+2026-08-12 12:19:53,228 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34803 lignes sur 104587
+2026-08-12 12:20:40,512 | INFO    | Modele 15min entraine : 463385 lignes, 47 variables, 2111 iterations retenues
+2026-08-12 12:20:50,875 | INFO    | Fenetre  8/11 : 104587 lignes de validation, 2111 iterations.
+2026-08-12 12:20:52,367 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 501117 lignes sur 1456539
+2026-08-12 12:20:52,543 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34832 lignes sur 104616
+2026-08-12 12:21:02,546 | INFO    | Modele 15min entraine : 497958 lignes, 47 variables, 182 iterations retenues
+2026-08-12 12:21:03,079 | INFO    | Fenetre  9/11 : 104616 lignes de validation, 182 iterations.
+2026-08-12 12:21:04,495 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 535949 lignes sur 1561155
+2026-08-12 12:21:04,730 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34621 lignes sur 103351
+2026-08-12 12:21:38,845 | INFO    | Modele 15min entraine : 532674 lignes, 47 variables, 1135 iterations retenues
+2026-08-12 12:21:44,343 | INFO    | Fenetre 10/11 : 103351 lignes de validation, 1135 iterations.
+2026-08-12 12:21:45,465 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 570570 lignes sur 1664506
+2026-08-12 12:21:45,621 | INFO    | Perimetre produits_servis (13 produits servis) : 13 produits, 34944 lignes sur 100416
+2026-08-12 12:22:32,687 | INFO    | Modele 15min entraine : 567088 lignes, 47 variables, 1599 iterations retenues
+2026-08-12 12:22:39,452 | INFO    | Fenetre 11/11 : 100416 lignes de validation, 1599 iterations.
+2026-08-12 12:22:39,919 | INFO    | Replay termine en 301 s.
+2026-08-12 12:22:39,945 | INFO    | Garde-fou export : max(date) = 2026-05-17 < 2026-05-18 (test scelle).
+2026-08-12 12:22:40,212 | WARNING | ECART DE FIDELITE : MAE replay = 2.421752, reference = 2.402734 (ecart 1.90e-02 > 1e-03). Les conclusions de l'analyse d'erreurs doivent etre lues avec cette reserve.
+2026-08-12 12:22:42,357 | INFO    | Ecrit : data\processed\predictions_lightgbm_poisson_15min.parquet (1160550 lignes) et data\processed\importances_lightgbm_poisson_15min.csv.

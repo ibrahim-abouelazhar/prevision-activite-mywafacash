@@ -48,6 +48,13 @@ holidays
 nbformat
 jupyter
 
+
+pyodbc
+
+# API Flask de restitution (etape P9-2) : lecture seule de SQL Server vers le
+# futur dashboard. Aucune dependance ML.
+flask
+
 # NOTE : torch et chronos-forecasting ne sont volontairement PAS listes ici.
 # Ils sont reserves a l'execution sur Kaggle GPU (notebooks deep learning /
 # Chronos) et seraient trop lourds pour l'environnement local et la CI.

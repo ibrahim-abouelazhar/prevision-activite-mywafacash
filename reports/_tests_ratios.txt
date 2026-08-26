@@ -1,0 +1,30 @@
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 28%]
+........................................................................ [ 35%]
+........................................................................ [ 42%]
+........................................................................ [ 50%]
+........................................................................ [ 57%]
+........................................................................ [ 64%]
+........................................................................ [ 71%]
+........................................................................ [ 78%]
+........................................................................ [ 85%]
+........................................................................ [ 93%]
+......................................................................   [100%]
+============================== warnings summary ===============================
+tests/test_comparaison_modeles.py::TestEntrainementReel::test_catboost_ne_s_arrete_pas_prematurement
+tests/test_data_aggregation.py::TestMasqueSurLePanelReel::test_volumetrie_du_masque
+  C:\Users\dell\Documents\mywafacash_prevision_activite\venv\Lib\site-packages\_pytest\fixtures.py:1313: PytestRemovedIn10Warning: Class-scoped fixture defined as instance method is deprecated.
+  Instance attributes set in this fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use @classmethod decorator and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/test_eda_calendrier.py::TestDeformationDuProfil::test_profils_identiques_donnent_une_distance_nulle
+  C:\Users\dell\Documents\mywafacash_prevision_activite\venv\Lib\site-packages\numpy\lib\_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1006 passed, 1 skipped, 3 warnings in 1245.12s (0:20:45)

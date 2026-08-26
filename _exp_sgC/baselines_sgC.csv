@@ -1,0 +1,201 @@
+maille,pli,produit,baseline,mae,ratio_volume
+heure,1,Alimentation carte Floussy Propre,zero,0.18824404761904762,0.0
+heure,1,Alimentation carte Floussy Propre,persistance,0.2857142857142857,1.0
+heure,1,Alimentation carte Floussy Propre,naif_saisonnier,0.29538690476190477,0.8932806324110671
+heure,1,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.26655505952380953,0.7618577075098815
+heure,1,Alimentation carte Floussy Propre,lissage_exponentiel,0.312616588655712,0.995174372252643
+heure,1,Virement émis vers AWB,zero,0.6941964285714286,0.0
+heure,1,Virement émis vers AWB,persistance,0.7886904761904762,0.9978563772775991
+heure,1,Virement émis vers AWB,naif_saisonnier,0.7589285714285714,1.0643086816720257
+heure,1,Virement émis vers AWB,moyenne_mobile_4s,0.6772693452380952,1.0560021436227225
+heure,1,Virement émis vers AWB,lissage_exponentiel,0.746112892548169,1.000480165524975
+heure,1,Virement émis vers un confrère,zero,1.0625,0.0
+heure,1,Virement émis vers un confrère,persistance,1.1294642857142858,1.0
+heure,1,Virement émis vers un confrère,naif_saisonnier,1.1212797619047619,1.0203081232492996
+heure,1,Virement émis vers un confrère,moyenne_mobile_4s,0.9317336309523809,0.9346988795518207
+heure,1,Virement émis vers un confrère,lissage_exponentiel,1.0251791306088864,1.0008551495279028
+heure,1,distribution cash express,zero,0.36830357142857145,0.0
+heure,1,distribution cash express,persistance,0.46577380952380953,1.0
+heure,1,distribution cash express,naif_saisonnier,0.4575892857142857,0.9414141414141414
+heure,1,distribution cash express,moyenne_mobile_4s,0.42485119047619047,0.9474747474747475
+heure,1,distribution cash express,lissage_exponentiel,0.47690962257035163,0.9967631985219837
+heure,1,resiliation,zero,0.8318452380952381,0.0
+heure,1,resiliation,persistance,0.6889880952380952,1.0
+heure,1,resiliation,naif_saisonnier,0.6860119047619048,0.9874776386404294
+heure,1,resiliation,moyenne_mobile_4s,0.5660342261904762,0.9009391771019678
+heure,1,resiliation,lissage_exponentiel,0.7020471535341244,1.0000277333268959
+heure,2,Alimentation carte Floussy Propre,zero,0.44494047619047616,0.0
+heure,2,Alimentation carte Floussy Propre,persistance,0.6019345238095238,0.9983277591973244
+heure,2,Alimentation carte Floussy Propre,naif_saisonnier,0.6034226190476191,0.931438127090301
+heure,2,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.5228794642857143,0.7286789297658863
+heure,2,Alimentation carte Floussy Propre,lissage_exponentiel,0.5978240541449816,0.991852555234972
+heure,2,Virement émis vers AWB,zero,0.6465773809523809,0.0
+heure,2,Virement émis vers AWB,persistance,0.7403273809523809,1.001150747986191
+heure,2,Virement émis vers AWB,naif_saisonnier,0.7671130952380952,1.0310701956271577
+heure,2,Virement émis vers AWB,moyenne_mobile_4s,0.6746651785714286,1.0664556962025316
+heure,2,Virement émis vers AWB,lissage_exponentiel,0.707385917510447,1.001142096639292
+heure,2,Virement émis vers un confrère,zero,0.9486607142857143,0.0
+heure,2,Virement émis vers un confrère,persistance,0.9992559523809523,0.9992156862745099
+heure,2,Virement émis vers un confrère,naif_saisonnier,1.1160714285714286,1.043921568627451
+heure,2,Virement émis vers un confrère,moyenne_mobile_4s,0.9386160714285714,1.0976470588235294
+heure,2,Virement émis vers un confrère,lissage_exponentiel,0.9034688485920732,0.9961846328521439
+heure,2,distribution cash express,zero,0.35044642857142855,0.0
+heure,2,distribution cash express,persistance,0.4479166666666667,1.0
+heure,2,distribution cash express,naif_saisonnier,0.46279761904761907,1.0212314225053079
+heure,2,distribution cash express,moyenne_mobile_4s,0.41945684523809523,1.0578556263269638
+heure,2,distribution cash express,lissage_exponentiel,0.4564438805572735,1.003401849249174
+heure,2,resiliation,zero,0.9494047619047619,0.0
+heure,2,resiliation,persistance,0.7529761904761905,1.0
+heure,2,resiliation,naif_saisonnier,0.7849702380952381,0.8942006269592476
+heure,2,resiliation,moyenne_mobile_4s,0.6822916666666666,0.9220219435736677
+heure,2,resiliation,lissage_exponentiel,0.779030604712168,1.0000007653153207
+heure,3,Alimentation carte Floussy Propre,zero,0.7983630952380952,0.0
+heure,3,Alimentation carte Floussy Propre,persistance,0.8988095238095238,1.0
+heure,3,Alimentation carte Floussy Propre,naif_saisonnier,0.9211309523809523,0.9254426840633737
+heure,3,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.7806919642857143,0.8450605778191985
+heure,3,Alimentation carte Floussy Propre,lissage_exponentiel,0.8637227318232945,0.9884183397793337
+heure,3,Virement émis vers AWB,zero,0.7827380952380952,0.0
+heure,3,Virement émis vers AWB,persistance,0.8616071428571429,1.0
+heure,3,Virement émis vers AWB,naif_saisonnier,0.8898809523809523,0.9695817490494296
+heure,3,Virement émis vers AWB,moyenne_mobile_4s,0.7459077380952381,0.9163498098859315
+heure,3,Virement émis vers AWB,lissage_exponentiel,0.8171845584727051,0.9972853294307735
+heure,3,Virement émis vers un confrère,zero,0.9308035714285714,0.0
+heure,3,Virement émis vers un confrère,persistance,0.9538690476190477,1.0
+heure,3,Virement émis vers un confrère,naif_saisonnier,1.1049107142857142,0.9960031974420464
+heure,3,Virement émis vers un confrère,moyenne_mobile_4s,0.9231770833333334,0.9710231814548361
+heure,3,Virement émis vers un confrère,lissage_exponentiel,0.8843049164307221,1.0026698308099389
+heure,3,distribution cash express,zero,0.5022321428571429,0.0
+heure,3,distribution cash express,persistance,0.5863095238095238,1.0
+heure,3,distribution cash express,naif_saisonnier,0.5944940476190477,0.9451851851851852
+heure,3,distribution cash express,moyenne_mobile_4s,0.5068824404761905,0.832962962962963
+heure,3,distribution cash express,lissage_exponentiel,0.5978954629389597,0.9990144915944053
+heure,3,resiliation,zero,0.8668154761904762,0.0
+heure,3,resiliation,persistance,0.7247023809523809,1.0
+heure,3,resiliation,naif_saisonnier,0.8311011904761905,1.1879828326180257
+heure,3,resiliation,moyenne_mobile_4s,0.7163318452380952,1.2311158798283262
+heure,3,resiliation,lissage_exponentiel,0.7510814972197642,0.9999983234903596
+heure,4,Alimentation carte Floussy Propre,zero,1.7827380952380953,0.0
+heure,4,Alimentation carte Floussy Propre,persistance,1.4657738095238095,0.998330550918197
+heure,4,Alimentation carte Floussy Propre,naif_saisonnier,1.5386904761904763,0.9382303839732888
+heure,4,Alimentation carte Floussy Propre,moyenne_mobile_4s,1.3005952380952381,0.8368113522537562
+heure,4,Alimentation carte Floussy Propre,lissage_exponentiel,1.6126650025758387,0.9946155429331408
+heure,4,Virement émis vers AWB,zero,1.103422619047619,0.0
+heure,4,Virement émis vers AWB,persistance,1.3541666666666667,1.0
+heure,4,Virement émis vers AWB,naif_saisonnier,1.3013392857142858,0.9844908968307485
+heure,4,Virement émis vers AWB,moyenne_mobile_4s,1.1359747023809523,0.9549898853674983
+heure,4,Virement émis vers AWB,lissage_exponentiel,1.2355386855020674,1.0011182693258445
+heure,4,Virement émis vers un confrère,zero,0.8348214285714286,0.0
+heure,4,Virement émis vers un confrère,persistance,0.8950892857142857,1.000891265597148
+heure,4,Virement émis vers un confrère,naif_saisonnier,1.0230654761904763,1.016934046345811
+heure,4,Virement émis vers un confrère,moyenne_mobile_4s,0.8569568452380952,1.018939393939394
+heure,4,Virement émis vers un confrère,lissage_exponentiel,0.8380536358766242,1.0022586782595824
+heure,4,distribution cash express,zero,0.6733630952380952,0.0
+heure,4,distribution cash express,persistance,0.7559523809523809,1.0
+heure,4,distribution cash express,naif_saisonnier,0.7596726190476191,0.9524861878453039
+heure,4,distribution cash express,moyenne_mobile_4s,0.6458333333333334,0.9160220994475138
+heure,4,distribution cash express,lissage_exponentiel,0.7215760771074081,0.9998033990619273
+heure,4,resiliation,zero,0.6800595238095238,0.0
+heure,4,resiliation,persistance,0.6666666666666666,1.0
+heure,4,resiliation,naif_saisonnier,0.6711309523809523,0.899343544857768
+heure,4,resiliation,moyenne_mobile_4s,0.5537574404761905,0.9078227571115973
+heure,4,resiliation,lissage_exponentiel,0.6472211194982189,1.0000021369239422
+15min,1,Alimentation carte Floussy Propre,zero,0.04713804713804714,0.0
+15min,1,Alimentation carte Floussy Propre,persistance,0.08743680958621981,0.996031746031746
+15min,1,Alimentation carte Floussy Propre,naif_saisonnier,0.0839924670433145,0.8951612903225806
+15min,1,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.07938957475994513,0.765542328042328
+15min,1,Alimentation carte Floussy Propre,lissage_exponentiel,0.08915479767194243,0.9996277415718597
+15min,1,Virement émis vers AWB,zero,0.1734006734006734,0.0
+15min,1,Virement émis vers AWB,persistance,0.2797228983336454,1.0021645021645023
+15min,1,Virement émis vers AWB,naif_saisonnier,0.28361581920903955,1.0676855895196506
+15min,1,Virement émis vers AWB,moyenne_mobile_4s,0.2741457787754084,1.0622977346278315
+15min,1,Virement émis vers AWB,lissage_exponentiel,0.27871876331960366,0.9999816919258414
+15min,1,Virement émis vers un confrère,zero,0.2654320987654321,0.0
+15min,1,Virement émis vers un confrère,persistance,0.39486987455532674,1.0021201413427563
+15min,1,Virement émis vers un confrère,naif_saisonnier,0.3984934086629002,1.0256410256410255
+15min,1,Virement émis vers un confrère,moyenne_mobile_4s,0.37429854096520765,0.9395113929997652
+15min,1,Virement émis vers un confrère,lissage_exponentiel,0.38736950058970687,1.0006062544906091
+15min,1,distribution cash express,zero,0.09240553684998129,0.0
+15min,1,distribution cash express,persistance,0.15858453473132372,1.0061099796334012
+15min,1,distribution cash express,naif_saisonnier,0.15461393596986817,0.9409368635437881
+15min,1,distribution cash express,moyenne_mobile_4s,0.15221661054994387,0.9482118758434547
+15min,1,distribution cash express,lissage_exponentiel,0.1600745911739337,0.9978804411058156
+15min,1,resiliation,zero,0.20800598578376356,0.0
+15min,1,resiliation,persistance,0.25968919677962926,1.0009000900090008
+15min,1,resiliation,naif_saisonnier,0.271939736346516,0.9891107078039928
+15min,1,resiliation,moyenne_mobile_4s,0.24407656815064224,0.9003297362110311
+15min,1,resiliation,lissage_exponentiel,0.2509977561503333,1.0000066240223136
+15min,2,Alimentation carte Floussy Propre,zero,0.11123511904761904,0.0
+15min,2,Alimentation carte Floussy Propre,persistance,0.18489583333333334,1.0
+15min,2,Alimentation carte Floussy Propre,naif_saisonnier,0.18991815476190477,0.931438127090301
+15min,2,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.17275855654761904,0.7286789297658863
+15min,2,Alimentation carte Floussy Propre,lissage_exponentiel,0.1939536306695589,0.9969865909561271
+15min,2,Virement émis vers AWB,zero,0.16164434523809523,0.0
+15min,2,Virement émis vers AWB,persistance,0.2624627976190476,1.001150747986191
+15min,2,Virement émis vers AWB,naif_saisonnier,0.27436755952380953,1.0310701956271577
+15min,2,Virement émis vers AWB,moyenne_mobile_4s,0.2620442708333333,1.0664556962025316
+15min,2,Virement émis vers AWB,lissage_exponentiel,0.2592755738311695,1.0012339160013095
+15min,2,Virement émis vers un confrère,zero,0.23716517857142858,0.0
+15min,2,Virement émis vers un confrère,persistance,0.35825892857142855,1.0
+15min,2,Virement émis vers un confrère,naif_saisonnier,0.3872767857142857,1.043921568627451
+15min,2,Virement émis vers un confrère,moyenne_mobile_4s,0.369140625,1.0976470588235294
+15min,2,Virement émis vers un confrère,lissage_exponentiel,0.345589137794209,0.996864274952722
+15min,2,distribution cash express,zero,0.08761160714285714,0.0
+15min,2,distribution cash express,persistance,0.1480654761904762,1.0
+15min,2,distribution cash express,naif_saisonnier,0.15364583333333334,1.0212314225053079
+15min,2,distribution cash express,moyenne_mobile_4s,0.15257626488095238,1.0578556263269638
+15min,2,distribution cash express,lissage_exponentiel,0.1514681858896148,1.002223089298051
+15min,2,resiliation,zero,0.23735119047619047,0.0
+15min,2,resiliation,persistance,0.28794642857142855,1.0
+15min,2,resiliation,naif_saisonnier,0.30264136904761907,0.8942006269592476
+15min,2,resiliation,moyenne_mobile_4s,0.27390252976190477,0.9220219435736677
+15min,2,resiliation,lissage_exponentiel,0.2747924909896522,1.000000066669704
+15min,3,Alimentation carte Floussy Propre,zero,0.19996265870052277,0.0
+15min,3,Alimentation carte Floussy Propre,persistance,0.30256026910857786,1.0009345794392523
+15min,3,Alimentation carte Floussy Propre,naif_saisonnier,0.3080524344569288,0.9186915887850468
+15min,3,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.2917755787901419,0.8433706816059757
+15min,3,Alimentation carte Floussy Propre,lissage_exponentiel,0.31992701184988476,0.9964959035742629
+15min,3,Virement émis vers AWB,zero,0.19622852875280059,0.0
+15min,3,Virement émis vers AWB,persistance,0.3100355073817978,1.000952380952381
+15min,3,Virement émis vers AWB,naif_saisonnier,0.31722846441947566,0.9694947569113441
+15min,3,Virement émis vers AWB,moyenne_mobile_4s,0.29887042569081407,0.9160323501427212
+15min,3,Virement émis vers AWB,lissage_exponentiel,0.30719453254943224,0.9973942464634519
+15min,3,Virement émis vers un confrère,zero,0.2315160567587752,0.0
+15min,3,Virement émis vers un confrère,persistance,0.35507381797794807,1.001615508885299
+15min,3,Virement émis vers un confrère,naif_saisonnier,0.3700374531835206,0.9967663702506063
+15min,3,Virement émis vers un confrère,moyenne_mobile_4s,0.3539488424197162,0.9711693548387097
+15min,3,Virement émis vers un confrère,lissage_exponentiel,0.34546513066188483,1.0020673642347355
+15min,3,distribution cash express,zero,0.1260268857356236,0.0
+15min,3,distribution cash express,persistance,0.1992150999813119,1.0
+15min,3,distribution cash express,naif_saisonnier,0.20524344569288389,0.9465875370919882
+15min,3,distribution cash express,moyenne_mobile_4s,0.18880694548170276,0.8337037037037037
+15min,3,distribution cash express,lissage_exponentiel,0.20596657461564075,0.999293248858382
+15min,3,resiliation,zero,0.21751306945481702,0.0
+15min,3,resiliation,persistance,0.2537843393758176,1.0
+15min,3,resiliation,naif_saisonnier,0.3054307116104869,1.1879828326180257
+15min,3,resiliation,moyenne_mobile_4s,0.27665235250186704,1.2311158798283262
+15min,3,resiliation,lissage_exponentiel,0.24427260069871776,0.9999998573786731
+15min,4,Alimentation carte Floussy Propre,zero,0.44429906542056075,0.0
+15min,4,Alimentation carte Floussy Propre,persistance,0.5797643538432766,1.0008428150021071
+15min,4,Alimentation carte Floussy Propre,naif_saisonnier,0.6005639097744361,0.940279542566709
+15min,4,Alimentation carte Floussy Propre,moyenne_mobile_4s,0.5314485981308411,0.8373650259430654
+15min,4,Alimentation carte Floussy Propre,lissage_exponentiel,0.5793966525820452,0.998189020288334
+15min,4,Virement émis vers AWB,zero,0.27551401869158876,0.0
+15min,4,Virement émis vers AWB,persistance,0.41855245932298485,1.0
+15min,4,Virement émis vers AWB,naif_saisonnier,0.4468045112781955,0.9843003412969283
+15min,4,Virement émis vers AWB,moyenne_mobile_4s,0.42552959501557625,0.955393487109905
+15min,4,Virement émis vers AWB,lissage_exponentiel,0.4270158555795998,1.0011477854782527
+15min,4,Virement émis vers un confrère,zero,0.20785046728971962,0.0
+15min,4,Virement émis vers un confrère,persistance,0.31307275107536936,1.0
+15min,4,Virement émis vers un confrère,naif_saisonnier,0.343796992481203,1.0207956600361663
+15min,4,Virement émis vers un confrère,moyenne_mobile_4s,0.32976635514018693,1.0200089928057554
+15min,4,Virement émis vers un confrère,lissage_exponentiel,0.3174019306414575,1.0018816988870005
+15min,4,distribution cash express,zero,0.1678504672897196,0.0
+15min,4,distribution cash express,persistance,0.2674396858051244,1.0
+15min,4,distribution cash express,naif_saisonnier,0.262593984962406,0.956081081081081
+15min,4,distribution cash express,moyenne_mobile_4s,0.24677570093457943,0.9165738678544914
+15min,4,distribution cash express,lissage_exponentiel,0.2625489986877375,0.9998921724957779
+15min,4,resiliation,zero,0.17046728971962616,0.0
+15min,4,resiliation,persistance,0.2270432017953993,1.0021978021978022
+15min,4,resiliation,naif_saisonnier,0.24154135338345864,0.8995584988962473
+15min,4,resiliation,moyenne_mobile_4s,0.21713395638629285,0.9067982456140351
+15min,4,resiliation,lissage_exponentiel,0.22097056434142903,1.0000001821862774

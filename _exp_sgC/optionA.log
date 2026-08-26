@@ -1,0 +1,68 @@
+13 denses : 13
+  [A_train_18] pli1 train=18prod iter=425
+  [A_train_18] pli2 train=18prod iter=580
+  [A_train_18] pli3 train=18prod iter=1209
+  [A_train_18] pli4 train=18prod iter=1380
+  [ref_train_13] pli1 train=13prod iter=451
+  [ref_train_13] pli2 train=13prod iter=471
+  [ref_train_13] pli3 train=13prod iter=1703
+  [ref_train_13] pli4 train=13prod iter=1171
+
+=== OPTION A : MAE 15 min, train 18 vs train 13 ===
+variante                                        A_train_18  ref_train_13  delta_pct
+produit                                                                            
+Alimentation carte Floussy Propre                   0.2636        0.2770    -4.8317
+CMI TO WALLET                                       0.9928        0.9938    -0.0956
+Micro Paiement - Paiement commerçant Emission       0.1033        0.1053    -1.9345
+Micro Paiement - Paiement commerçant Réception      0.1035        0.1053    -1.7670
+Paiment facture                                     1.6076        1.6093    -0.1018
+Virement émis vers AWB                              0.3122        0.3115     0.2395
+Virement émis vers un confrère                      0.3461        0.3447     0.4194
+distribution cash express                           0.1859        0.2008    -7.3779
+emission cash express                               0.4857        0.4870    -0.2695
+mobile to mobile Réception Confrère                 1.1839        1.1838     0.0082
+mobile to mobile emission                           6.3591        6.3187     0.6394
+mobile to mobile emission Confrère                  1.0273        1.0267     0.0593
+mobile to mobile réception                          6.3583        6.3187     0.6262
+payement binga                                      1.5828        1.5850    -0.1403
+resiliation                                         0.2425        0.2611    -7.1436
+retrait                                             5.7496        5.7403     0.1624
+versement propre                                    6.2230        6.2689    -0.7314
+versement tiers                                     1.5929        1.5351     3.7688
+
+--- NON-REGRESSION sur les 13 denses ---
+delta median  : -0.096 %
+delta moyen   : +0.017 %
+delta max     : +3.769 %  (versement tiers)
+produits degrades > 1% : 1 / 13
+
+--- effet sur les 5 du sous-groupe C ---
+variante                           A_train_18  ref_train_13  delta_pct
+produit                                                               
+Virement émis vers un confrère         0.3461        0.3447     0.4194
+Virement émis vers AWB                 0.3122        0.3115     0.2395
+distribution cash express              0.1859        0.2008    -7.3779
+resiliation                            0.2425        0.2611    -7.1436
+Alimentation carte Floussy Propre      0.2636        0.2770    -4.8317
+
+--- ratio de volume ---
+variante                                        A_train_18  ref_train_13
+produit                                                                 
+Virement émis vers un confrère                       0.999         0.992
+Virement émis vers AWB                               1.028         1.021
+distribution cash express                            0.960         1.112
+resiliation                                          0.985         1.010
+Alimentation carte Floussy Propre                    0.854         1.118
+CMI TO WALLET                                        1.020         1.021
+Micro Paiement - Paiement commerçant Emission        1.557         2.354
+Micro Paiement - Paiement commerçant Réception       1.575         2.377
+Paiment facture                                      0.989         0.989
+emission cash express                                0.967         0.970
+mobile to mobile Réception Confrère                  1.033         1.032
+mobile to mobile emission                            0.972         0.975
+mobile to mobile emission Confrère                   1.007         1.004
+mobile to mobile réception                           0.972         0.974
+payement binga                                       0.992         0.990
+retrait                                              0.990         0.988
+versement propre                                     1.009         1.012
+versement tiers                                      1.007         0.988

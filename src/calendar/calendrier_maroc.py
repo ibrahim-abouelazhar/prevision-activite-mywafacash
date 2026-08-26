@@ -150,3 +150,59 @@ def annees_couvertes(referentiel: pd.DataFrame) -> set[int]:
 def periode_couverte(referentiel: pd.DataFrame) -> tuple[pd.Timestamp, pd.Timestamp]:
     """Bornes ``(premiere date, derniere date)`` du referentiel."""
     return referentiel["date_debut"].min(), referentiel["date_fin"].max()
+
+
+def couverture_par_origine(
+    referentiel: pd.DataFrame,
+) -> dict[str, tuple[pd.Timestamp, pd.Timestamp]]:
+    """Bornes couvertes, calculees SEPAREMENT pour chaque origine.
+
+    POURQUOI SEPAREMENT — et pourquoi :func:`periode_couverte` ne suffit pas
+    ------------------------------------------------------------------------
+    Les deux referentiels ne se prolongent pas au meme rythme, et pour une
+    raison de fond : les fetes civiles sont a date fixe (on peut les ecrire
+    dix ans a l'avance), les fetes religieuses sont mobiles et observees (elles
+    ne sont datees avec certitude que peu avant). Le fichier civil court
+    aujourd'hui jusqu'au 18 novembre 2026, le religieux jusqu'au 26 aout 2026.
+
+    Prendre le ``max`` sur la CONCATENATION des deux — ce que fait
+    :func:`periode_couverte` — donne donc une borne portee par le seul
+    calendrier civil, et declare couverts des jours pour lesquels aucune date
+    religieuse n'est connue. C'est precisement le silence que le controle de
+    couverture doit empecher : entre les deux bornes, un Ramadan ou un Aid
+    pourrait tomber sans qu'aucune variable ne le signale.
+
+    La borne prudente est donc le **minimum des bornes hautes** par origine,
+    calcule par :func:`fin_couverture_prudente`.
+
+    AUCUNE DATE N'EST ECRITE ICI. Les bornes sont lues des donnees : ajouter une
+    annee au CSV etend la couverture sans toucher a ce module.
+
+    Returns
+    -------
+    dict[str, tuple[pandas.Timestamp, pandas.Timestamp]]
+        ``{origine: (premiere date, derniere date)}``. Vide si le referentiel
+        l'est.
+    """
+    if referentiel.empty:
+        return {}
+    return {
+        str(origine): (groupe["date_debut"].min(), groupe["date_fin"].max())
+        for origine, groupe in referentiel.groupby("origine")
+    }
+
+
+def fin_couverture_prudente(referentiel: pd.DataFrame) -> pd.Timestamp | None:
+    """Derniere date au-dela de laquelle AU MOINS une origine est muette.
+
+    C'est le minimum des bornes hautes rendues par
+    :func:`couverture_par_origine` : au-dela, l'un des deux calendriers ne dit
+    plus rien, et son silence est indistinguable de « aucun evenement ».
+
+    ``None`` si le referentiel est vide — l'appelant traite ce cas comme une
+    absence totale de couverture, jamais comme une couverture infinie.
+    """
+    bornes = couverture_par_origine(referentiel)
+    if not bornes:
+        return None
+    return min(fin for _, fin in bornes.values())
