@@ -58,7 +58,18 @@ class _Curseur:
             # Elles n'ont ni le meme nombre de parametres ni la meme cle ; les
             # confondre ferait echouer le deballage.
             if "DATE_PLAGE IN (" in normalise:
-                self._servir_reel_multi_dates(normalise, params)
+                # TROIS formes coexistent depuis P9-7. Les deux multi-dates se
+                # distinguent par la presence d'un filtre de slot dans la
+                # clause WHERE : celle de P9-5 borne UN creneau, celle de P9-7
+                # rend les JOURNEES entieres et n'en porte aucun. Le critere
+                # porte sur `WHERE ... AND PLAGE_HORAIRE_ID`, et non sur la
+                # simple presence du mot : `plage_horaire_id` figure dans la
+                # liste des colonnes SELECTionnees des DEUX requetes, ce qui
+                # ferait basculer les journees dans la mauvaise branche.
+                if "AND PLAGE_HORAIRE_ID" in normalise:
+                    self._servir_reel_multi_dates(normalise, params)
+                else:
+                    self._servir_reel_journees(params)
             else:
                 self._servir_reel(params)
         elif "MONITORING_PREDICTIONS" in normalise:
@@ -139,6 +150,41 @@ class _Curseur:
             and l["date_plage"] in dates
         ]
         lignes.sort(key=lambda l: l["date_plage"])
+        self._poser(colonnes, lignes)
+
+    def _servir_reel_journees(self, params):
+        """Des JOURNEES ENTIERES sur plusieurs dates (P9-7).
+
+        Aucun filtre de slot : tous les creneaux ECRITS de chaque date sont
+        rendus. Le double reste SPARSE comme la table — il ne fabrique aucun
+        creneau manquant, c'est au service de decider de leur valeur.
+        """
+        colonnes = (
+            "niveau_agregation",
+            "produit_id",
+            "date_plage",
+            "plage_horaire_id",
+            "heure_debut",
+            "heure_fin",
+            "nb_transactions",
+            "date_derniere_maj",
+        )
+        niveau, produit_id = params[0], params[1]
+        dates = set(params[2:])
+        lignes = [
+            l
+            for l in self._base.reel
+            if l["niveau_agregation"] == niveau
+            and l["produit_id"] == produit_id
+            and l["date_plage"] in dates
+        ]
+        lignes.sort(
+            key=lambda l: (
+                l["date_plage"],
+                l["plage_horaire_id"] is not None,
+                l["plage_horaire_id"],
+            )
+        )
         self._poser(colonnes, lignes)
 
     def _servir_previsions(self, params):

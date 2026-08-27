@@ -692,6 +692,112 @@ def _date_seule(valeur) -> dt.date:
     return _en_datetime(valeur).date()
 
 
+# ---------------------------------------------------------------------------
+# Les series de la JOURNEE (etape P9-7)
+# ---------------------------------------------------------------------------
+#
+# P9-5 rend UN creneau replace dans son historique : un axe a 9 positions
+# (`S-8`..`S-1`, puis le jour). Cet axe repond a « ce creneau est-il habituel ? »
+# mais pas a « a quoi ressemble la journee ? » — sur une position temporelle
+# unique, une courbe de forme n'a aucun sens a tracer.
+#
+# P9-7 ajoute le second axe : celui du TEMPS DE LA JOURNEE. Sur cet axe,
+# quatre grandeurs distinctes, qui ne sont jamais melangees :
+#
+#   A. reel_courant        le reel du jour cible, creneau par creneau, qui
+#                          s'arrete de lui-meme au watermark
+#   B. historique          les 8 memes journees des 8 semaines precedentes
+#   C. moyenne_8_semaines  l'agregation de B, CRENEAU PAR CRENEAU
+#   D. prediction          UNE valeur, a l'index du seul creneau cible
+#
+# C est recalcule depuis B, et n'est PAS lu dans `monitoring_profils_produits`.
+# Ce choix est delibere : le profil est indexe `(jour_semaine, type_jour)` sans
+# date, sur une fenetre `nb_jours_analyse` qui lui est propre et qui n'est pas
+# celle des 8 dates affichees. Le tracer comme moyenne de ces 8 dates ferait
+# passer a cote de l'historique une courbe qui ne le resume pas. Le profil LU
+# reste rendu tel quel, sous sa propre cle, et garde son role de reference du
+# batch — les deux notions coexistent sans se confondre.
+#
+# Rien ici n'est un calcul metier nouveau : c'est une moyenne arithmetique de
+# valeurs deja ecrites par le batch, faite a la lecture, jamais persistee.
+
+
+def serie_journee(
+    lignes: list[dict],
+    date_plage: dt.date,
+    niveau: str,
+    marque: dt.datetime,
+) -> list:
+    """Une journee DENSE de reels, sur toute la grille de la maille.
+
+    `lignes` sont les lignes ECRITES de cette date (table sparse). Chaque
+    creneau de la grille recoit sa valeur par le MEME trilemme que P9-3c et que
+    le `reel_courant` de P9-5, dans le meme ordre de priorite :
+
+        futur                       -> None   (un creneau a venir n'a pas de reel)
+        ligne presente ET traitee   -> valeur
+        ligne presente NON traitee  -> None   (comptage PARTIEL, pas une mesure)
+        absente ET traitee          -> 0      (le batch a couvert, il n'a rien vu)
+        absente et NON traitee      -> None   (le batch n'a rien dit)
+
+    C'est ce trilemme, et lui seul, qui fait s'arreter la courbe du reel au
+    watermark : aucun filtre de fin n'est applique, aucune longueur n'est
+    tronquee. Les creneaux posterieurs valent `None` parce qu'ils sont futurs,
+    ce qui laisse un TROU dans la serie et non un zero.
+    """
+    par_slot = {_cle_slot(l["plage_horaire_id"]): l for l in lignes}
+    valeurs = []
+    for slot in grille_slots(niveau):
+        debut, fin = bornes_slot(slot, date_plage, niveau)
+        ligne = par_slot.get(slot)
+        # Les bornes STOCKEES priment sur les bornes fabriquees, comme partout
+        # ailleurs dans ce module : une ligne ecrite porte la verite du batch.
+        if ligne is not None and ligne.get("heure_debut") is not None:
+            debut, fin = ligne["heure_debut"], ligne["heure_fin"]
+
+        if disponibilite(debut, fin, date_plage, niveau, marque) == DISPO_FUTUR:
+            valeurs.append(None)
+            continue
+        traitee = est_traitee(debut, fin, date_plage, niveau, marque)
+        if ligne is not None:
+            valeurs.append(int(ligne["nb_transactions"]) if traitee else None)
+        else:
+            valeurs.append(0 if traitee else None)
+    return valeurs
+
+
+def moyenne_par_creneau(series: list[list]) -> list:
+    """Moyenne CRENEAU PAR CRENEAU de plusieurs journees alignees.
+
+    Rend une SERIE de la meme longueur que les journees recues, et non un
+    scalaire : c'est ce qui distingue une courbe de reference — qui suit la
+    forme de l'activite au fil de la journee — d'une ligne horizontale, qui
+    n'apprend rien sur cette forme.
+
+        [[10, 15, 20], [12, 14, 22], [11, 16, 19]]  ->  [11.0, 15.0, 20.33...]
+
+    Les `None` sont EXCLUS du calcul, jamais convertis en `0` : une occurrence
+    dont le batch n'a rien dit n'est pas une occurrence a zero transaction, et
+    la compter comme telle tirerait la moyenne vers le bas d'autant. Un creneau
+    dont les huit occurrences sont absentes vaut donc `None` — l'absence de
+    donnee reste une absence, elle ne devient pas un zero.
+
+    Un `0` legitime, lui, participe pleinement a la moyenne : c'est une mesure.
+    """
+    if not series:
+        return []
+    longueur = max(len(s) for s in series)
+    moyennes = []
+    for index in range(longueur):
+        connues = [
+            s[index]
+            for s in series
+            if index < len(s) and s[index] is not None
+        ]
+        moyennes.append(sum(connues) / len(connues) if connues else None)
+    return moyennes
+
+
 def construire_creneau(
     produit_id: int,
     date: dt.date | None = None,
@@ -820,6 +926,77 @@ def construire_creneau(
     else:
         reel_courant = None
 
+    # --- l'axe de la JOURNEE et ses quatre series (P9-7) --------------------
+    # Jusqu'ici, tout ce qui precede porte sur UN creneau. Ce qui suit porte sur
+    # la journee entiere, sur laquelle le creneau cible n'est qu'un index. Les
+    # deux axes coexistent dans la meme reponse : les cles de P9-5 ne bougent
+    # pas d'un octet, celles de P9-7 s'ajoutent a cote.
+    slots = grille_slots(niveau_effectif)
+    index_cible = slots.index(slot) if slot in slots else None
+
+    grille = []
+    for rang_slot in slots:
+        debut_g, fin_g = bornes_slot(rang_slot, date_cible, niveau_effectif)
+        grille.append(
+            {
+                "plage_horaire_id": rang_slot,
+                "heure_debut": _iso(debut_g),
+                "heure_fin": _iso(fin_g),
+            }
+        )
+
+    # B. Les 8 journees historiques, en UNE lecture. Les memes dates que
+    # `historique` ci-dessus — `dates` n'est pas recalculee, elle est reutilisee,
+    # ce qui interdit aux deux vues de designer des jours differents.
+    lignes_hist_journees = lecture_dashboard.lire_reel_journee_multi_dates(
+        niveau_effectif, produit_id, dates, fabrique_connexion
+    )
+    par_date_journee: dict = {}
+    for ligne in lignes_hist_journees:
+        par_date_journee.setdefault(_date_seule(ligne["date_plage"]), []).append(ligne)
+
+    historique_journee = []
+    series_historiques = []
+    for rang, jour in enumerate(dates):
+        valeurs = serie_journee(
+            par_date_journee.get(jour, []), jour, niveau_effectif, marque
+        )
+        series_historiques.append(valeurs)
+        historique_journee.append(
+            {
+                "date": jour.isoformat(),
+                "label": f"S-{semaines - rang}",
+                "jour_semaine": jour_semaine(jour),
+                "valeurs": valeurs,
+            }
+        )
+
+    # C. La moyenne, creneau par creneau. Une SERIE, jamais un scalaire.
+    moyenne_journee = moyenne_par_creneau(series_historiques)
+
+    # A. Le reel du jour cible. Une lecture de plus, deja bornee sur la date.
+    lignes_journee_cible = lecture_dashboard.lire_reel_journee_multi_dates(
+        niveau_effectif, produit_id, [date_cible], fabrique_connexion
+    )
+    reel_journee = serie_journee(
+        lignes_journee_cible, date_cible, niveau_effectif, marque
+    )
+
+    # D. La prediction, sur le MEME axe. Un tableau d'alignement, dont un seul
+    # element est non nul — celui du creneau cible. Ce n'est pas une seconde
+    # prediction : c'est la meme valeur scalaire, positionnee sur l'axe pour que
+    # le front n'ait aucun index a calculer. Rien n'est recalcule ni interpole.
+    prediction_journee = [None] * len(slots)
+    if index_cible is not None:
+        prediction_journee[index_cible] = prediction["value"]
+
+    # La FENETRE de lecture (P9-8). Deux INDEX, pas des valeurs : les series
+    # ci-dessus gardent la grille complete, `null` compris. Le front borne son
+    # axe sur ces index ; il ne jette aucune donnee et n'en fabrique aucune.
+    fenetre = fenetre_lecture(
+        index_cible, len(slots), reel_journee, moyenne_journee
+    )
+
     return {
         "produit": {
             "produit_id": int(produit_id),
@@ -843,8 +1020,155 @@ def construire_creneau(
         "profil": profil,
         "prediction": prediction,
         "reel_courant": reel_courant,
+        "grille": grille,
+        "index_cible": index_cible,
+        "fenetre": fenetre,
+        "journee": {
+            "reel_courant": reel_journee,
+            "moyenne_8_semaines": moyenne_journee,
+            "historique": historique_journee,
+            "prediction": prediction_journee,
+        },
         "batch": {
             "flux": flux_batch(),
             "watermark": marque.isoformat(),
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# La FENETRE de lecture de l'axe (etape P9-8)
+# ---------------------------------------------------------------------------
+#
+# P9-7 rend la journee ENTIERE : 96 points a la maille 15 min. Cet axe est
+# correct comme transport de donnees, mais illisible comme restitution. A
+# T = 08:05, le creneau courant est l'index 32 sur 96 : il occupe un
+# quatre-vingt-seizieme de la largeur, et les 63 creneaux futurs — tous `null`
+# par construction, puisqu'un creneau a venir n'a pas de reel — occupent 65 %
+# de l'ecran sans porter aucune information.
+#
+# Cette section ne calcule donc AUCUNE valeur nouvelle. Elle rend deux INDEX
+# sur la grille deja construite : ou commencer a lire, ou s'arreter. Les
+# series, elles, ne sont ni tronquees ni modifiees — `journee` continue de
+# porter la grille complete, `null` compris. Le front borne son axe, il ne
+# jette pas de donnee : une fenetre est une decision d'AFFICHAGE, et la
+# renverser (en coupant les series cote API) ferait perdre au dashboard
+# l'information « ce creneau est absent » au profit de « ce creneau n'existe
+# pas ».
+#
+# Pourquoi pas un simple « N avant / N apres »
+# --------------------------------------------
+# Une fenetre symetrique fixe est arbitraire : elle coupe le debut de journee
+# quand l'activite commence tot, et laisse du vide quand elle commence tard.
+# La borne de GAUCHE est donc ancree sur la DONNEE — le premier creneau ou
+# l'activite demarre reellement — puis PLAFONNEE par un recul maximal. Les deux
+# regles se corrigent l'une l'autre : sans la premiere, une journee qui demarre
+# tard afficherait une matinee vide ; sans la seconde, un produit a activite
+# nocturne faible mais non nulle ramenerait l'axe a 00:00 — cas reel observe en
+# demonstration, ou la moyenne d'un produit valait 4,1 des minuit et rendait le
+# cadrage inoperant.
+#
+# La borne de DROITE, elle, est le creneau cible plus une marge courte : le
+# futur n'a rien a montrer, mais le masquer entierement retirerait au lecteur le
+# fait que le creneau courant n'est pas le dernier de la journee.
+
+#: Marge affichee APRES le creneau cible, en nombre de creneaux. Elle existe
+#: pour que le creneau courant ne soit jamais colle au bord droit — il doit se
+#: lire comme « en cours », pas comme « fin de journee ».
+MARGE_APRES_CIBLE = 4
+
+#: Recul MAXIMAL avant le creneau cible, en creneaux. A la maille 15 min, 20
+#: creneaux = 5 heures : assez pour lire la matinee qui a precede le creneau
+#: courant, pas assez pour ramener l'axe a minuit. Sans ce plafond, un produit
+#: dont l'activite nocturne est faible mais NON NULLE — cas observe en
+#: demonstration — ferait commencer la fenetre a 00:00 et l'etape entiere
+#: n'aurait servi a rien.
+LOOK_BACK = 20
+
+#: Largeur MINIMALE de la fenetre, en creneaux. En tout debut de journee, la
+#: borne gauche ancree sur la donnee et la borne droite peuvent se rejoindre :
+#: sans plancher, l'axe se reduirait a deux ou trois points et le graphique
+#: perdrait toute forme.
+LARGEUR_MINIMALE = 12
+
+
+def premier_index_actif(*series: list) -> int | None:
+    """Index du premier creneau ou l'activite DEMARRE reellement.
+
+    « Demarre » signifie : une valeur strictement positive. Ce critere n'est PAS
+    le meme que « non-`None` », et la distinction est le coeur de cette
+    fonction.
+
+    Un creneau de nuit couvert par le batch vaut `0` — un zero MESURE, pas une
+    absence, et le reste partout ailleurs dans ce module. Mais la nuit est
+    precisement le moment ou il n'y a rien a voir : ancrer la fenetre sur le
+    premier non-`None` la ramenerait a 00:00 des que le batch a couvert la nuit,
+    c'est-a-dire toujours, et l'axe reprendrait les creneaux plats que la
+    fenetre existe pour ecarter.
+
+    Le zero n'est donc jamais REQUALIFIE en absence : il reste une mesure, il
+    est simplement juge non informatif pour choisir une BORNE D'AFFICHAGE. Les
+    series, elles, gardent leurs zeros intacts.
+
+    Les series sont examinees DANS L'ORDRE RECU et la premiere qui porte une
+    valeur positive decide : l'appelant passe le reel du jour en tete, parce
+    que c'est lui le sujet de la vue. Se rabattre sur la moyenne historique
+    seulement ensuite evite qu'un produit a activite nocturne faible mais non
+    nulle — cas reel observe en demonstration, ou la moyenne vaut 4,1 des
+    00:00 — ne ramene la fenetre a la journee entiere.
+
+    Rend `None` si aucune serie ne porte de valeur positive : l'appelant retombe
+    alors sur le repli par defaut plutot que sur une fenetre vide.
+    """
+    for serie in series:
+        for index, valeur in enumerate(serie):
+            if valeur is not None and valeur > 0:
+                return index
+    return None
+
+
+def fenetre_lecture(
+    index_cible: int | None,
+    cardinal: int,
+    *series: list,
+) -> dict:
+    """Bornes `[debut, fin]` INCLUSIVES de l'axe a afficher.
+
+    Les deux bornes sont des index sur la grille rendue par `construire_creneau`,
+    et rien d'autre : aucune valeur n'est lue, aucune serie n'est modifiee. Le
+    front s'en sert pour borner son echelle X.
+
+    La borne gauche est le premier creneau informatif de la journee — celui ou
+    l'activite est effectivement connue — plafonnee de sorte que le creneau
+    cible reste visible. La borne droite est la cible plus `MARGE_APRES_CIBLE`,
+    bornee par la grille. Si la largeur obtenue tombe sous `LARGEUR_MINIMALE`,
+    la fenetre est elargie vers la GAUCHE en priorite : le passe porte du reel,
+    le futur ne porte que des `null`.
+
+    A la maille `jour`, la grille n'a qu'un point : la fenetre est ce point.
+    """
+    if cardinal <= 0:
+        return {"debut": 0, "fin": 0, "cardinal": cardinal}
+    if index_cible is None or cardinal == 1:
+        return {"debut": 0, "fin": cardinal - 1, "cardinal": cardinal}
+
+    fin = min(index_cible + MARGE_APRES_CIBLE, cardinal - 1)
+
+    # Borne gauche : le debut d'activite, mais jamais plus loin que le
+    # LOOK-BACK. Le premier terme cadre les journees qui demarrent tard (on ne
+    # montre pas une matinee vide) ; le second borne celles qui demarrent tot ou
+    # qui ont une activite nocturne residuelle (on ne remonte pas a 00:00 pour
+    # un creneau de 12:45). Le maximum des deux applique la contrainte la plus
+    # serree des deux, quelle qu'elle soit.
+    premier = premier_index_actif(*series)
+    plancher = max(0, index_cible - LOOK_BACK)
+    debut = plancher if premier is None else max(min(premier, index_cible), plancher)
+
+    # Plancher de largeur, comble a gauche d'abord puis a droite : le passe
+    # porte du reel, le futur ne porte que des `null`.
+    if fin - debut + 1 < LARGEUR_MINIMALE:
+        debut = max(0, fin - LARGEUR_MINIMALE + 1)
+    if fin - debut + 1 < LARGEUR_MINIMALE:
+        fin = min(cardinal - 1, debut + LARGEUR_MINIMALE - 1)
+
+    return {"debut": debut, "fin": fin, "cardinal": cardinal}

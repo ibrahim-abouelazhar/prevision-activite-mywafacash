@@ -38,6 +38,8 @@
     --serie-prediction-aire: rgba(91, 143, 249, 0.18);
     --serie-reel: #2f5fd0;
     --serie-profil: #e06b56;
+    /* Bande du creneau courant : assez pale pour rester sous les courbes. */
+    --bande-creneau: rgba(91, 143, 249, 0.10);
 
     /* Geometrie. */
     --radius-card: 6px;

@@ -237,3 +237,68 @@ def lire_reel_multi_dates(
         params.append(int(plage_horaire_id))
     params.extend(dates)
     return _executer(sql, tuple(params), fabrique_connexion)
+
+
+# ---------------------------------------------------------------------------
+# Lecture multi-dates de JOURNEES ENTIERES (etape P9-7)
+# ---------------------------------------------------------------------------
+#
+# La courbe de reference « moyenne 8 semaines » de P9-7 n'est pas une valeur
+# par date : c'est une valeur par CRENEAU DE LA JOURNEE, moyennee sur les 8
+# occurrences precedentes du meme jour de semaine. Elle a donc besoin des
+# journees COMPLETES de ces 8 dates, la ou `lire_reel_multi_dates` ne rend
+# qu'un slot unique.
+#
+# Trois facons de l'obtenir, et une seule est retenue :
+#
+#   - 8 appels a `lire_reel` (une date chacun)  -> 8 allers-retours ;
+#   - 96 appels a `lire_reel_multi_dates`       -> 96 allers-retours ;
+#   - CETTE requete                             -> 1 aller-retour.
+#
+# C'est `lire_reel_multi_dates` sans le filtre de slot, et rien d'autre : meme
+# table, memes colonnes, meme bornage sur (niveau, produit, dates explicites),
+# meme parametrage integral. Le tri porte le slot en second, pour que
+# l'assemblage cote service lise les journees dans l'ordre de l'axe temporel.
+SQL_REEL_JOURNEE_MULTI_DATES = f"""
+SELECT  niveau_agregation,
+        produit_id,
+        date_plage,
+        plage_horaire_id,
+        heure_debut,
+        heure_fin,
+        nb_transactions,
+        date_derniere_maj
+FROM    {TABLE_REEL}
+WHERE   niveau_agregation = ?
+  AND   produit_id        = ?
+  AND   date_plage IN ({{marques}})
+ORDER BY date_plage, plage_horaire_id
+"""
+
+
+def lire_reel_journee_multi_dates(
+    niveau: str,
+    produit_id: int,
+    dates: list,
+    fabrique_connexion=None,
+) -> list[dict]:
+    """Le REEL de JOURNEES ENTIERES sur plusieurs dates, en une seule requete.
+
+    Aucun filtre de slot : tous les creneaux ecrits de chaque date sont rendus.
+    La table restant SPARSE, les creneaux absents ne remontent pas — c'est le
+    service qui decide de leur valeur (`0` si le batch a couvert la periode,
+    `null` sinon), exactement comme pour les autres lectures. Cette fonction ne
+    fabrique aucun creneau et ne comble aucun trou.
+
+    Une liste de dates vide rend `[]` sans ouvrir de connexion : un `IN ()` est
+    invalide en T-SQL, et la base double ne l'aurait pas signale (piege P8-5).
+    """
+    if not dates:
+        return []
+
+    marques = ", ".join("?" for _ in dates)
+    sql = SQL_REEL_JOURNEE_MULTI_DATES.format(marques=marques)
+
+    params: list = [niveau, int(produit_id)]
+    params.extend(dates)
+    return _executer(sql, tuple(params), fabrique_connexion)

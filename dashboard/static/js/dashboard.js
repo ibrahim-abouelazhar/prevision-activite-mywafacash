@@ -75,6 +75,7 @@
         profil: couleur("--serie-profil") || "#e06b56",
         texte: couleur("--text-muted") || "#8b91a1",
         bordure: couleur("--border-color") || "#e3e6ec",
+        bandeCreneau: couleur("--bande-creneau") || "rgba(91,143,249,0.10)",
     };
 
     /** Etat courant : le dernier JSON recu, et le graphique vivant. */
@@ -570,12 +571,26 @@
 
     // ============================================================ VUE CRENEAU
     //
-    // Vue metier de P9-5 : le PROCHAIN creneau a predire, replace dans son
-    // historique. Elle remplace la journee de 96 points comme vue principale.
+    // Vue metier de P9-5, etendue en P9-7 : le PROCHAIN creneau a predire,
+    // replace sur l'axe de la JOURNEE.
     //
-    //     S-8 .. S-1   les 8 memes creneaux des 8 semaines precedentes (reel)
-    //     profil       la moyenne historique, en ligne de reference
-    //     aujourd'hui  la prediction, puis le reel des que le creneau est clos
+    // Le bandeau chiffre porte LE creneau cible (P9-5) :
+    //
+    //     prediction   l'unique prevision qui vise ce creneau, LUE en base
+    //     reel         `null` tant que le creneau n'est pas clos ET traite
+    //     profil       la moyenne du batch, LUE et non recalculee
+    //
+    // Le graphique porte la JOURNEE (P9-7), sur l'axe du temps :
+    //
+    //     reel courant       observe, s'arrete de lui-meme au watermark
+    //     moyenne 8 semaines reference, moyenne CRENEAU PAR CRENEAU des 8
+    //                        memes jours de semaine precedents
+    //     prediction         UN point, sur le seul creneau cible
+    //
+    // Les deux « moyennes » ne sont pas la meme grandeur et ne sont pas
+    // confondues : celle du bandeau vient de `monitoring_profils_produits`
+    // (fenetre du batch, cle sans date), celle de la courbe est l'agregation
+    // des 8 journees effectivement affichees. L'API les rend separement.
     //
     // Le creneau cible n'est PAS calcule ici : il est designe par l'API a
     // partir du watermark du batch. Le front n'a ni calendrier ni arithmetique
@@ -651,88 +666,158 @@
         }
     }
 
-    /** Le graphique de la vue creneau : S-8..S-1, puis le point du jour.
+    /** Le graphique de la vue creneau : l'axe des OCCURRENCES du creneau.
      *
-     *  Deux series distinctes sur le MEME axe, et non une seule concatenee :
-     *  l'historique et le jour courant ne sont pas la meme grandeur (l'un est
-     *  observe et definitif, l'autre est en train de se faire). Les melanger
-     *  dans une courbe unique laisserait croire a une continuite qui n'existe
-     *  pas. Le profil traverse le graphique en ligne de reference. */
+     *  L'axe porte NEUF positions, et une seule maille temporelle :
+     *
+     *      S-8 | S-7 | S-6 | S-5 | S-4 | S-3 | S-2 | S-1 | Aujourd'hui
+     *
+     *  Toutes designent le MEME creneau horaire — `[08:00, 08:15[` par exemple
+     *  — observe sur les huit occurrences precedentes du meme jour de semaine,
+     *  puis sur le jour cible. La question posee est « ce creneau est-il
+     *  habituel ? », et elle se lit sur cet axe et sur aucun autre.
+     *
+     *  Deux series, deux grandeurs DIFFERENTES, jamais concatenees :
+     *
+     *    reel        les 8 reels historiques, puis le reel du creneau courant
+     *                s'il est clos et traite — `null` sinon, jamais `0`
+     *    prediction  UN point, a la seule position « Aujourd'hui »
+     *
+     *  Le PROFIL n'est plus trace : sur un axe dont les neuf positions
+     *  partagent le meme creneau, sa moyenne ne pouvait etre qu'une horizontale
+     *  qui n'apprend rien de plus que le bandeau, ou elle reste affichee.
+     *
+     *  Rien n'est calcule ici. Les huit valeurs historiques, leurs etiquettes
+     *  `S-k`, leurs dates, le reel courant et la prediction viennent tous de
+     *  l'API, deja replaces sur le bon creneau. Les cles `journee`, `grille` et
+     *  `fenetre` restent servies par l'API mais ne sont plus consommees par
+     *  cette vue. */
+    /** Bande verticale marquant le CRENEAU COURANT sur le graphique.
+     *
+     *  Exigence §8 : « le creneau courant doit etre clairement identifiable ».
+     *  Un point de plus sur une courbe ne suffit pas — il faut voir OU commence
+     *  et OU finit le creneau en cours.
+     *
+     *  La bande est purement decorative : elle est peinte sous les courbes,
+     *  a partir de l'index que l'API a designe, et ne lit AUCUNE valeur. Elle
+     *  ne peut donc ni masquer une absence ni en fabriquer une.
+     *
+     *  La demi-largeur de part et d'autre du point vient de ce que Chart.js
+     *  place un point de serie AU CENTRE de sa graduation, alors que le creneau
+     *  couvre `[debut, fin[` : la bande doit donc deborder d'un demi-pas pour
+     *  encadrer le creneau et non le point. */
+    const bandeCreneauCourant = {
+        id: "bandeCreneauCourant",
+        beforeDatasetsDraw(chart, _args, options) {
+            const index = options && options.index;
+            if (estAbsent(index) || index < 0) { return; }
+            const axeX = chart.scales.x;
+            const axeY = chart.scales.y;
+            if (!axeX || !axeY) { return; }
+
+            const centre = axeX.getPixelForValue(index);
+            if (!isFinite(centre)) { return; }
+
+            // Demi-largeur de la bande. Le nombre de points est lu sur les
+            // DONNEES, pas deduit des pixels : a la maille `jour` la grille n'a
+            // qu'un point, et `getPixelForValue(1)` rend malgre tout une valeur
+            // finie (le bord droit de l'axe). S'y fier donnerait une bande large
+            // de la moitie du graphique, qui se lirait comme une plage horaire
+            // au lieu d'un repere.
+            const nbPoints = chart.data.labels ? chart.data.labels.length : 0;
+            let demi;
+            if (nbPoints > 1) {
+                // Un pas de grille mesure entre deux points VOISINS reels.
+                const voisin = index + 1 < nbPoints ? index + 1 : index - 1;
+                demi = Math.abs(axeX.getPixelForValue(voisin) - centre) / 2;
+            } else {
+                // Point unique : la journee entiere EST le creneau. La bande
+                // n'a donc pas de largeur propre a representer ; elle sert de
+                // simple repere autour du point.
+                demi = Math.min(28, (axeX.right - axeX.left) / 8);
+            }
+            if (!isFinite(demi) || demi <= 0) { return; }
+
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.fillStyle = options.couleurFond;
+            ctx.fillRect(centre - demi, axeY.top, demi * 2, axeY.bottom - axeY.top);
+            ctx.strokeStyle = options.couleurBord;
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(centre - demi, axeY.top);
+            ctx.lineTo(centre - demi, axeY.bottom);
+            ctx.moveTo(centre + demi, axeY.top);
+            ctx.lineTo(centre + demi, axeY.bottom);
+            ctx.stroke();
+            ctx.restore();
+        },
+    };
+
     function dessinerCreneau(donnees) {
+        // L'axe vient de `historique` : huit entrees deja ordonnees du plus
+        // ancien (`S-8`) au plus recent (`S-1`) par l'API, chacune portant le
+        // MEME creneau horaire que la cible. Le front ne choisit ni les dates,
+        // ni le jour de semaine, ni le rang du creneau — il les affiche.
         const historique = donnees.historique || [];
-        const etiquettes = historique.map((point) => point.label);
-        etiquettes.push("Aujourd'hui");
 
-        // Historique : les valeurs telles quelles, `null` compris (un creneau
-        // historique non traite reste absent, il ne devient pas zero).
-        const serieHistorique = historique.map((point) => point.reel);
-        serieHistorique.push(null); // rien de l'historique sur la colonne du jour
+        // La neuvieme position. Son etiquette ne porte pas de date : la date du
+        // jour observe est deja dans le bandeau et dans l'infobulle.
+        const etiquettes = historique
+            .map((point) => point.label)
+            .concat(["Aujourd'hui"]);
 
-        // Le jour courant : deux points sur la DERNIERE colonne uniquement.
-        const vides = historique.map(() => null);
-        const seriePrediction = vides.concat([
-            donnees.prediction ? donnees.prediction.value : null,
-        ]);
-        const serieReel = vides.concat([donnees.reel_courant]);
+        // Recopie stricte, `null` compris. Aucun `|| 0`, aucun `??` : une
+        // occurrence dont le batch n'a rien dit doit interrompre la courbe, et
+        // le creneau courant non clos doit rester ABSENT — pas ramene a zero.
+        const serieReel = historique
+            .map((point) => point.reel)
+            .concat([estAbsent(donnees.reel_courant) ? null : donnees.reel_courant]);
 
-        // Profil : ligne horizontale de reference sur toute la largeur. Ce
-        // n'est pas une valeur par colonne, c'est LA moyenne du creneau ; elle
-        // est donc repetee, et non recalculee point par point.
-        const moyenne = estAbsent(donnees.profil)
-            ? null
-            : donnees.profil.nb_transactions_moyen;
-        const serieProfil = etiquettes.map(() => moyenne);
+        // La prediction : un seul point non nul, a la derniere position. C'est
+        // la valeur LUE dans `monitoring_predictions`, telle que l'API la rend.
+        const prediction = donnees.prediction || {};
+        const seriePrediction = historique
+            .map(() => null)
+            .concat([estAbsent(prediction.value) ? null : prediction.value]);
+
+        // La cible est, par construction de cet axe, la DERNIERE position. Elle
+        // n'est plus un index a retrouver dans une grille de 96 creneaux.
+        const indexCibleAxe = etiquettes.length - 1;
 
         const jeux = [
             {
-                label: "Réel des 8 semaines",
-                data: serieHistorique,
+                label: "Réel",
+                data: serieReel,
                 borderColor: COULEURS.reel,
                 backgroundColor: COULEURS.predictionAire,
                 borderWidth: 2,
                 fill: true,
                 tension: 0.35,
+                // Les points sont VISIBLES ici : neuf occurrences se lisent
+                // comme des observations distinctes, pas comme une courbe
+                // continue echantillonnee.
                 pointRadius: 4,
                 pointHoverRadius: 6,
+                // `false` comme partout : une occurrence absente laisse un
+                // TROU. Enjamber ce trou tracerait un segment a travers une
+                // valeur dont le batch n'a rien dit.
                 spanGaps: false,
             },
             {
-                label: "Profil (moyenne)",
-                data: serieProfil,
-                borderColor: COULEURS.profil,
-                backgroundColor: COULEURS.profil,
-                borderWidth: 2,
-                borderDash: [6, 4],
-                fill: false,
-                tension: 0,
-                pointRadius: 0,
-                pointHoverRadius: 0,
-                // `spanGaps` reste a `false` comme partout ailleurs : la
-                // moyenne est repetee sur chaque colonne, donc cette serie
-                // n'a aucun trou a enjamber. Autoriser l'enjambement ici
-                // ouvrirait une exception a la regle sans en avoir besoin.
-                spanGaps: false,
-            },
-            {
+                // `showLine: false` interdit a Chart.js de relier ce point a
+                // quoi que ce soit : la prediction ne se raccorde pas au reel,
+                // ce sont deux grandeurs distinctes.
                 label: "Prédiction",
                 data: seriePrediction,
                 borderColor: COULEURS.prediction,
                 backgroundColor: COULEURS.prediction,
                 borderWidth: 0,
+                showLine: false,
                 fill: false,
                 pointRadius: 7,
                 pointStyle: "rectRot",
-                pointHoverRadius: 9,
-                spanGaps: false,
-            },
-            {
-                label: "Réel du créneau",
-                data: serieReel,
-                borderColor: COULEURS.reel,
-                backgroundColor: COULEURS.reel,
-                borderWidth: 0,
-                fill: false,
-                pointRadius: 7,
                 pointHoverRadius: 9,
                 spanGaps: false,
             },
@@ -746,6 +831,7 @@
         graphique = new Chart(elements.canevas.getContext("2d"), {
             type: "line",
             data: { labels: etiquettes, datasets: jeux },
+            plugins: [bandeCreneauCourant],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -753,6 +839,11 @@
                 interaction: { mode: "index", intersect: false },
                 plugins: {
                     legend: { display: false },
+                    bandeCreneauCourant: {
+                        index: indexCibleAxe,
+                        couleurFond: COULEURS.bandeCreneau,
+                        couleurBord: COULEURS.prediction,
+                    },
                     tooltip: {
                         callbacks: {
                             label: (contexte) => {
@@ -765,17 +856,20 @@
                             afterBody: (infos) => {
                                 if (infos.length === 0) { return ""; }
                                 const index = infos[0].dataIndex;
+                                // Chaque position porte SA date : celle de
+                                // l'occurrence historique, ou celle du jour
+                                // cible pour la derniere. Les afficher toutes
+                                // sous `date_plage` daterait les huit
+                                // historiques du jour observe.
+                                if (index === indexCibleAxe) {
+                                    return [
+                                        donnees.date_plage,
+                                        "Créneau cible",
+                                        phraseEtatCreneau(donnees.creneau),
+                                    ];
+                                }
                                 const point = historique[index];
-                                if (!point) {
-                                    // Derniere colonne : le creneau du jour.
-                                    return [donnees.date_plage,
-                                            phraseEtatCreneau(donnees.creneau)];
-                                }
-                                const lignes = [point.date];
-                                if (!point.traite_par_batch) {
-                                    lignes.push("Créneau non traité par le batch");
-                                }
-                                return lignes;
+                                return point ? [point.date] : "";
                             },
                         },
                     },
@@ -783,7 +877,14 @@
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { color: COULEURS.texte, font: { size: 11 } },
+                        ticks: {
+                            color: COULEURS.texte,
+                            font: { size: 11 },
+                            // Neuf etiquettes tiennent toutes : `autoSkip`
+                            // reste desactive pour qu'aucune occurrence ne
+                            // disparaisse de l'axe.
+                            autoSkip: false,
+                        },
                     },
                     y: {
                         beginAtZero: true,
@@ -827,6 +928,15 @@
         derniereReponse = donnees;
         majBandeauCreneau(donnees);
         majInformationsCreneau(donnees);
+        // Titre central, comme sur l'image de reference : « Plage Horaire:
+        // 08h00-08h15 ». Les bornes viennent de l'API, jamais du slot nu.
+        const c = donnees.creneau || {};
+        const d = heureCourte(c.heure_debut);
+        const f = heureCourte(c.heure_fin);
+        elements.titre.textContent =
+            donnees.niveau_agregation === "jour" || d === null
+                ? "Activité journalière"
+                : `Plage Horaire: ${d.replace(":", "h")}-${(f || "").replace(":", "h")}`;
         masquerEtat();
         dessinerCreneau(donnees);
     }
