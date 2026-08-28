@@ -43,6 +43,7 @@ from src.api.service_activite import (
     CreneauIndisponible,
     DateInvalide,
     NiveauIncoherent,
+    PlageInvalide,
     ProduitInexistant,
     analyser_date,
     construire_activite,
@@ -236,7 +237,15 @@ def creer_app(fabrique_connexion=None) -> Flask:
         watermark, la route refuse plutot que de deviner (409).
 
         Parametres : `produit_id` (entier, requis), `date` (AAAA-MM-JJ,
-        optionnelle — par defaut le jour du watermark), `niveau` (optionnel).
+        optionnelle — par defaut le jour du watermark), `plage_horaire_id`
+        (entier, optionnel — par defaut le creneau que le watermark designe),
+        `niveau` (optionnel).
+
+        `plage_horaire_id` ABSENT vaut « automatique » et rend exactement la
+        reponse d'avant son introduction. Fourni, il doit exister dans la
+        grille de la maille (1..96 en 15 min, 1..24 a l'heure) : un rang hors
+        grille est un 400 et jamais une reponse a neuf points vides, qui se
+        lirait comme « aucune donnee » au lieu de « demande impossible ».
         """
         brut_id = request.args.get("produit_id")
         if brut_id is None or not brut_id.strip():
@@ -263,14 +272,39 @@ def creer_app(fabrique_connexion=None) -> Flask:
         if niveau is not None and not niveau.strip():
             niveau = None
 
+        # `plage_horaire_id` est FACULTATIF : absent ou vide, il vaut
+        # « automatique ». La conversion en entier est faite ici pour rendre un
+        # 400 explicite sur `abc` ; les bornes, elles, dependent de la maille du
+        # produit — que seul le service connait — et sont verifiees la-bas.
+        brut_plage = request.args.get("plage_horaire_id")
+        plage_horaire_id = None
+        if brut_plage is not None and brut_plage.strip():
+            try:
+                plage_horaire_id = int(brut_plage)
+            except ValueError:
+                return _erreur(
+                    400,
+                    "plage_invalide",
+                    f"plage_horaire_id {brut_plage!r} n'est pas un entier",
+                )
+
         try:
             reponse = construire_creneau(
-                produit_id, date, niveau, fabrique_connexion=fabrique_connexion
+                produit_id,
+                date,
+                niveau,
+                plage_horaire_id=plage_horaire_id,
+                fabrique_connexion=fabrique_connexion,
             )
         except ProduitInexistant as erreur:
             return _erreur(404, "produit_inexistant", str(erreur))
         except NiveauIncoherent as erreur:
             return _erreur(400, "niveau_incoherent", str(erreur))
+        except PlageInvalide as erreur:
+            # 400 et non 200 : un slot hors grille est une demande impossible,
+            # pas une journee sans donnee. Rendre 200 ferait afficher un
+            # graphique vide sans que rien ne signale la cause.
+            return _erreur(400, "plage_invalide", str(erreur))
         except CreneauIndisponible as erreur:
             # 409 et non 200 : l'absence de watermark n'est pas une journee
             # vide, c'est une impossibilite de designer la cible. La rendre

@@ -192,9 +192,13 @@
             </div>
 
             <div class="valeur valeur--reel">
-                <div class="valeur__libelle">Réel du créneau</div>
+                <div class="valeur__libelle" id="creneau-reel-libelle">Réel du créneau</div>
                 <div class="valeur__nombre" id="creneau-reel">—</div>
-                <div class="valeur__note">« — » tant que le créneau n'est pas clôturé et traité.</div>
+                <!-- La note depend de l'etat du creneau (finalise / comptage en
+                     cours / absent) : elle est ecrite par le JS, jamais figee
+                     ici, sans quoi elle affirmerait a l'ecran une regle que
+                     l'API ne suit plus. -->
+                <div class="valeur__note" id="creneau-reel-note"></div>
             </div>
         </div>
     </section>

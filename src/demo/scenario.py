@@ -66,6 +66,8 @@ from src.data.ecrivain_predictions import TABLE_PREDICTIONS, EcrivainPredictions
 from src.data.injecteur_csv import CSV_DEFAUT, InjecteurCsv
 from src.data.source_transactions import SourceSimulee, SourceSql
 from src.demo.etat import CHEMIN_ETAT_DEFAUT, EtatInvalide, EtatScenario
+from src.inference.source_activite import SourceMonitoringSql
+from src.inference.types import STATUT_SERVI
 
 logger = logging.getLogger("demo_scenario")
 
@@ -205,6 +207,10 @@ class ScenarioDemo:
         self._ordonnanceur = None
         self._ecrivain_predictions: EcrivainPredictions | None = None
         self._ecrivain_monitoring: EcrivainMonitoring | None = None
+        #: Dernier jour CLOTURE deja servi a la maille jour. Garde-fou de cout :
+        #: il evite de rejouer les trois regles a chaque STEP pour un MERGE sans
+        #: effet. `None` = pas encore relu depuis SQL.
+        self._dernier_jour_servi = None
 
     # -- etat ---------------------------------------------------------------
 
@@ -367,6 +373,125 @@ class ScenarioDemo:
             )
         return journal
 
+    def _dernier_jour_jour_servi_sql(self):
+        """Derniere journee JOUR deja predite, relue depuis SQL.
+
+        Meme doctrine que `_journal_depuis_sql` : la table porte deja
+        l'information, aucune memoire parallele n'est persistee. Mais la cle
+        n'est pas la meme — les lignes `jour` ont `heure_debut = NULL`, donc
+        `JournalMailles` (qui filtre sur `heure_debut IS NOT NULL`) ne les voit
+        structurellement pas. Leur identite est `date_plage`, et c'est elle qui
+        est relue ici.
+
+        La borne est relue sur les seules journees que le scenario peut avoir
+        servies, `date_plage <= fin`. Sans ce bornage, une ligne ecrite a la
+        main par le CLI (`prevoir_jour.py --date`) sur une date lointaine
+        ferait croire au garde-fou que tout est deja servi, et la demo
+        n'emettrait plus AUCUNE prevision jour — un saut silencieux, exactement
+        la panne que cette correction supprime.
+        """
+        with connexion() as conn:
+            curseur = conn.cursor()
+            curseur.execute(
+                f"SELECT MAX(date_plage) FROM {TABLE_PREDICTIONS} "
+                "WHERE niveau_agregation = 'jour' AND date_plage <= ?",
+                (self.etat.fin.normalize().to_pydatetime().date(),),
+            )
+            ligne = curseur.fetchone()
+        if ligne is None or ligne[0] is None:
+            return None
+        # La ligne persistee porte le jour PREDIT ; le garde-fou raisonne sur le
+        # dernier jour CLOTURE, son antecedent d'exactement un jour.
+        return pd.Timestamp(ligne[0]).normalize() - pd.Timedelta(days=1)
+
+    def _prevoir_jour_si_cloture(self, rapport: RapportStep, instant) -> None:
+        """Sert la maille JOUR quand — et seulement quand — un jour vient de clôturer.
+
+        L'ordonnanceur de P8-3 refuse la maille `jour` par conception : les trois
+        regles gelees de Classe 2 ne se declenchent pas sur un watermark
+        intra-journalier mais sur une CLOTURE de journee. C'est cette seconde
+        cadence, et elle seule, qui est implementee ici.
+
+        Rien n'est recalcule : la clôture est tranchee par
+        `_dernier_jour_cloture` (donc par `est_traitee`), et la prevision par
+        `scripts.prevoir_jour.prevoir`. Aucune formule metier ne descend dans ce
+        module.
+
+        Le flux est passe EXPLICITEMENT. `prevoir()` laisse sinon
+        `flux_batch()` lire `MYWAFACASH_BATCH_FLUX`, qui n'a aucune raison de
+        designer le scenario en cours : `batch_agregation_etat` porte plusieurs
+        flux aux watermarks divergents, et la journee serait declaree clôturee
+        sur la foi de l'un d'eux.
+        """
+        if self._ecrivain_predictions is None:
+            return
+
+        from src.api.service_activite import watermark_batch
+        from src.inference.historique_jour import _dernier_jour_cloture
+
+        etat = self.etat
+        try:
+            watermark = watermark_batch(flux=etat.scenario)
+            dernier_clos = _dernier_jour_cloture(watermark)
+            if dernier_clos is None:
+                # Watermark absent, ou trop ancien pour clôturer quoi que ce
+                # soit. On ne fabrique aucune date pour compenser.
+                return
+
+            if self._dernier_jour_servi is None:
+                self._dernier_jour_servi = self._dernier_jour_jour_servi_sql()
+            if (
+                self._dernier_jour_servi is not None
+                and dernier_clos <= self._dernier_jour_servi
+            ):
+                # Aucune journee nouvellement clôturee. Le garde-fou evite de
+                # reconstruire l'historique dense et de rejouer les trois regles
+                # a chaque STEP pour un MERGE sans effet.
+                return
+
+            # Rattrapage : SEULE la journee la plus recemment clôturee est
+            # servie. Prevoir apres coup les journees intermediaires produirait
+            # des valeurs retrospectives que personne n'a servies en temps reel,
+            # sur une grille dense arretee au watermark d'AUJOURD'HUI et non au
+            # leur. Le saut est une decision, pas un oubli.
+            cible = dernier_clos + pd.Timedelta(days=1)
+
+            from scripts.prevoir_jour import prevoir
+
+            resultats, _densification, cible = prevoir(
+                source=SourceMonitoringSql(),
+                date_cible=cible,
+                flux=etat.scenario,
+            )
+
+            # Les refus sont persistes AVEC leur statut et `prediction = NULL`.
+            # `resultats_en_lignes` s'en charge ; aucun statut n'est converti en
+            # 0, ce qui ferait passer une ignorance pour une mesure.
+            ecriture = self._ecrivain_predictions.ecrire(resultats)
+            self._dernier_jour_servi = dernier_clos
+
+            servis = sum(1 for r in resultats if r.statut == STATUT_SERVI)
+            rapport.previsions["jour"] = servis
+            rapport.refus["jour"] = len(resultats) - servis
+            rapport.ecrites += ecriture.inserees
+            rapport.maj_predictions += ecriture.mises_a_jour
+            rapport.inchangees_predictions += ecriture.inchangees
+            logger.info(
+                "Maille JOUR servie : jour clôture %s, jour prevu %s, "
+                "%d resultat(s) dont %d servi(s).",
+                dernier_clos.date(),
+                pd.Timestamp(cible).date(),
+                len(resultats),
+                servis,
+            )
+        except Exception as erreur:  # noqa: BLE001 - journalise, ne masque pas
+            # Les previsions 15min/heure sont DEJA commitees a ce stade. Une
+            # defaillance de la maille jour ne doit pas les defaire.
+            message = f"{instant} : maille jour — {erreur}"
+            rapport.erreurs.append(message)
+            etat.erreurs.append(message)
+            logger.error(message)
+
     def _preparer(self) -> None:
         """Construit les composants une seule fois, a la premiere utilisation."""
         if self._injecteur is not None:
@@ -505,6 +630,11 @@ class ScenarioDemo:
                     rapport.erreurs.append(message)
                     etat.erreurs.append(message)
                     logger.error(message)
+
+        # --- 4-bis. maille JOUR, sur clôture de journee --------------------
+        # APRES 15min/heure, et volontairement isolee : une erreur ici ne doit
+        # pas defaire des previsions cadencees deja commitees.
+        self._prevoir_jour_si_cloture(rapport, instant)
 
         # --- 5. etat, APRES les commits SQL -------------------------------
         rapport.watermark = self.watermark_sql()

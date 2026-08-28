@@ -73,6 +73,17 @@ class DateInvalide(ValueError):
     """La date fournie n'est pas une date ISO `AAAA-MM-JJ`."""
 
 
+class PlageInvalide(ValueError):
+    """Le `plage_horaire_id` demande n'existe pas dans la grille de la maille.
+
+    Levee plutot que rabattue sur un defaut : un slot hors grille lu en base ne
+    ramenerait AUCUNE ligne, et le dashboard afficherait neuf points vides sans
+    qu'aucune erreur ne soit visible. L'absence de donnee et la demande
+    impossible sont deux choses differentes, et seule la seconde est un defaut
+    de l'appelant.
+    """
+
+
 # ---------------------------------------------------------------------------
 # Referentiel : produit_id -> libelle + routage
 # ---------------------------------------------------------------------------
@@ -671,6 +682,50 @@ def slot_cible(watermark: dt.datetime, niveau: str) -> tuple[int | None, dt.date
     return ecoules + 1, watermark.date()
 
 
+def valider_slot(plage_horaire_id, niveau: str) -> int | None:
+    """Le slot DEMANDE explicitement, valide contre la grille de la maille.
+
+    C'est la seconde facon — et la seule autre — de designer le creneau cible :
+    `slot_cible` le deduit du watermark (mode « automatique »), celle-ci le
+    recoit de l'appelant. Les deux rendent un rang 1-base sur la MEME grille,
+    celle de `grille_slots`, elle-meme importee du module qui ecrit. Aucune
+    borne n'est redite ici : `1..96` et `1..24` ne sont ecrits nulle part dans
+    cette fonction, ils sont LUS de `cardinal_grille`, ce qui interdit a la
+    validation de diverger de la grille reellement stockee.
+
+    A la maille `jour`, la grille ne porte qu'un point dont le slot est `NULL` :
+    toute plage demandee y est IGNOREE et `None` est rendu. Le choix est
+    delibere — refuser serait plus strict mais rendrait le dashboard fragile au
+    passage d'un produit 15 min a un produit jour, ou le selecteur peut encore
+    porter une valeur au moment du changement. Ignorer ne peut fabriquer aucune
+    donnee : le slot rendu est exactement celui du mode automatique.
+
+    Rend `None` egalement quand rien n'est demande, ce qui laisse l'appelant
+    sur son comportement automatique.
+    """
+    if plage_horaire_id is None:
+        return None
+    if niveau == "jour":
+        return None
+
+    try:
+        slot = int(plage_horaire_id)
+    except (TypeError, ValueError):
+        raise PlageInvalide(
+            f"plage_horaire_id {plage_horaire_id!r} n'est pas un entier"
+        ) from None
+
+    cardinal = cardinal_grille(niveau)
+    if cardinal is None:  # pragma: no cover - deja traite par la branche `jour`
+        return None
+    if not 1 <= slot <= cardinal:
+        raise PlageInvalide(
+            f"plage_horaire_id {slot} hors de la grille de la maille {niveau!r} "
+            f"(attendu 1..{cardinal})"
+        )
+    return slot
+
+
 def dates_historiques(date: dt.date, semaines: int = SEMAINES_HISTORIQUE) -> list[dt.date]:
     """Les `semaines` occurrences PRECEDENTES du meme jour de semaine.
 
@@ -802,14 +857,28 @@ def construire_creneau(
     produit_id: int,
     date: dt.date | None = None,
     niveau: str | None = None,
+    plage_horaire_id: int | None = None,
     semaines: int = SEMAINES_HISTORIQUE,
     fabrique_connexion=None,
 ) -> dict:
     """Reponse complete de `/api/creneau` : un creneau et son historique.
 
-    `date` est optionnelle et ne sert qu'a choisir le JOUR observe ; le rang du
-    creneau vient toujours du watermark. Passer une date differente de celle du
-    watermark rend donc le meme rang de creneau, replace sur cette journee-la.
+    Deux dimensions, independantes l'une de l'autre, choisissent le creneau :
+
+        `date`               le JOUR observe. Par defaut celui du watermark.
+        `plage_horaire_id`   le RANG du creneau dans la journee. Par defaut —
+                             c'est-a-dire `None` — celui que le watermark
+                             designe, via `slot_cible`.
+
+    `plage_horaire_id = None` reproduit donc EXACTEMENT le comportement
+    anterieur, jusqu'au SQL emis : la branche automatique appelle la meme
+    fonction qu'avant sur les memes entrees. C'est la garantie de
+    non-regression, et elle est structurelle plutot que declarative — il n'y a
+    pas deux chemins de calcul, seulement deux origines pour la valeur de
+    `slot`, apres quoi tout l'aval est commun.
+
+    A la maille `jour`, `plage_horaire_id` est ignore : la journee est le
+    creneau, son slot est `NULL` en base, et `valider_slot` rend `None`.
     """
     produit = resoudre_produit(produit_id, niveau)
     niveau_effectif = produit["niveau_agregation"]
@@ -825,8 +894,18 @@ def construire_creneau(
             "cible ne peut etre designe sans borne de traitement connue"
         )
 
-    slot, date_watermark = slot_cible(marque, niveau_effectif)
+    # Le slot AUTOMATIQUE et la date du watermark sont calcules dans tous les
+    # cas : meme lorsqu'un slot explicite est demande, c'est le watermark qui
+    # fournit la date par defaut. Les deux dimensions restent independantes.
+    slot_auto, date_watermark = slot_cible(marque, niveau_effectif)
     date_cible = date if date is not None else date_watermark
+
+    # Une SEULE variable `slot` alimente tout l'aval — bornes, historique,
+    # profil, prevision, reel, index de la journee. Elle a deux origines
+    # possibles et aucune autre difference : rien en aval ne sait, ni n'a
+    # besoin de savoir, laquelle des deux a servi.
+    slot_demande = valider_slot(plage_horaire_id, niveau_effectif)
+    slot = slot_auto if slot_demande is None else slot_demande
 
     debut, fin = bornes_slot(slot, date_cible, niveau_effectif)
     dispo = disponibilite(debut, fin, date_cible, niveau_effectif, marque)
@@ -911,19 +990,35 @@ def construire_creneau(
     )
     ligne_courante = lignes_jour[0] if lignes_jour else None
 
+    # `reel_partiel` accompagne `reel_courant` des que la valeur servie est un
+    # comptage EN COURS. Le front pourrait le deduire de `traite_par_batch`,
+    # mais cette equivalence n'est vraie QUE lorsqu'une ligne existe : sur un
+    # creneau sans ligne, `traite_par_batch` est faux sans qu'aucun comptage
+    # partiel ne soit affiche. Rendre le drapeau explicite evite au JS de
+    # refaire ce raisonnement metier, et de se tromper sur le cas sans ligne.
+    reel_partiel = False
+
     if dispo == DISPO_FUTUR:
         reel_courant = None
     elif ligne_courante is not None and traitee:
         reel_courant = int(ligne_courante["nb_transactions"])
     elif ligne_courante is not None:
         # Ligne ECRITE mais periode non integralement traitee : comptage
-        # PARTIEL. L'afficher comme le reel du creneau donnerait une valeur
-        # tronquee l'apparence d'une valeur definitive — exactement ce que le
-        # critere `heure_fin <= watermark` de P9-3b sert a eviter.
-        reel_courant = None
+        # PARTIEL. La valeur est servie — c'est la DERNIERE valeur disponible
+        # pour ce creneau, et le besoin metier est de la voir des qu'elle
+        # existe — mais jamais nue : `reel_partiel` dit qu'elle continuera de
+        # monter jusqu'a la cloture. Sans ce drapeau, un comptage tronque
+        # aurait l'apparence d'une mesure definitive.
+        reel_courant = int(ligne_courante["nb_transactions"])
+        reel_partiel = True
     elif traitee:
+        # ABSENCE mesuree : le batch a couvert la periode entiere et n'a rien
+        # compte. Inchange — le `0` reste conditionne au watermark, jamais au
+        # simple fait qu'une ligne manque.
         reel_courant = 0
     else:
+        # Le batch n'a rien dit de ce creneau : absence d'information, pas
+        # absence de transactions. Inchange.
         reel_courant = None
 
     # --- l'axe de la JOURNEE et ses quatre series (P9-7) --------------------
@@ -1020,6 +1115,7 @@ def construire_creneau(
         "profil": profil,
         "prediction": prediction,
         "reel_courant": reel_courant,
+        "reel_partiel": reel_partiel,
         "grille": grille,
         "index_cible": index_cible,
         "fenetre": fenetre,

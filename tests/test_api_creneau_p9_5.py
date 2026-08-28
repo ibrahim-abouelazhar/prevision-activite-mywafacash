@@ -323,13 +323,23 @@ def test_07d_aucune_prevision_en_base_rend_null_sans_en_fabriquer():
 # ---------------------------------------------------------------------------
 
 
-def test_08_reel_null_avant_cloture():
-    """Le creneau cible est en cours : aucune valeur, meme si une ligne existe."""
+def test_08_reel_partiel_servi_avant_cloture():
+    """Le creneau est en cours : la valeur ECRITE est servie, marquee partielle.
+
+    Definition metier du « reel courant » : la DERNIERE valeur disponible dans
+    `monitoring_activite_produits` pour ce creneau, meme si le creneau n'est pas
+    clos. Une ligne existe -> elle est servie.
+
+    Elle n'est jamais servie nue : `reel_partiel` dit qu'il s'agit d'un comptage
+    encore en cours, qui continuera de monter jusqu'a la cloture. Sans ce
+    drapeau, la valeur tronquee aurait l'apparence du total du creneau et se
+    comparerait a tort a la prediction, qui vise le creneau ENTIER.
+    """
     base = _base_complete(reel_jour=644)
     reponse = _creneau(base)
     assert reponse["creneau"]["traite_par_batch"] is False
-    # Une ligne PARTIELLE ne doit pas etre presentee comme le reel du creneau.
-    assert reponse["reel_courant"] is None
+    assert reponse["reel_courant"] == 644
+    assert reponse["reel_partiel"] is True
 
 
 def test_09_reel_present_apres_cloture_et_traitement():
@@ -347,17 +357,21 @@ def test_09_reel_present_apres_cloture_et_traitement():
     assert ancien["creneau"]["plage_horaire_id"] == 52
 
 
-def test_09b_le_meme_creneau_passe_de_null_a_sa_valeur():
+def test_09b_le_meme_creneau_passe_de_partiel_a_definitif():
     """Propriete centrale de la demonstration, isolee sur UN creneau.
 
     Seule la borne de traitement change entre les deux lectures ; la donnee,
-    elle, est identique.
+    elle, est identique. Ce qui bascule n'est plus la PRESENCE de la valeur
+    (null -> valeur) mais son STATUT : le meme 644 passe de « comptage en
+    cours » a « mesure definitive ». La valeur ne bouge pas ici parce que la
+    fixture n'ecrit qu'une ligne ; en production elle aurait monte entre-temps.
     """
     avant = _creneau(
         _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 30), reel_jour=644)
     )
     assert avant["creneau"]["plage_horaire_id"] == 51
-    assert avant["reel_courant"] is None
+    assert avant["reel_courant"] == 644
+    assert avant["reel_partiel"] is True
     assert avant["prediction"]["value"] == 611.84
 
     # Le batch avance jusqu'a 12:45 : le creneau 51 est desormais traite. On le
@@ -368,6 +382,20 @@ def test_09b_le_meme_creneau_passe_de_null_a_sa_valeur():
     )
     # Le creneau cible a change, comme la demande §9 le decrit.
     assert apres["creneau"]["plage_horaire_id"] == 52
+
+    # Et le creneau 51, desormais clos ET traite, porte la MEME valeur, cette
+    # fois sans drapeau : c'est la bascule que la demonstration doit montrer.
+    clos = _creneau(
+        _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 45), reel_jour=644),
+        date=LUNDI,
+    )
+    lignes = lecture_dashboard.lire_reel_multi_dates(
+        "15min", P_15MIN, 51, [LUNDI],
+        _base_complete(watermark=dt.datetime(2026, 5, 4, 12, 45),
+                       reel_jour=644).fabrique(),
+    )
+    assert lignes[0]["nb_transactions"] == 644
+    assert clos["reel_partiel"] is False
 
 
 def test_10_absence_sur_creneau_traite_vaut_zero():
@@ -418,12 +446,17 @@ def test_11b_un_vrai_zero_en_base_est_conserve():
     assert lignes[0]["nb_transactions"] == 0
 
 
-def test_11d_le_reel_apparait_quand_le_watermark_franchit_la_fin():
-    """Le meme creneau, la meme donnee : seule la borne de traitement change."""
-    # Avant : [12:30, 12:45[ est la cible, non traitee -> null.
+def test_11d_le_reel_se_finalise_quand_le_watermark_franchit_la_fin():
+    """Le meme creneau, la meme donnee : seule la borne de traitement change.
+
+    Avant la cloture, la valeur est deja servie mais marquee PARTIELLE ; apres,
+    elle est definitive. C'est le drapeau qui bascule, pas la presence.
+    """
+    # Avant : [12:30, 12:45[ est la cible, non traitee -> partiel.
     avant = _creneau(_base_complete(watermark=WATERMARK, reel_jour=644))
     assert avant["creneau"]["plage_horaire_id"] == SLOT_CIBLE
-    assert avant["reel_courant"] is None
+    assert avant["reel_courant"] == 644
+    assert avant["reel_partiel"] is True
 
     # Apres : le watermark franchit 12:45. On observe le MEME creneau en
     # remontant d'un cran la journee lue, via une base ou la cible est 51.
@@ -668,8 +701,67 @@ def test_maille_heure_cible_le_creneau_contenant_le_watermark():
     assert reponse["creneau"]["plage_horaire_id"] == 13
     assert reponse["creneau"]["heure_debut"] == "2026-05-04T12:00:00"
     assert len(reponse["historique"]) == 8
-    # Creneau PARTIEL (watermark a 12:30 dans [12:00, 13:00[) : pas de reel.
+    # Aucune ligne n'est ecrite sur le creneau cible du JOUR observe (la
+    # fixture ne peuple que les 8 lundis precedents) : il n'y a donc aucun
+    # comptage partiel a servir, et le drapeau reste faux. C'est precisement le
+    # cas ou deduire le partiel de `traite_par_batch` — faux ici aussi — se
+    # tromperait.
     assert reponse["reel_courant"] is None
+    assert reponse["reel_partiel"] is False
+
+
+def test_maille_heure_sert_le_comptage_partiel_de_l_heure_en_cours():
+    """La regle du comptage partiel ne depend pas de la maille.
+
+    Watermark a 12:30, creneau cible [12:00, 13:00[ : une ligne existe pour
+    cette heure, elle vaut 5 a cet instant. Elle doit etre servie, marquee
+    partielle, exactement comme a la maille 15 min.
+    """
+    base = BaseDouble(
+        reel=[
+            ligne_reel(P_HEURE, jour, 13, 5, niveau="heure")
+            for jour in _dates_lundi()
+        ]
+        + [ligne_reel(P_HEURE, LUNDI, 13, 412, niveau="heure")],
+        etat_batch=[etat(WATERMARK)],
+    )
+    reponse = construire_creneau(P_HEURE, fabrique_connexion=base.fabrique())
+    assert reponse["creneau"]["plage_horaire_id"] == 13
+    assert reponse["creneau"]["traite_par_batch"] is False
+    assert reponse["reel_courant"] == 412
+    assert reponse["reel_partiel"] is True
+
+
+def test_le_drapeau_partiel_reste_faux_sans_ligne_ecrite():
+    """Un `0` mesure et un `null` ne sont JAMAIS annonces comme partiels.
+
+    Le drapeau qualifie une valeur SERVIE depuis une ligne. Un zero fabrique
+    (batch ayant couvert la periode sans rien compter) est une mesure complete ;
+    une absence n'est pas un comptage du tout. Ni l'un ni l'autre n'est partiel.
+    """
+    # Creneau traite, aucune ligne -> 0 mesure, non partiel. Le watermark est
+    # place a MINUIT du lendemain : c'est le seul instant ou le creneau cible
+    # designe par `slot_cible` — toujours le premier NON traite — tombe sur une
+    # journee entierement close. A 12:45, la cible serait [12:45, 13:00[, encore
+    # ouverte, et son reel vaudrait `null` et non `0`.
+    zero = construire_creneau(
+        P_15MIN, date=LUNDI,
+        fabrique_connexion=BaseDouble(
+            reel=[], etat_batch=[etat(dt.datetime(2026, 5, 5, 0, 0))]
+        ).fabrique(),
+    )
+    assert zero["reel_courant"] == 0
+    assert zero["reel_partiel"] is False
+
+    # Watermark tres ancien, aucune ligne -> null, non partiel.
+    inconnu = construire_creneau(
+        P_15MIN, date=LUNDI,
+        fabrique_connexion=BaseDouble(
+            reel=[], etat_batch=[etat(dt.datetime(2026, 1, 1, 0, 0))]
+        ).fabrique(),
+    )
+    assert inconnu["reel_courant"] is None
+    assert inconnu["reel_partiel"] is False
 
 
 def test_maille_jour_n_a_pas_de_faux_creneau():

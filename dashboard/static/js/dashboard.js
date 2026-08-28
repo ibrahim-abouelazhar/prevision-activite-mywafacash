@@ -59,6 +59,8 @@
         creneauPrediction: document.getElementById("creneau-prediction"),
         creneauPredictionNote: document.getElementById("creneau-prediction-note"),
         creneauReel: document.getElementById("creneau-reel"),
+        creneauReelLibelle: document.getElementById("creneau-reel-libelle"),
+        creneauReelNote: document.getElementById("creneau-reel-note"),
         creneauProfil: document.getElementById("creneau-profil"),
         creneauProfilNote: document.getElementById("creneau-profil-note"),
         dateActive: document.getElementById("filtre-date-active"),
@@ -262,6 +264,80 @@
         if (choix && elements.plage.querySelector(`option[value="${choix}"]`)) {
             elements.plage.value = choix;
         }
+    }
+
+    // ------------------------------------------------- SELECTEUR DE PLAGE
+    //
+    // Maille de la grille actuellement PEUPLEE dans le selecteur. Elle sert a
+    // ne reconstruire la liste que lorsque la maille change reellement : la
+    // reconstruire a chaque reponse ecraserait la selection de l'utilisateur a
+    // chaque rafraichissement.
+    let mailleGrille = null;
+
+    /** Remplit le selecteur de plage a partir de `donnees.grille` (P9-10).
+     *
+     *  La grille vient de l'API, qui la construit avec la MEME formule que le
+     *  batch d'ecriture (`bornes_slot`, dont le pas est importe de
+     *  `batch_agregation`). Aucune heure n'est donc calculee ici : ni
+     *  « slot x 15 minutes », ni « 96 options » ecrit en dur. La cardinalite
+     *  est celle du tableau recu — 96 en 15 min, 24 a l'heure, 1 au jour — et
+     *  la valeur postee est le `plage_horaire_id` rendu par l'API, jamais un
+     *  numero reconstitue a partir d'un libelle.
+     *
+     *  La liste n'est reconstruite que si la maille a change. C'est ce qui
+     *  permet a une selection de survivre a un rafraichissement, tout en
+     *  revenant a « Automatique » quand on passe d'un produit 15 min a un
+     *  produit heure — ou le slot 61 n'existe pas et provoquerait un 400. */
+    function remplirPlagesCreneau(donnees) {
+        const niveau = donnees.niveau_agregation;
+
+        // Maille `jour` : la journee EST le creneau, son slot vaut `NULL` en
+        // base. Le selecteur est vide, desactive, et sa valeur remise a
+        // « Automatique » pour qu'aucune plage ne parte vers l'API.
+        if (niveau === "jour") {
+            if (mailleGrille !== "jour") {
+                elements.plage.innerHTML = "";
+                const auto = document.createElement("option");
+                auto.value = "";
+                auto.textContent = "Plage actuelle (automatique)";
+                elements.plage.appendChild(auto);
+                mailleGrille = "jour";
+            }
+            elements.plage.value = "";
+            elements.plage.disabled = true;
+            return;
+        }
+
+        elements.plage.disabled = false;
+        if (mailleGrille === niveau) { return; }
+
+        // Changement de maille : la liste est refaite et la selection repart
+        // d'« Automatique ». Conserver un slot d'une autre maille serait un
+        // 400 garanti au prochain appel.
+        elements.plage.innerHTML = "";
+        const auto = document.createElement("option");
+        auto.value = "";
+        auto.textContent = "Plage actuelle (automatique)";
+        elements.plage.appendChild(auto);
+
+        (donnees.grille || []).forEach((creneau) => {
+            if (estAbsent(creneau.plage_horaire_id)) { return; }
+            const debut = heureCourte(creneau.heure_debut);
+            const fin = heureCourte(creneau.heure_fin);
+            if (debut === null) { return; }
+            const option = document.createElement("option");
+            // La VALEUR est le rang rendu par l'API. Le libelle n'est qu'un
+            // affichage : il n'est jamais relu pour retrouver le rang.
+            option.value = String(creneau.plage_horaire_id);
+            // `heureCourte` ne garde que `HH:MM` : le dernier creneau, dont la
+            // fin appartient au lendemain, s'affiche « 23:45-00:00 » et non
+            // avec une date.
+            option.textContent = fin === null ? debut : `${debut}-${fin}`;
+            elements.plage.appendChild(option);
+        });
+
+        elements.plage.value = "";
+        mailleGrille = niveau;
     }
 
     /** Titre central : « Plage Horaire: 15h00-15h15 » sur la capture.
@@ -619,7 +695,10 @@
             return "Créneau à venir — aucun réel, la prédiction est la seule valeur.";
         }
         if (creneau.statut === "en_cours") {
-            return "Créneau en cours — réel non disponible tant qu'il n'est pas clôturé.";
+            // Le reel EST disponible pendant le creneau : c'est un comptage en
+            // cours. Annoncer l'inverse contredirait la valeur affichee juste
+            // en dessous.
+            return "Créneau en cours — comptage partiel, non définitif.";
         }
         return "Créneau clôturé, pas encore traité par le batch — réel en attente.";
     }
@@ -652,6 +731,24 @@
         // Reel : `null` s'affiche « — », JAMAIS 0. C'est toute la regle P9-3c
         // rendue visible a l'ecran.
         elements.creneauReel.textContent = nombreAffiche(donnees.reel_courant);
+
+        // Un comptage EN COURS ne se presente pas comme une mesure finie. Le
+        // drapeau vient de l'API (`reel_partiel`) et n'est pas deduit de
+        // `traite_par_batch` : ce dernier est faux AUSSI quand aucune ligne
+        // n'existe, cas ou il n'y a aucun comptage partiel a annoncer.
+        if (donnees.reel_partiel === true) {
+            elements.creneauReelLibelle.textContent = "Réel courant (partiel)";
+            elements.creneauReelNote.textContent =
+                "Comptage partiel — le créneau est encore en cours, la valeur "
+                + "continuera d'évoluer jusqu'à sa clôture.";
+        } else {
+            elements.creneauReelLibelle.textContent = "Réel du créneau";
+            elements.creneauReelNote.textContent = estAbsent(donnees.reel_courant)
+                ? "« — » tant que le créneau n'est pas clôturé et traité."
+                : "Créneau clôturé et traité : valeur définitive.";
+        }
+        elements.creneauReel.classList.toggle(
+            "valeur__nombre--partiel", donnees.reel_partiel === true);
 
         // Profil : la moyenne LUE, avec sa profondeur.
         const profil = donnees.profil;
@@ -898,11 +995,19 @@
         dessinerLegende();
     }
 
-    /** Charge et affiche le prochain creneau du produit courant.
+    /** Charge et affiche le creneau courant du produit selectionne.
      *
-     *  Aucune date n'est envoyee par defaut : c'est le WATERMARK qui choisit le
-     *  jour, cote API. Le champ « date de reference » ne sert qu'a observer un
-     *  autre jour au meme rang de creneau. */
+     *  Deux dimensions, toutes deux facultatives et independantes :
+     *
+     *    date   envoyee seulement si « Forcer cette date » est cochee ; sinon
+     *           c'est le WATERMARK qui choisit le jour, cote API.
+     *    plage  envoyee seulement si une plage precise est selectionnee ;
+     *           « Automatique » (valeur vide) n'envoie RIEN, ce qui laisse
+     *           l'API sur son comportement d'origine.
+     *
+     *  Le slot automatique n'est jamais recalcule ici : ne pas envoyer le
+     *  parametre est precisement la facon de le demander. Le reproduire en JS
+     *  ferait diverger le dashboard du temps simule de la demonstration. */
     async function rafraichirCreneau() {
         const produit = produitCourant();
         if (produit === null) { return; }
@@ -913,6 +1018,12 @@
         const parametres = { produit_id: produit.produit_id };
         if (elements.date.value && elements.dateActive.checked) {
             parametres.date = elements.date.value;
+        }
+        // `""` = « Automatique » : le parametre est ABSENT de la requete, il
+        // n'est pas envoye vide. Le selecteur desactive (maille `jour`) porte
+        // toujours `""`, donc aucune plage ne part pour une prediction JOUR.
+        if (elements.plage.value !== "" && !elements.plage.disabled) {
+            parametres.plage_horaire_id = elements.plage.value;
         }
 
         let donnees;
@@ -926,6 +1037,11 @@
         if (jeton !== jetonDemande) { return; }
 
         derniereReponse = donnees;
+        // Le selecteur est peuple depuis la GRILLE rendue par l'API, et
+        // seulement quand la maille change : une selection en cours survit
+        // ainsi a un rafraichissement, mais un changement de maille la remet a
+        // « Automatique » plutot que de poster un slot inexistant.
+        remplirPlagesCreneau(donnees);
         majBandeauCreneau(donnees);
         majInformationsCreneau(donnees);
         // Titre central, comme sur l'image de reference : « Plage Horaire:
@@ -986,7 +1102,11 @@
         if (elements.dateActive !== null) {
             elements.dateActive.addEventListener("change", rafraichirCreneau);
         }
-        elements.plage.addEventListener("change", changerPlage);
+        // Changer de plage RELIT l'API : les neuf points, le profil et la
+        // prevision changent tous de creneau. Retitrer sans relire (ce que
+        // faisait `changerPlage`) laisserait a l'ecran les donnees de l'ancien
+        // creneau sous un nouveau titre.
+        elements.plage.addEventListener("change", rafraichirCreneau);
         elements.rafraichir.addEventListener("click", rafraichirCreneau);
 
         try {

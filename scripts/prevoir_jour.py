@@ -105,8 +105,24 @@ def prevoir(
     produit_ids: tuple[int, ...] = PRODUITS_JOUR,
     source=None,
     date_cible: pd.Timestamp | None = None,
+    flux: str | None = None,
 ):
     """Produit les trois previsions jour. Aucune ecriture.
+
+    Parameters
+    ----------
+    flux : str, optional
+        Flux d'agregation dont le watermark decide de la clôture des journees.
+        Simple PASSE-PLAT vers `historique_jour_dense` : aucune logique n'est
+        ajoutee ici. ``None`` conserve le comportement du CLI — le flux est
+        alors resolu par `flux_batch()`, donc par `MYWAFACASH_BATCH_FLUX`.
+
+        Un appelant qui SAIT sur quel flux il tourne — le scenario de demo, dont
+        le batch ecrit sur `etat.scenario` — passe son nom explicitement. Le
+        laisser deduire de la variable d'environnement ferait lire l'etat d'un
+        AUTRE flux : `batch_agregation_etat` en porte plusieurs, aux watermarks
+        divergents, et la journee serait declaree clôturee sur la foi d'un flux
+        sans rapport avec la demonstration en cours.
 
     Returns
     -------
@@ -117,7 +133,9 @@ def prevoir(
     if source is None:
         source = SourceMonitoringSql()
 
-    historique, densification = historique_jour_dense(produit_ids, source=source)
+    historique, densification = historique_jour_dense(
+        produit_ids, source=source, flux=flux
+    )
     cible = date_cible if date_cible is not None else jour_a_prevoir(densification)
 
     referentiel = charger_referentiel_produits()

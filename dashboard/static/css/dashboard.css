@@ -431,6 +431,20 @@ select.champ__controle {
     color: var(--text-muted);
 }
 
+/* Comptage EN COURS : la valeur est vraie mais pas encore definitive. Elle
+   reste parfaitement lisible — c'est une mesure, pas une erreur — et se
+   distingue par un ton attenue et une asterisque, pour qu'on ne la compare pas
+   a la prediction comme s'il s'agissait du total du creneau. */
+.valeur__nombre--partiel {
+    color: var(--text-muted);
+}
+
+.valeur__nombre--partiel::after {
+    content: " *";
+    font-size: 20px;
+    vertical-align: super;
+}
+
 /* Bascule « forcer cette date » sous le champ de date. */
 .champ__bascule {
     display: flex;
