@@ -75,6 +75,7 @@
         predictionAire: couleur("--serie-prediction-aire") || "rgba(91,143,249,0.18)",
         reel: couleur("--serie-reel") || "#2f5fd0",
         profil: couleur("--serie-profil") || "#e06b56",
+        mm4: couleur("--serie-mm4") || "#d9950b",
         texte: couleur("--text-muted") || "#8b91a1",
         bordure: couleur("--border-color") || "#e3e6ec",
         bandeCreneau: couleur("--bande-creneau") || "rgba(91,143,249,0.10)",
@@ -121,6 +122,25 @@
         if (estAbsent(iso)) { return null; }
         const heure = iso.split("T")[1];
         return heure ? heure.slice(0, 5) : null;
+    }
+
+    /** `JJ/MM` a partir d'une date ISO `AAAA-MM-JJ` SERVIE PAR L'API.
+     *
+     *  Decoupage de chaine, jamais `new Date()` : construire un objet Date
+     *  depuis `"2026-05-18"` le lit en UTC, puis `getDate()` le relit en heure
+     *  locale, ce qui recule d'un jour a l'ouest de Greenwich. L'axe afficherait
+     *  alors le 17/05 pour une occurrence que l'API a datee du 18. Le
+     *  decoupage n'a pas ce defaut : il ne convertit rien.
+     *
+     *  Aucune date n'est CALCULEE ici — ni deduite d'« aujourd'hui », ni
+     *  reculee de k semaines. Les neuf dates de l'axe viennent toutes de la
+     *  reponse API (`historique[].date` et `date_plage`), qui sont les memes
+     *  que celles ayant servi a lire la base. */
+    function dateCourte(iso) {
+        if (estAbsent(iso)) { return null; }
+        const parties = String(iso).split("T")[0].split("-");
+        if (parties.length < 3) { return null; }
+        return `${parties[2]}/${parties[1]}`;
     }
 
     /** Libelle d'abscisse d'un point de serie, selon la maille. */
@@ -467,7 +487,13 @@
 
         if (!horsPerimetre) {
             jeux.push({
-                label: "Moyenne mobile (profil)",
+                // Le PROFIL BATCH : `nb_transactions_moyen`, LU dans
+                // `monitoring_profils_produits`, ou il resume 8 semaines
+                // (`nb_jours_analyse`). Ce n'est PAS la moyenne mobile 4
+                // semaines de P9-11, qui vit sur l'axe des observations et est
+                // recalculee a la lecture. Le libelle nomme desormais ce que
+                // la courbe porte reellement.
+                label: "Profil batch (8 sem)",
                 data: profil,
                 borderColor: COULEURS.profil,
                 backgroundColor: COULEURS.profil,
@@ -728,8 +754,9 @@
             elements.creneauPredictionNote.hidden = true;
         }
 
-        // Reel : `null` s'affiche « — », JAMAIS 0. C'est toute la regle P9-3c
-        // rendue visible a l'ecran.
+        // Reel : `null` s'affiche encore « — ». Le zero d'un creneau FUTUR,
+        // lui, vient desormais de l'API comme un vrai `0` et s'affiche comme
+        // tel — le front ne convertit toujours rien, il rend ce qu'il recoit.
         elements.creneauReel.textContent = nombreAffiche(donnees.reel_courant);
 
         // Un comptage EN COURS ne se presente pas comme une mesure finie. Le
@@ -741,6 +768,15 @@
             elements.creneauReelNote.textContent =
                 "Comptage partiel — le créneau est encore en cours, la valeur "
                 + "continuera d'évoluer jusqu'à sa clôture.";
+        } else if (donnees.creneau && donnees.creneau.statut === "futur") {
+            // Un creneau A VENIR affiche 0, mais ce zero n'est pas une mesure :
+            // c'est le constat qu'aucune transaction n'a PU s'y produire, la
+            // periode n'ayant pas commence. Le presenter comme une « valeur
+            // definitive » le ferait passer pour une observation close, ce
+            // qu'il n'est pas — il montera des que le creneau s'ouvrira.
+            elements.creneauReelLibelle.textContent = "Réel du créneau (à venir)";
+            elements.creneauReelNote.textContent =
+                "Créneau à venir — aucune transaction observée à ce stade.";
         } else {
             elements.creneauReelLibelle.textContent = "Réel du créneau";
             elements.creneauReelNote.textContent = estAbsent(donnees.reel_courant)
@@ -767,7 +803,11 @@
      *
      *  L'axe porte NEUF positions, et une seule maille temporelle :
      *
-     *      S-8 | S-7 | S-6 | S-5 | S-4 | S-3 | S-2 | S-1 | Aujourd'hui
+     *      18/05 | 25/05 | 01/06 | 08/06 | ... | 06/07 | 13/07
+     *
+     *  Chaque graduation est la DATE de l'occurrence, et non son rang relatif
+     *  `S-k` : le lecteur voit directement quel jour il regarde, sans avoir a
+     *  recompter les semaines depuis aujourd'hui.
      *
      *  Toutes designent le MEME creneau horaire — `[08:00, 08:15[` par exemple
      *  — observe sur les huit occurrences precedentes du meme jour de semaine,
@@ -778,15 +818,17 @@
      *
      *    reel        les 8 reels historiques, puis le reel du creneau courant
      *                s'il est clos et traite — `null` sinon, jamais `0`
-     *    prediction  UN point, a la seule position « Aujourd'hui »
+     *    prediction  UN point, a la seule position du JOUR OBSERVE (la
+     *                derniere de l'axe)
      *
      *  Le PROFIL n'est plus trace : sur un axe dont les neuf positions
      *  partagent le meme creneau, sa moyenne ne pouvait etre qu'une horizontale
      *  qui n'apprend rien de plus que le bandeau, ou elle reste affichee.
      *
      *  Rien n'est calcule ici. Les huit valeurs historiques, leurs etiquettes
-     *  `S-k`, leurs dates, le reel courant et la prediction viennent tous de
-     *  l'API, deja replaces sur le bon creneau. Les cles `journee`, `grille` et
+     *  `JJ/MM`, leurs dates, le reel courant et la prediction viennent tous de
+     *  l'API, deja replaces sur le bon creneau. Aucune des neuf dates n'est
+     *  reconstruite en JS a partir d'« aujourd'hui ». Les cles `journee`, `grille` et
      *  `fenetre` restent servies par l'API mais ne sont plus consommees par
      *  cette vue. */
     /** Bande verticale marquant le CRENEAU COURANT sur le graphique.
@@ -854,23 +896,53 @@
 
     function dessinerCreneau(donnees) {
         // L'axe vient de `historique` : huit entrees deja ordonnees du plus
-        // ancien (`S-8`) au plus recent (`S-1`) par l'API, chacune portant le
-        // MEME creneau horaire que la cible. Le front ne choisit ni les dates,
-        // ni le jour de semaine, ni le rang du creneau — il les affiche.
+        // ancien au plus recent par l'API, chacune portant le MEME creneau
+        // horaire que la cible et SA propre date. Le front ne choisit ni les
+        // dates, ni le jour de semaine, ni le rang du creneau — il les
+        // affiche.
         const historique = donnees.historique || [];
 
-        // La neuvieme position. Son etiquette ne porte pas de date : la date du
-        // jour observe est deja dans le bandeau et dans l'infobulle.
+        // Les huit premieres etiquettes sont celles que l'API a construites
+        // (`JJ/MM`, derivees des dates qu'elle a lues) et sont recopiees telles
+        // quelles. La neuvieme porte la date du JOUR OBSERVE, mise au meme
+        // format depuis `date_plage` — la valeur que l'API a servie, pas une
+        // date fabriquee depuis l'horloge du navigateur, qui divergerait du
+        // temps simule de la demonstration. Le repli sur « Jour observe » ne
+        // se declenche que si `date_plage` etait absente, ce que le contrat
+        // exclut.
         const etiquettes = historique
             .map((point) => point.label)
-            .concat(["Aujourd'hui"]);
+            .concat([dateCourte(donnees.date_plage) || "Jour observé"]);
 
         // Recopie stricte, `null` compris. Aucun `|| 0`, aucun `??` : une
         // occurrence dont le batch n'a rien dit doit interrompre la courbe, et
-        // le creneau courant non clos doit rester ABSENT — pas ramene a zero.
+        // un creneau clos non traite doit rester ABSENT — pas ramene a zero.
+        // Le zero d'un creneau FUTUR arrive deja comme un `0` depuis l'API :
+        // `estAbsent(0)` est faux, le point est donc trace et la courbe reste
+        // continue jusqu'a lui, sans qu'aucune conversion ait lieu ici.
         const serieReel = historique
             .map((point) => point.reel)
             .concat([estAbsent(donnees.reel_courant) ? null : donnees.reel_courant]);
+
+        // La MOYENNE MOBILE 4 SEMAINES (P9-11). Une valeur par observation,
+        // RECOPIEE de `historique[]` : le front ne calcule aucune moyenne et
+        // n'ouvre aucune fenetre de 4 semaines. La MM4 de chaque point vient
+        // de l'API, qui seule dispose des 4 dates d'amorcage et du watermark
+        // necessaire au trilemme — les recalculer ici creerait une SECONDE
+        // definition de la MM4, libre de diverger de celle du projet.
+        //
+        // Meme parcours que `serieReel` ci-dessus, sur la MEME liste : les
+        // deux series ne peuvent pas se decaler l'une par rapport a l'autre.
+        // Recopie stricte, `null` compris, sans `|| 0` ni `??` : une MM4 dont
+        // les quatre occurrences manquent doit interrompre la courbe, pas
+        // retomber a zero.
+        //
+        // La 9e position est `null` : le jour observe est le point de DECISION,
+        // pas une observation historique. Y tracer une MM4 melangerait une
+        // reference du passe avec le creneau qu'elle sert justement a juger.
+        const serieMoyenneMobile = historique
+            .map((point) => point.moyenne_mobile_4s)
+            .concat([null]);
 
         // La prediction : un seul point non nul, a la derniere position. C'est
         // la valeur LUE dans `monitoring_predictions`, telle que l'API la rend.
@@ -900,6 +972,25 @@
                 // `false` comme partout : une occurrence absente laisse un
                 // TROU. Enjamber ce trou tracerait un segment a travers une
                 // valeur dont le batch n'a rien dit.
+                spanGaps: false,
+            },
+            {
+                // La reference METIER (D-025). Pointilles, couleur propre :
+                // elle ne doit se confondre ni avec le reel, ni avec le profil
+                // batch 8 semaines, qui est une AUTRE grandeur.
+                label: "Moyenne mobile (4 sem)",
+                data: serieMoyenneMobile,
+                borderColor: COULEURS.mm4,
+                backgroundColor: COULEURS.mm4,
+                borderWidth: 2,
+                borderDash: [6, 4],
+                fill: false,
+                tension: 0.35,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                // `false` comme partout : une MM4 indefinie laisse un TROU.
+                // Un `0` legitime, lui, est trace et relie normalement — c'est
+                // une moyenne nulle mesuree, pas une absence.
                 spanGaps: false,
             },
             {

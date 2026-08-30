@@ -201,9 +201,21 @@ def test_02d_aucun_datetime_now_dans_le_chemin_du_creneau():
 
 
 def test_03_huit_occurrences_historiques():
+    """Huit occurrences, etiquetees par leur DATE et non par leur rang.
+
+    Le label etait `S-8`..`S-1` jusqu'a P9-9 ; il porte desormais la date au
+    format court `JJ/MM`. L'assertion ne se contente pas d'un format : elle
+    verifie que chaque etiquette est bien DERIVEE de la cle `date` de la meme
+    entree, ce qui interdit a l'axe de designer un jour different de celui qui
+    a servi a lire la base.
+    """
     historique = _creneau(_base_complete())["historique"]
     assert len(historique) == 8
-    assert [h["label"] for h in historique] == [f"S-{k}" for k in range(8, 0, -1)]
+    for point in historique:
+        jour = dt.date.fromisoformat(point["date"])
+        assert point["label"] == jour.strftime("%d/%m")
+    # Aucun rang relatif ne subsiste sur l'axe.
+    assert not any(h["label"].startswith("S-") for h in historique)
 
 
 def test_04_toutes_les_dates_sont_le_meme_jour_de_semaine():
@@ -232,7 +244,11 @@ def test_05_le_slot_interroge_est_celui_du_creneau_cible():
     assert params[0] == "15min"
     assert params[1] == P_15MIN
     assert params[2] == SLOT_CIBLE
-    assert set(params[3:]) == set(_dates_lundi())
+    # DOUZE dates depuis P9-11, et non huit : les 8 affichees plus les 4
+    # d'amorcage de la moyenne mobile 4 semaines. La profondeur LUE et la
+    # profondeur RENDUE ne coincident plus — `historique` reste a 8, verifie
+    # par `test_05c`.
+    assert set(params[3:]) == set(_dates_lundi(12))
 
 
 def test_05b_les_valeurs_historiques_sont_recopiees_exactement():

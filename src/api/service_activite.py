@@ -228,6 +228,69 @@ def disponibilite(
     return DISPO_FUTUR
 
 
+def est_futur_calendaire(
+    heure_debut, heure_fin, date_plage: dt.date, niveau: str,
+    watermark: dt.datetime,
+) -> bool:
+    """Le creneau n'a-t-il PAS ENCORE COMMENCE dans le temps du scenario ?
+
+    Cette fonction repond a une question plus etroite que `disponibilite` — et
+    la distinction est tout l'objet de P9-9.
+
+    `disponibilite(..., watermark)` rend `futur` des que `heure_debut >
+    watermark`. Or le watermark est une borne de TRAITEMENT, pas une horloge :
+    il recouvre donc deux situations que rien ne separe a ce niveau.
+
+        1. le creneau n'a pas encore commence          -> vrai futur
+        2. le creneau est passe, mais le batch est EN RETARD et n'y est pas
+           encore parvenu                              -> ignorance
+
+    Les confondre serait faux dans le sens le plus dangereux : dans le cas 2, la
+    periode a bien eu lieu, des transactions ont pu s'y produire, et afficher
+    `0` affirmerait une absence que rien n'a mesuree. Le cas 1 est le seul ou
+    le zero est deductible sans lire quoi que ce soit.
+
+    Le depart se fait sur la DATE, seule information de calendrier disponible
+    ici : le watermark progresse au fil du scenario, et la journee qu'il occupe
+    est la journee « en cours » du temps simule.
+
+        date_plage == date du watermark   -> futur si le creneau commence apres
+                                             le watermark. Sur la journee que le
+                                             batch occupe, la progression du
+                                             watermark EST celle du scenario :
+                                             ce qui la suit n'a pas commence.
+        toute autre date                  -> JAMAIS futur. Une date anterieure
+                                             est du passe. Une date POSTERIEURE
+                                             a la journee du watermark ne peut
+                                             pas etre distinguee, avec la seule
+                                             information disponible ici, d'un
+                                             batch simplement en retard.
+
+    La seconde ligne est celle qui protege le cas 2, et elle est deliberement
+    CONSERVATRICE. Le watermark est une borne de TRAITEMENT, pas une horloge :
+    un watermark au 01/01 devant une date demandee au 04/05 peut aussi bien
+    signifier « le 04/05 n'a pas encore eu lieu » que « le batch est arrete
+    depuis quatre mois ». Rien dans la reponse ne permet de trancher, et des
+    deux lectures possibles la seule sans risque est l'ignorance : afficher
+    `null` sur une periode reellement ecoulee ne fait que taire une valeur,
+    tandis qu'afficher `0` affirmerait une absence de transactions que personne
+    n'a mesuree — et masquerait justement la panne du batch qu'il faut voir.
+
+    Le fonctionnement NOMINAL de la demonstration n'est pas gene par cette
+    prudence : le scenario avance le watermark pas a pas, la journee consultee
+    est donc celle du watermark, et tous ses creneaux a venir recoivent bien
+    leur zero.
+
+    Rien n'est lu en base, aucune horloge systeme n'est consultee : `datetime.now()`
+    ferait diverger le dashboard du temps simule de la demonstration, ce que le
+    projet interdit partout ailleurs.
+    """
+    if date_plage != watermark.date():
+        return False
+    debut, _ = bornes_periode(heure_debut, heure_fin, date_plage, niveau)
+    return debut > watermark
+
+
 def _en_datetime(valeur) -> dt.datetime:
     if isinstance(valeur, dt.datetime):
         return valeur
@@ -624,6 +687,25 @@ def _max_maj(lignes: list[dict]) -> str | None:
 #: profondeur, et le profil affiche a cote de l'historique le resume vraiment.
 SEMAINES_HISTORIQUE = 8
 
+#: Nombre d'occurrences hebdomadaires de la MOYENNE MOBILE 4 SEMAINES (P9-11).
+#: C'est le `metriques.cycles_moyenne_mobile` de `config/config.yaml`, redit ici
+#: plutot qu'importe : `src.models.baseline` — qui porte la definition de
+#: reference — tire `scipy` et la chaine MLflow, dont rien n'a sa place dans le
+#: chemin de LECTURE de l'API. La valeur est verrouillee par un test qui la
+#: compare a la configuration, de sorte qu'une divergence est detectee et non
+#: subie.
+#:
+#: A ne confondre avec AUCUNE des autres « moyennes mobiles » du projet :
+#:
+#:   * le PROFIL BATCH (`monitoring_profils_produits.nb_transactions_moyen`)
+#:     resume 8 semaines et est indexe SANS date : il ne peut pas produire une
+#:     valeur par date d'observation, et n'est pas utilise ici ;
+#:   * `mm7` / `mm56` (`src.inference.regles`) moyennent des jours CONSECUTIFS
+#:     pour deux produits de Classe 2, et sont sans rapport avec cette baseline.
+#:
+#: Celle-ci echantillonne les 4 occurrences precedentes du MEME JOUR DE SEMAINE.
+CYCLES_MOYENNE_MOBILE = 4
+
 
 class CreneauIndisponible(RuntimeError):
     """Aucun creneau cible ne peut etre designe (watermark inconnu)."""
@@ -789,16 +871,26 @@ def serie_journee(
     creneau de la grille recoit sa valeur par le MEME trilemme que P9-3c et que
     le `reel_courant` de P9-5, dans le meme ordre de priorite :
 
-        futur                       -> None   (un creneau a venir n'a pas de reel)
+        futur                       -> 0      (pas encore commence : rien n'a pu
+                                              se produire, c'est une certitude
+                                              de calendrier, pas une mesure)
         ligne presente ET traitee   -> valeur
         ligne presente NON traitee  -> None   (comptage PARTIEL, pas une mesure)
         absente ET traitee          -> 0      (le batch a couvert, il n'a rien vu)
         absente et NON traitee      -> None   (le batch n'a rien dit)
 
-    C'est ce trilemme, et lui seul, qui fait s'arreter la courbe du reel au
-    watermark : aucun filtre de fin n'est applique, aucune longueur n'est
-    tronquee. Les creneaux posterieurs valent `None` parce qu'ils sont futurs,
-    ce qui laisse un TROU dans la serie et non un zero.
+    La premiere branche est la SEULE a avoir change en P9-9, et le motif est
+    une distinction, pas un assouplissement : un creneau FUTUR n'a pas encore
+    commence, donc aucune transaction ne peut lui etre imputee A CET INSTANT.
+    Le zero y est deductible du calendrier seul, sans rien lire en base. Les
+    deux autres `None` — comptage partiel, et periode non couverte par le batch
+    — restent des `None` : ils disent une IGNORANCE sur une periode qui, elle,
+    a bien eu lieu, et aucun raisonnement de calendrier ne peut la lever.
+
+    Consequence d'affichage voulue : la courbe du reel ne s'interrompt plus au
+    watermark, elle se prolonge a zero sur les creneaux a venir. Elle
+    s'interrompt toujours, en revanche, sur une periode passee dont le batch
+    n'a rien dit — ce qui reste la seule coupure legitime.
     """
     par_slot = {_cle_slot(l["plage_horaire_id"]): l for l in lignes}
     valeurs = []
@@ -811,7 +903,17 @@ def serie_journee(
             debut, fin = ligne["heure_debut"], ligne["heure_fin"]
 
         if disponibilite(debut, fin, date_plage, niveau, marque) == DISPO_FUTUR:
-            valeurs.append(None)
+            # Au-dela du watermark. Deux cas, que `est_futur_calendaire`
+            # separe : le creneau n'a pas encore commence (zero deductible du
+            # calendrier), ou il est passe et le batch est en retard (ignorance,
+            # donc `None`). Aucune ligne n'est lue dans un cas comme dans
+            # l'autre — une valeur eventuellement ecrite en avance sur un
+            # creneau futur reste ignoree, exactement comme avant.
+            valeurs.append(
+                0
+                if est_futur_calendaire(debut, fin, date_plage, niveau, marque)
+                else None
+            )
             continue
         traitee = est_traitee(debut, fin, date_plage, niveau, marque)
         if ligne is not None:
@@ -851,6 +953,29 @@ def moyenne_par_creneau(series: list[list]) -> list:
         ]
         moyennes.append(sum(connues) / len(connues) if connues else None)
     return moyennes
+
+
+def moyenne_disponibles(valeurs: list) -> float | None:
+    """Moyenne des valeurs CONNUES, `None` si elles le sont toutes (D-043).
+
+        [10, 20, 30, 40]        -> 25.0
+        [10, None, 30, 40]      -> 26.666...   (moyenne des TROIS disponibles)
+        [10, 0, 30, 40]         -> 20.0        (le zero est une MESURE)
+        [None, None, None, None] -> None
+
+    La regle est celle de D-043, deja en vigueur dans `src/models/baseline.py`
+    (`.mean(skipna=True)`) : lorsqu'une occurrence manque, la moyenne porte sur
+    les occurrences DISPONIBLES. Aucun seuil minimum n'est pose — exiger les
+    quatre rendrait la valeur indefinie apres le moindre incident et
+    avantagerait artificiellement la reference metier sur ces periodes, ce que
+    D-043 refuse explicitement.
+
+    Un `0` participe pleinement : c'est un comptage nul, pas une absence. Le
+    contrat zero/`None` du trilemme est en amont — cette fonction ne fait que
+    l'honorer, elle ne le decide pas.
+    """
+    connues = [v for v in valeurs if v is not None]
+    return sum(connues) / len(connues) if connues else None
 
 
 def construire_creneau(
@@ -915,14 +1040,38 @@ def construire_creneau(
     tj = type_jour(date_cible)
 
     # --- historique : le MEME creneau, 8 semaines en arriere ----------------
-    dates = dates_historiques(date_cible, semaines)
+    #
+    # DEUX profondeurs, et la distinction est le coeur de P9-11 :
+    #
+    #   `dates_calcul`  12 dates — les 8 AFFICHEES plus les 4 d'AMORCAGE que
+    #                   reclame la MM4 de la plus ancienne d'entre elles.
+    #                   Donnee de TRAVAIL : elle est lue, jamais rendue.
+    #   `dates`         les 8 memes dates qu'avant, a l'octet pres.
+    #
+    # `dates` est une TRANCHE de `dates_calcul` et non un second appel :
+    # `dates_historiques` reculant strictement par pas de 7 jours, les 8
+    # dernieres des 12 SONT les 8 seules. L'egalite est structurelle, donc
+    # invariante, la ou deux appels independants pourraient un jour diverger.
+    #
+    # C'est aussi ce qui protege la vue JOURNEE (P9-7), plus bas : elle
+    # consomme `dates` — les 8 — et sa `moyenne_8_semaines` reste une moyenne
+    # sur HUIT occurrences. Elargir `dates` a 12 en ferait silencieusement une
+    # moyenne 12 semaines : une autre grandeur metier, sous le meme nom.
+    dates_calcul = dates_historiques(date_cible, semaines + CYCLES_MOYENNE_MOBILE)
+    dates = dates_calcul[-semaines:]
+
     lignes_historiques = lecture_dashboard.lire_reel_multi_dates(
-        niveau_effectif, produit_id, slot, dates, fabrique_connexion
+        niveau_effectif, produit_id, slot, dates_calcul, fabrique_connexion
     )
     par_date = {_date_seule(l["date_plage"]): l for l in lignes_historiques}
 
-    historique = []
-    for rang, jour in enumerate(dates):
+    # Le trilemme s'applique aux DOUZE dates : les 4 d'amorcage alimentent la
+    # MM4 des plus anciennes observations et doivent donc distinguer, elles
+    # aussi, le comptage nul de l'ignorance. Les resoudre par un `0` par defaut
+    # tirerait ces MM4 vers le bas d'autant.
+    reel_par_date: dict = {}
+    traitee_par_date: dict = {}
+    for jour in dates_calcul:
         ligne = par_date.get(jour)
         # Meme trilemme qu'en P9-3c, applique creneau par creneau. Une date
         # historique est en principe traitee depuis longtemps, mais la regle
@@ -936,13 +1085,45 @@ def construire_creneau(
             valeur = 0
         else:
             valeur = None
+        reel_par_date[jour] = valeur
+        traitee_par_date[jour] = traitee_h
+
+    historique = []
+    for jour in dates:
+        valeur = reel_par_date[jour]
+        traitee_h = traitee_par_date[jour]
+        # La MM4 de CETTE observation : les 4 occurrences hebdomadaires qui la
+        # PRECEDENT, jamais elle-meme et jamais rien de posterieur. Le recul
+        # strict par pas de 7 jours ferme la fuite par construction, comme pour
+        # l'historique lui-meme.
+        moyenne_mobile = moyenne_disponibles(
+            [
+                reel_par_date.get(jour - dt.timedelta(weeks=k))
+                for k in range(CYCLES_MOYENNE_MOBILE, 0, -1)
+            ]
+        )
         historique.append(
             {
                 "date": jour.isoformat(),
-                # `S-8` .. `S-1`, du plus ancien au plus recent.
-                "label": f"S-{semaines - rang}",
+                # L'etiquette d'axe est la DATE de l'occurrence, au format
+                # court `JJ/MM`, du plus ancien au plus recent. Elle remplace
+                # le rang relatif `S-8`..`S-1`, qui obligeait le lecteur a
+                # recompter les semaines pour savoir quel jour il regardait.
+                #
+                # Elle est derivee de `jour`, la MEME date que la cle `date`
+                # ci-dessus et que celle qui a servi a lire la base : l'axe ne
+                # peut pas designer un jour different de celui qui a ete lu.
+                # La cle `date` garde son format ISO complet et ne bouge pas —
+                # c'est elle qui reste la valeur exploitable, `label` n'etant
+                # qu'un texte d'affichage.
+                "label": jour.strftime("%d/%m"),
                 "jour_semaine": jour_semaine(jour),
                 "reel": valeur,
+                # La MM4 voyage DANS l'entree de son observation, et non dans
+                # une liste parallele : l'alignement avec `label` et `reel` est
+                # alors une propriete de la structure, que le front ne peut pas
+                # rompre par un decalage d'index.
+                "moyenne_mobile_4s": moyenne_mobile,
                 "traite_par_batch": traitee_h,
             }
         )
@@ -999,7 +1180,26 @@ def construire_creneau(
     reel_partiel = False
 
     if dispo == DISPO_FUTUR:
-        reel_courant = None
+        # Au-dela du watermark. Le zero n'est servi que si le creneau n'a pas
+        # encore COMMENCE dans le temps du scenario : la periode n'ayant pas eu
+        # lieu, aucune transaction ne peut y avoir ete comptee, et c'est la
+        # seule des quatre branches ou une valeur s'affirme sans rien lire —
+        # `ligne_courante` n'est effectivement pas consultee, meme si une ligne
+        # existe.
+        #
+        # Si le creneau est au contraire DEJA PASSE et que seul le batch est en
+        # retard, la valeur reste `None` : la periode a eu lieu, son contenu est
+        # inconnu, et un `0` l'affirmerait vide sans mesure.
+        #
+        # Aucune des branches suivantes n'est touchee : le creneau EN COURS
+        # garde son comptage partiel, le creneau clos non traite garde son
+        # `None`. « Pas encore observe parce que futur » vaut 0 ; « pas de
+        # donnee pour une autre raison » reste absent.
+        reel_courant = (
+            0
+            if est_futur_calendaire(debut, fin, date_cible, niveau_effectif, marque)
+            else None
+        )
     elif ligne_courante is not None and traitee:
         reel_courant = int(ligne_courante["nb_transactions"])
     elif ligne_courante is not None:
@@ -1052,7 +1252,7 @@ def construire_creneau(
 
     historique_journee = []
     series_historiques = []
-    for rang, jour in enumerate(dates):
+    for jour in dates:
         valeurs = serie_journee(
             par_date_journee.get(jour, []), jour, niveau_effectif, marque
         )
@@ -1060,7 +1260,10 @@ def construire_creneau(
         historique_journee.append(
             {
                 "date": jour.isoformat(),
-                "label": f"S-{semaines - rang}",
+                # Meme etiquette `JJ/MM` que dans `historique` ci-dessus, et
+                # construite depuis la MEME liste `dates` : les deux vues ne
+                # peuvent pas dater differemment la meme occurrence.
+                "label": jour.strftime("%d/%m"),
                 "jour_semaine": jour_semaine(jour),
                 "valeurs": valeurs,
             }

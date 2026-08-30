@@ -32,12 +32,18 @@
     /* Series du graphique, relevees sur la capture :
      *   prediction        -> bleu, trait plein + aire degradee
      *   transactions      -> bleu fonce, points
-     *   moyenne mobile    -> rouge/brique, trait pointille
+     *   profil batch      -> rouge/brique, trait pointille
+     *   moyenne mobile 4s -> ambre, trait pointille (P9-11)
+     *
+     * Le profil batch (8 semaines, LU) et la moyenne mobile 4 semaines
+     * (RECALCULEE a la lecture) sont deux grandeurs distinctes : elles ont
+     * donc deux couleurs distinctes, et jamais la meme.
      */
     --serie-prediction: #5b8ff9;
     --serie-prediction-aire: rgba(91, 143, 249, 0.18);
     --serie-reel: #2f5fd0;
     --serie-profil: #e06b56;
+    --serie-mm4: #d9950b;
     /* Bande du creneau courant : assez pale pour rester sous les courbes. */
     --bande-creneau: rgba(91, 143, 249, 0.10);
 

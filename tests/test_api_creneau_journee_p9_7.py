@@ -212,12 +212,42 @@ def test_02c_aucune_reagregation_dans_l_api():
 
 
 def test_03_absence_de_reel_rend_null_jamais_zero():
-    """Aucune ligne et aucun batch sur la journee : la serie est `null`.
+    """Batch EN RETARD sur la journee demandee : la serie reste `null`.
 
-    Watermark a minuit : le batch n'a rien traite de ce jour-la, donc AUCUN
-    creneau ne peut valoir `0` — l'absence de mesure n'est pas une mesure a
-    zero. C'est la distinction que P9-3c a fixee, appliquee ici creneau par
-    creneau sur toute la journee.
+    Le watermark est place quatre mois en arriere. La journee du 04/05 est donc
+    au-dela de lui, mais elle n'est PAS la journee que le watermark occupe :
+    avec la seule information disponible, rien ne distingue « ce jour n'a pas
+    encore eu lieu » de « le batch est arrete depuis quatre mois ». Des deux
+    lectures, l'API retient la prudente et ne mesure rien.
+
+    C'est la garantie que le zero de P9-9 n'a pas remplace la regle de P9-3c :
+    il ne s'applique qu'a un creneau dont on peut AFFIRMER qu'il n'a pas
+    commence, jamais a une periode simplement non traitee.
+    """
+    base = BaseDouble(
+        reel=[],
+        previsions=[],
+        profils=[],
+        etat_batch=[etat(dt.datetime(2026, 1, 1, 0, 0))],
+    )
+    # La date est demandee EXPLICITEMENT : sans elle, la journee servie serait
+    # celle du watermark (le 01/01), qui est justement le seul jour ou le zero
+    # s'applique. C'est bien le 04/05 — un jour que le watermark n'occupe pas —
+    # qui doit rester inconnu de bout en bout.
+    journee = _creneau(base, date=LUNDI)["journee"]
+    assert all(v is None for v in journee["reel_courant"])
+    assert 0 not in journee["reel_courant"]
+
+
+def test_03_futur_le_jour_du_watermark_vaut_zero_pas_null():
+    """Le pendant de P9-9 : sur la journee du watermark, l'a-venir vaut `0`.
+
+    Watermark a MINUIT du jour cible : la journee est celle que le batch
+    occupe, et aucun de ses creneaux n'a commence. Chacun vaut donc `0` — la
+    courbe se prolonge a plat au lieu de disparaitre.
+
+    Ce test et le precedent encadrent la meme regle par ses deux faces, sur des
+    series par ailleurs identiques : seule la position du watermark change.
     """
     base = BaseDouble(
         reel=[],
@@ -225,9 +255,12 @@ def test_03_absence_de_reel_rend_null_jamais_zero():
         profils=[],
         etat_batch=[etat(dt.datetime(2026, 5, 4, 0, 0))],
     )
-    journee = _creneau(base)["journee"]
-    assert all(v is None for v in journee["reel_courant"])
-    assert 0 not in journee["reel_courant"]
+    journee = _creneau(base, date=LUNDI)["journee"]
+    # A minuit pile, le creneau [00:00, 00:15[ a COMMENCE (il contient le
+    # watermark) : il est « en cours », pas futur, et reste donc `null`. Tous
+    # les suivants n'ont pas commence et valent `0`.
+    assert journee["reel_courant"][0] is None
+    assert all(v == 0 for v in journee["reel_courant"][1:])
 
 
 def test_03c_les_journees_historiques_closes_valent_zero_pas_null():
@@ -253,14 +286,29 @@ def test_03c_les_journees_historiques_closes_valent_zero_pas_null():
         assert all(v == 0 for v in jour["valeurs"])
 
 
-def test_03b_le_reel_s_arrete_au_watermark():
-    """Apres le watermark, la serie est `null` — donc la courbe s'arrete."""
+def test_03b_le_reel_se_prolonge_a_zero_apres_le_watermark():
+    """Apres le watermark, la serie vaut `0` — la courbe ne se coupe plus.
+
+    Trois regions distinctes sur le meme axe, et c'est leur enchainement qui
+    fait la continuite recherchee :
+
+        avant l'index cible   des mesures, non nulles
+        a l'index cible       `null` : le creneau est EN COURS, son comptage
+                              serait partiel — inchange depuis P9-7
+        apres l'index cible   `0` : ces creneaux n'ont pas commence
+
+    Le creneau cible reste donc le seul trou de la serie, et il est voulu : un
+    comptage en cours n'est pas une mesure. C'est aussi la preuve que le zero
+    de P9-9 n'a pas ete applique en bloc a tout ce qui suit le watermark.
+    """
     reponse = _creneau(_base_journee())
     serie = reponse["journee"]["reel_courant"]
     index = reponse["index_cible"]
     # Le creneau cible lui-meme est en cours : son comptage serait PARTIEL.
     assert serie[index] is None
-    assert all(v is None for v in serie[index:])
+    # Tout ce qui SUIT n'a pas commence : zero, et aucun trou.
+    assert all(v == 0 for v in serie[index + 1:])
+    assert None not in serie[index + 1:]
     # Et il existe bien du reel AVANT, sinon le test ne prouverait rien.
     assert any(v is not None for v in serie[:index])
 
@@ -608,10 +656,15 @@ def test_13b_la_vue_creneau_de_p9_5_est_inchangee():
     for point in reponse["historique"]:
         assert set(point) == {
             "date", "label", "jour_semaine", "reel", "traite_par_batch",
+            # P9-11 : la MM4 de CETTE observation. Ajout ADDITIF — aucune des
+            # cles precedentes n'a bouge, ni de nom ni de valeur.
+            "moyenne_mobile_4s",
         }
-    assert [p["label"] for p in reponse["historique"]] == [
-        f"S-{k}" for k in range(8, 0, -1)
-    ]
+    # Le label porte la DATE (P9-9), plus le rang relatif `S-k`. La cle `date`,
+    # elle, n'a pas bouge : c'est d'elle que le label est derive.
+    for point in reponse["historique"]:
+        jour = dt.date.fromisoformat(point["date"])
+        assert point["label"] == jour.strftime("%d/%m")
 
 
 def test_14_maille_heure_grille_de_24():
@@ -692,13 +745,18 @@ def test_16_le_dashboard_consomme_l_axe_des_occurrences():
 
     # 1 & 3. Les huit positions historiques et leurs valeurs viennent de
     # `historique[].label` et `historique[].reel`. Le front ne recalcule ni les
-    # dates, ni les etiquettes `S-k` : il les lit.
+    # dates, ni les etiquettes `JJ/MM` : il les lit.
     assert "donnees.historique" in bloc
     assert "point.label" in bloc
     assert "point.reel" in bloc
 
-    # 2. La neuvieme position est ajoutee explicitement.
-    assert "Aujourd'hui" in bloc
+    # 2. La neuvieme position est ajoutee explicitement, et porte la date du
+    # jour observe mise en forme depuis `date_plage` — la valeur SERVIE par
+    # l'API. Aucune date n'est reconstruite depuis l'horloge du navigateur :
+    # `new Date()` et `dateLocaleIso` sont absents de ce bloc.
+    assert "dateCourte(donnees.date_plage)" in bloc
+    assert "new Date(" not in bloc
+    assert "dateLocaleIso" not in bloc
 
     # 4 & 5. Le reel du jour et la prediction viennent de leurs cles propres.
     assert "donnees.reel_courant" in bloc
