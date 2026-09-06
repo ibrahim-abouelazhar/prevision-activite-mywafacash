@@ -450,8 +450,12 @@
 
         // Ordre de la capture : prediction (aire bleue), reel (points), puis
         // moyenne mobile (pointilles rouges).
-        // Un produit hors perimetre n'a NI prevision NI profil : ces series ne
-        // sont pas ajoutees du tout, plutot qu'ajoutees vides.
+        // Un produit hors perimetre n'a AUCUNE prevision : cette serie-la
+        // n'est pas ajoutee du tout, plutot qu'ajoutee vide. Son PROFIL, lui,
+        // est trace comme pour tout autre produit (P9-15) : depuis que le
+        // perimetre des profils couvre les 46 produits du referentiel, un
+        // hors-perimetre en possede un — et c'est meme le seul reperage dont
+        // il dispose, puisque rien ne le predit.
         if (!horsPerimetre) {
             jeux.push({
                 label: "Prédiction",
@@ -485,27 +489,31 @@
             spanGaps: false,
         });
 
-        if (!horsPerimetre) {
-            jeux.push({
-                // Le PROFIL BATCH : `nb_transactions_moyen`, LU dans
-                // `monitoring_profils_produits`, ou il resume 8 semaines
-                // (`nb_jours_analyse`). Ce n'est PAS la moyenne mobile 4
-                // semaines de P9-11, qui vit sur l'axe des observations et est
-                // recalculee a la lecture. Le libelle nomme desormais ce que
-                // la courbe porte reellement.
-                label: "Profil batch (8 sem)",
-                data: profil,
-                borderColor: COULEURS.profil,
-                backgroundColor: COULEURS.profil,
-                borderWidth: 2,
-                borderDash: [6, 4],
-                fill: false,
-                tension: 0.4,
-                pointRadius: niveau === "jour" ? 4 : 0,
-                pointHoverRadius: 4,
-                spanGaps: false,
-            });
-        }
+        // Le PROFIL BATCH est trace pour TOUS les produits, hors perimetre ML
+        // compris (P9-15). Aucune garde de statut ici : le profil est une
+        // valeur de SECOURS, et le droit a un profil ne se confond pas avec le
+        // droit a une prevision. La serie porte deja `null` la ou aucun profil
+        // n'existe, et `spanGaps: false` y interrompt la courbe — un produit
+        // sans profil n'a donc pas besoin d'etre exclu par un `if` : il se
+        // dessine vide de lui-meme, sans jamais retomber a zero.
+        jeux.push({
+            // `nb_transactions_moyen`, LU dans `monitoring_profils_produits`,
+            // ou il resume 8 semaines (`nb_jours_analyse`). Ce n'est PAS la
+            // moyenne mobile 4 semaines de P9-11, qui vit sur l'axe des
+            // observations et est recalculee a la lecture. Le libelle nomme
+            // desormais ce que la courbe porte reellement.
+            label: "Profil batch (8 sem)",
+            data: profil,
+            borderColor: COULEURS.profil,
+            backgroundColor: COULEURS.profil,
+            borderWidth: 2,
+            borderDash: [6, 4],
+            fill: false,
+            tension: 0.4,
+            pointRadius: niveau === "jour" ? 4 : 0,
+            pointHoverRadius: 4,
+            spanGaps: false,
+        });
 
         return jeux;
     }
