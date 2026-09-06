@@ -101,11 +101,34 @@ RACINE = Path(__file__).resolve().parents[2]
 
 TABLE_PROFILS = "dbo.monitoring_profils_produits"
 
-#: Fenetre historique par defaut, en SEMAINES. Valeur unique du projet : elle
-#: n'est ecrite qu'ICI, et `calculer_profils` / le script d'alimentation la
-#: prennent par defaut plutot que de la redire. 8 semaines est la valeur
-#: visible sur le dashboard de reference de l'encadrant.
-FENETRE_SEMAINES_DEFAUT = 8
+#: Profondeur de la fenetre historique, en OCCURRENCES par cle de profil.
+#:
+#: C'est la VALEUR UNIQUE du projet : elle n'est ecrite qu'ICI. `calculer_profils`
+#: et le script d'alimentation la prennent par defaut plutot que de la redire, et
+#: aucune fonction ne reintroduit un `8` litteral.
+#:
+#: Pourquoi « occurrences » et non « semaines »
+#: --------------------------------------------
+#: La cle metier (:data:`CLE_METIER`) ne porte AUCUNE date : elle croise
+#: `jour_semaine` avec `plage_horaire_id`. Un profil regroupe donc exactement une
+#: periode par SEMAINE — le meme jour de semaine, au meme creneau — et ce a
+#: chacune des trois mailles. Une fenetre de N semaines rend ainsi exactement N
+#: occurrences par profil (verifie pour N = 8, 10, 52), ce qui rend les deux
+#: unites numeriquement egales et permet de nommer celle qui a un sens METIER :
+#: le nombre d'observations qui fondent la moyenne de secours du dashboard.
+#:
+#: Passage a 52 (fin de projet, quand l'historique sera couvert)
+#: ------------------------------------------------------------
+#: Changer CETTE SEULE LIGNE en `52`. Aucune logique metier n'est a reecrire :
+#: la deduction des zeros, la regle de couverture et les agregats sont deja
+#: ecrits pour un N quelconque. Voir `docs/p8_6_monitoring_profils.md`.
+NB_OCCURRENCES_DEFAUT = 8
+
+#: Ancien nom, en SEMAINES. Conserve parce qu'il est numeriquement identique
+#: (une occurrence = une semaine, voir ci-dessus) et qu'il est importe par
+#: `scripts/alimenter_profils.py` et par les tests existants. Ne pas en faire
+#: une seconde valeur reglable : il SUIT `NB_OCCURRENCES_DEFAUT`.
+FENETRE_SEMAINES_DEFAUT = NB_OCCURRENCES_DEFAUT
 
 #: Types de jour. Ensemble FERME, calque sur la contrainte SQL
 #: CK_profils_type_jour. Voir `type_jour_des_dates` pour la definition.
