@@ -242,17 +242,34 @@ def type_jour_des_dates(
 
 
 # ---------------------------------------------------------------------------
-# Perimetre : QUI a droit a un profil
+# Perimetre : QUI a droit a un profil, QUI a droit a une prevision
 # ---------------------------------------------------------------------------
+#
+# DEUX perimetres DISTINCTS, et c'est tout l'objet de l'etape P9-15.
+#
+#     perimetre_predictions_ml()  -> 21 produits SERVIS       -> monitoring_predictions
+#     perimetre_profils()         -> 46 produits du referentiel -> monitoring_profils_produits
+#
+# Ils etaient CONFONDUS jusqu'ici : `perimetre_profils` rendait les seuls
+# produits servis, si bien que « hors perimetre » signifiait a la fois « pas de
+# prevision ML » et « pas de profil ». Or le profil est une valeur de SECOURS :
+# un produit qu'aucun modele ne prevoit est precisement celui pour qui le
+# comportement habituel observe a le plus de valeur.
+#
+# `hors_perimetre` garde donc son sens ML — AUCUNE prevision — et n'en a plus
+# d'autre. Rien n'est change au registre, au routage, ni a l'inference : le ML
+# n'a jamais lu ces fonctions, il lit `est_servi` / `strategie_code`.
 
 
-def perimetre_profils(registre=None, referentiel=None) -> dict[int, str]:
-    """``produit_id -> niveau_agregation``, pour les seuls produits profilables.
+def perimetre_predictions_ml(registre=None, referentiel=None) -> dict[int, str]:
+    """``produit_id -> niveau_agregation``, pour les produits SERVIS.
 
-    Un produit est profilable si le registre de routage lui donne une maille,
-    c'est-a-dire s'il est ``statut == 'actif'``. Les 25 produits hors perimetre
-    en sont ABSENTS : ils n'ont pas de maille de service, et leur fabriquer un
-    profil destine au forecasting leur donnerait une reference qu'ils n'ont pas.
+    C'est le perimetre de la PREVISION : un produit y figure s'il est
+    ``statut == 'actif'`` au registre, donc si une prevision doit etre produite
+    pour lui. Les 25 produits hors perimetre en sont ABSENTS et le RESTENT.
+
+    C'est le corps historique de :func:`perimetre_profils`, deplace sous le nom
+    qui dit son intention. Aucune regle n'y a change.
 
     Le perimetre n'est donc PAS decide ici : il est LU dans le registre.
     """
@@ -286,6 +303,56 @@ def perimetre_profils(registre=None, referentiel=None) -> dict[int, str]:
                 "Le mapping produit_id n'est jamais reconstruit ici."
             )
         perimetre[produit_vers_id[produit]] = entree.maille
+    return perimetre
+
+
+def perimetre_profils(registre=None, referentiel=None) -> dict[int, str]:
+    """``produit_id -> niveau_agregation``, pour TOUS les produits du referentiel.
+
+    Le profil est une valeur de SECOURS, affichee quand la prevision manque. Le
+    droit a un profil ne se confond donc pas avec le droit a une prevision :
+    tous les produits du referentiel en ont un, servis ou non.
+
+    La maille n'est pas decidee ici et n'est surtout pas redefinie :
+
+        produit servi        -> sa maille de SERVICE  ('15min', 'heure', 'jour')
+        produit non servi    -> 'jour', maille de STOCKAGE
+
+    Cette regle existe DEJA, une seule fois, dans
+    :func:`src.data.batch_agregation.construire_mapping_produits` — c'est elle
+    qui a decide, a l'ecriture, que les lignes d'un produit hors perimetre
+    partent a la maille 'jour' dans `monitoring_activite_produits`. On la
+    REUTILISE telle quelle plutot que d'en ecrire une seconde version : profiler
+    un produit a une maille ou il n'a aucune ligne rendrait un profil vide, et
+    deux definitions concurrentes de la maille de stockage divergeraient tot ou
+    tard. Le constat de l'audit — 17 produits hors perimetre presents en
+    monitoring, TOUS a la maille 'jour' — est la verification de cette regle.
+
+    L'import est DIFFERE pour la meme raison que celui de `src.api` plus bas :
+    `batch_agregation` n'a pas a etre charge quand seul le calcul est demande.
+
+    Ce que cette fonction NE fait PAS
+    ---------------------------------
+    Elle ne donne aucune prevision a personne. `monitoring_predictions` est
+    alimentee depuis :func:`perimetre_predictions_ml` et depuis `est_servi`, que
+    cette fonction ne touche pas. Un produit hors perimetre gagne un profil, et
+    rien d'autre.
+    """
+    from src.data.batch_agregation import construire_mapping_produits
+
+    identifiants, niveaux = construire_mapping_produits(
+        referentiel=referentiel, entrees_registre=registre
+    )
+
+    perimetre: dict[int, str] = {}
+    for libelle, produit_id in identifiants.items():
+        niveau = niveaux[libelle]
+        if niveau not in NIVEAUX_PROFILABLES:
+            raise DonneesInvalides(
+                f"Maille {niveau!r} inconnue pour {libelle!r}. "
+                f"Mailles profilables : {list(NIVEAUX_PROFILABLES)}"
+            )
+        perimetre[int(produit_id)] = niveau
     return perimetre
 
 
