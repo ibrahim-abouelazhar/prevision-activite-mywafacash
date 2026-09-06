@@ -14,12 +14,31 @@ Chaine executee, sans aucun calcul dans le dashboard :
 Le script est REJOUABLE : la cle metier interdit tout doublon, et un recalcul
 a l'identique ne touche meme pas `date_derniere_maj`.
 
-Il ne LIT que `monitoring_activite_produits` et n'ECRIT que
-`monitoring_profils_produits`. Aucune autre table n'est ouverte en ecriture,
-aucun modele n'est charge, aucune prevision n'est produite.
+Il ne LIT que `monitoring_activite_produits` et `dbo.batch_agregation_etat`, et
+n'ECRIT que `monitoring_profils_produits`. Aucune autre table n'est ouverte en
+ecriture, aucun modele n'est charge, aucune prevision n'est produite.
 
 `--fin` est OBLIGATOIRE : la fenetre d'observation qui a produit un profil doit
 etre explicite et tracable, jamais deduite silencieusement de l'horloge.
+
+LE WATERMARK (branchement P9-13)
+--------------------------------
+`monitoring_activite_produits` est SPARSE : le batch n'y ecrit jamais de zero.
+Une periode absente y recouvre donc deux realites — « couverte, rien compte »
+(un VRAI zero) et « pas encore traitee » (une ignorance) — que seule la borne
+de traitement du batch separe.
+
+Ce script transmet donc a `calculer_profils` le watermark REEL du flux, lu par
+`src.api.service_activite.watermark_batch`. Le flux n'est pas choisi ici : il
+vient de `flux_batch()`, donc de `MYWAFACASH_BATCH_FLUX`, exactement comme pour
+le dashboard. Les deux vues lisent ainsi la meme borne, et le profil cesse de
+diverger de la moyenne historique affichee.
+
+Sans watermark, le script REFUSE plutot que de retomber silencieusement sur
+l'ancien calcul : des profils biaises ecrits dans la vraie table seraient
+indiscernables des profils corrigés. `--sans-watermark` permet de forcer
+l'ancien comportement, mais il faut alors le demander explicitement — c'est le
+meme principe que `--fin`.
 """
 
 from __future__ import annotations
@@ -36,6 +55,12 @@ if str(RACINE) not in sys.path:
 import pandas as pd  # noqa: E402
 
 from database.connexion import parametres  # noqa: E402
+
+# La lecture du watermark n'est PAS reecrite ici : `watermark_batch` resout le
+# flux (`MYWAFACASH_BATCH_FLUX`) et interprete `watermark_date_op` exactement
+# comme le dashboard. Une seconde implementation ferait diverger le profil de
+# la moyenne affichee — le defaut meme que la correction P9-13 supprime.
+from src.api.service_activite import flux_batch, watermark_batch  # noqa: E402
 from src.data.lecture_monitoring import lire_monitoring  # noqa: E402
 from src.data.profils_produits import (  # noqa: E402
     FENETRE_SEMAINES_DEFAUT,
@@ -87,6 +112,14 @@ def main(argv=None) -> int:
     print(f"Produits hors perimetre ecartes               : "
           f"{len(rapport.produits_hors_perimetre_ecartes)} "
           f"{rapport.produits_hors_perimetre_ecartes}")
+    if watermark is not None:
+        # Les deux compteurs de la correction P9-13. `periodes_non_couvertes`
+        # est ce qu'un `fillna(0)` global aurait fabrique a tort : le voir non
+        # nul est normal des que la fenetre depasse le watermark.
+        print(f"Zeros DEDUITS (periode couverte, aucune ligne): "
+              f"{rapport.zeros_deduits}")
+        print(f"Periodes NON couvertes, laissees absentes     : "
+              f"{rapport.periodes_non_couvertes}")
     print(f"\nProfils calcules : {rapport.profils} "
           f"sur {rapport.produits_profiles} produit(s)")
     for niveau, nombre in sorted(rapport.profils_par_niveau.items()):

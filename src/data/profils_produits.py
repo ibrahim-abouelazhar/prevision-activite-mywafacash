@@ -36,12 +36,31 @@ l'interface ne devienne un moteur de calcul.
 
 Le zero et l'absence
 --------------------
-Regle centrale, appliquee sans exception : un zero present dans
-`monitoring_activite_produits` est un VRAI zero (activite mesuree nulle) et
-compte dans la statistique ; un creneau ABSENT de la table est un INCONNU et
-n'est PAS fabrique. Aucun `reindex`, aucun `fillna(0)`, aucune grille complete
-96 x 7 n'est construite. Confondre les deux ecraserait toutes les moyennes vers
-le bas, d'autant plus fort que le produit est intermittent.
+Un zero present dans `monitoring_activite_produits` est un VRAI zero (activite
+mesuree nulle) et compte dans la statistique. Une periode ABSENTE de la table
+demande, elle, un arbitrage — et c'est tout l'objet de la correction P9-13.
+
+La table est SPARSE : le batch n'y ecrit jamais de zero. Une absence y recouvre
+donc DEUX realites que la table seule ne separe pas :
+
+- le batch a couvert la periode et n'a rien compte -> c'est un VRAI zero, et
+  l'ignorer SURESTIME le profil des produits intermittents ;
+- le batch n'y est pas encore parvenu -> c'est une IGNORANCE, et la compter
+  comme un zero ecraserait la moyenne vers le bas.
+
+Ce qui les separe n'est pas dans la table : c'est le WATERMARK du batch. D'ou
+la regle, identique a celle que `src/api/service_activite.py` applique deja
+pour l'affichage, et qui n'est pas redite ici mais IMPORTEE (`est_traitee`) :
+
+    absence + periode integralement couverte -> 0        (une MESURE)
+    absence + periode non couverte           -> exclue   (une IGNORANCE)
+
+Ce n'est donc jamais un `reindex(...).fillna(0)` : aucune grille de zeros n'est
+posee sur la fenetre. Chaque zero est justifie individuellement, et le nombre
+de periodes laissees absentes est rendu dans le rapport.
+
+La deduction est OPTIONNELLE (`calculer_profils(..., watermark=...)`). Sans
+watermark, le calcul reste celui d'avant : seules les lignes presentes comptent.
 
 Conventions REUTILISEES (aucune n'est redefinie ici)
 ----------------------------------------------------
@@ -310,7 +329,178 @@ class RapportProfils:
     #: Lignes ecartees parce que leur maille en source ne correspond pas a la
     #: maille de service du produit au registre.
     lignes_maille_incoherente: int = 0
+    #: Zeros DEDUITS : periodes couvertes par le watermark et sans ligne en
+    #: source. Ils n'existent qu'en memoire, le temps du calcul — rien n'est
+    #: ecrit dans `monitoring_activite_produits`, qui reste sparse. Vaut 0
+    #: lorsque `calculer_profils` est appele sans couverture.
+    zeros_deduits: int = 0
+    #: Periodes NON couvertes par le watermark, donc laissees ABSENTES. C'est
+    #: le compteur qui distingue cette correction d'un `fillna(0)` : il est
+    #: non nul des que la fenetre depasse le watermark.
+    periodes_non_couvertes: int = 0
     avertissements: list[str] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Couverture : les zeros DEDUITS du watermark (correction P9-13)
+# ---------------------------------------------------------------------------
+#
+# `monitoring_activite_produits` est SPARSE et le RESTE : le batch n'y ecrit
+# jamais de zero, et rien ici ne l'y ecrit non plus. La sparsite est une
+# propriete du STOCKAGE ; le vecteur complet sur lequel se calcule une
+# statistique est une propriete du CALCUL. C'est la meme separation que celle
+# deja posee par `src/api/service_activite.py` pour l'affichage.
+#
+# La regle appliquee est celle de l'API, mot pour mot :
+#
+#     absence de ligne + periode INTEGRALEMENT couverte par le watermark
+#         -> 0 transaction (l'absence est une MESURE)
+#     absence de ligne + periode NON couverte
+#         -> aucune observation (l'absence est une IGNORANCE) : la periode est
+#            simplement omise, elle n'entre dans AUCUNE statistique
+#
+# Ce n'est donc PAS un `reindex(...).fillna(0)` : une grille complete est bien
+# enumeree, mais chaque point y est soumis a `est_traitee` et n'est materialise
+# que s'il passe. Sur une fenetre depassant le watermark, la difference est
+# exactement `RapportProfils.periodes_non_couvertes`.
+#
+# POURQUOI L'IMPORT EST DIFFERE
+# -----------------------------
+# `src.api.service_activite` importe deja `src.data.profils_produits`
+# (`type_jour_des_dates`). Un import de `src.api` en tete de CE module fermerait
+# donc le cycle a l'import. L'import est fait DANS la fonction, motif deja
+# employe par `service_activite` lui-meme pour `src.data.batch_agregation`.
+#
+# La logique du watermark n'est PAS redite ici : `est_traitee`, `bornes_slot`,
+# `bornes_periode` et `grille_slots` sont IMPORTEES. C'est le point central de
+# la correction — une seconde interpretation du watermark serait precisement le
+# defaut que l'audit a constate.
+
+
+def periodes_couvertes(
+    produit_id: int,
+    niveau: str,
+    dates,
+    watermark,
+) -> list[tuple[pd.Timestamp, int | None]]:
+    """Periodes ``(date, plage_horaire_id)`` demontrees TRAITEES par le batch.
+
+    Enumere la grille de chaque date a la maille demandee, et ne retient que
+    les periodes dont la fin est couverte par le watermark, au sens EXACT de
+    :func:`src.api.service_activite.est_traitee`.
+
+    Parameters
+    ----------
+    watermark : datetime | None
+        ``None`` rend une liste VIDE : sans borne connue, aucune periode n'est
+        affirmee traitee, et le calcul retombe alors sur les seules lignes
+        observees — c'est-a-dire sur le comportement d'avant la correction.
+
+    Returns
+    -------
+    list[tuple[Timestamp, int | None]]
+        ``plage_horaire_id`` vaut ``None`` a la maille ``jour``, jamais un faux
+        creneau 1..96 : la journee n'est pas eclatee.
+    """
+    from src.api.service_activite import bornes_slot, est_traitee, grille_slots
+
+    if watermark is None:
+        return []
+
+    couvertes: list[tuple[pd.Timestamp, int | None]] = []
+    for date in dates:
+        jour = pd.Timestamp(date).normalize()
+        for slot in grille_slots(niveau):
+            debut, fin = bornes_slot(slot, jour.date(), niveau)
+            # `bornes_slot` rend (None, None) a la maille jour ; `est_traitee`
+            # reconstruit alors [00:00, lendemain 00:00[ via `bornes_periode`,
+            # exactement comme pour une ligne reelle dont les bornes stockees
+            # sont NULL. Rien n'est reconstruit ici.
+            if est_traitee(debut, fin, jour.date(), niveau, watermark):
+                couvertes.append((jour, slot))
+    return couvertes
+
+
+def _zeros_deduits(
+    table: pd.DataFrame,
+    perimetre: dict[int, str],
+    fenetre: FenetreHistorique,
+    watermark,
+) -> tuple[pd.DataFrame, int, int]:
+    """Lignes a ZERO pour les periodes couvertes et absentes de ``table``.
+
+    Rend ``(zeros, nb_zeros, nb_non_couvertes)``. Les zeros portent les memes
+    colonnes que la source : ils traversent ensuite le calcul comme n'importe
+    quelle observation, ce qui garantit que ``median``, ``ecart_type`` et
+    ``min`` les prennent en compte — et pas seulement ``moyenne``.
+    """
+    dates = pd.date_range(fenetre.debut, fenetre.fin, freq="D")
+
+    morceaux = []
+    total_zeros = 0
+    total_non_couvertes = 0
+
+    for produit_id, niveau in sorted(perimetre.items()):
+        grille = periodes_couvertes(produit_id, niveau, dates, watermark)
+        cardinal = len(grille_complete_cardinal(niveau, len(dates)))
+        total_non_couvertes += cardinal - len(grille)
+        if not grille:
+            continue
+
+        observees = table[
+            (table["produit_id"] == produit_id)
+            & (table["niveau_agregation"] == niveau)
+        ]
+        # Cle de comparaison identique des deux cotes : la maille `jour` porte
+        # `plage_horaire_id` NULL, que `-1` represente sans ambiguite puisque
+        # aucun slot reel n'est negatif. Comparer des NaN entre eux echouerait
+        # silencieusement et fabriquerait un zero par-dessus chaque jour
+        # DEJA observe — l'erreur exactement inverse de celle corrigee.
+        deja = {
+            (pd.Timestamp(d).normalize(), -1 if pd.isna(s) else int(s))
+            for d, s in zip(
+                observees["date_plage"], observees["plage_horaire_id"], strict=True
+            )
+        }
+
+        manquantes = [
+            (jour, slot)
+            for jour, slot in grille
+            if (jour, -1 if slot is None else int(slot)) not in deja
+        ]
+        if not manquantes:
+            continue
+
+        total_zeros += len(manquantes)
+        morceaux.append(
+            pd.DataFrame(
+                {
+                    "date_plage": [j for j, _ in manquantes],
+                    "plage_horaire_id": pd.array(
+                        [s for _, s in manquantes], dtype="Int64"
+                    ),
+                    "niveau_agregation": niveau,
+                    "produit_id": int(produit_id),
+                    "nb_transactions": 0,
+                }
+            )
+        )
+
+    if not morceaux:
+        return table.iloc[0:0], 0, total_non_couvertes
+    return pd.concat(morceaux, ignore_index=True), total_zeros, total_non_couvertes
+
+
+def grille_complete_cardinal(niveau: str, nb_dates: int) -> range:
+    """Nombre de periodes THEORIQUES d'une maille sur ``nb_dates`` jours.
+
+    Sert uniquement a compter ce qui n'est PAS couvert, pour le rapport. Le pas
+    vient de `batch_agregation`, jamais d'une constante recopiee.
+    """
+    from src.data.batch_agregation import SLOTS_PAR_NIVEAU
+
+    par_jour = SLOTS_PAR_NIVEAU.get(niveau) or 1
+    return range(nb_dates * par_jour)
 
 
 def _valider_source(source: pd.DataFrame) -> None:
@@ -360,6 +550,7 @@ def calculer_profils(
     fenetre: FenetreHistorique | None = None,
     perimetre: dict[int, str] | None = None,
     feries: set[pd.Timestamp] | None = None,
+    watermark=None,
 ) -> tuple[pd.DataFrame, RapportProfils]:
     """Resume statistique de l'activite observee, une ligne par cle metier.
 
@@ -376,6 +567,15 @@ def calculer_profils(
         ``produit_id -> maille``. ``None`` le lit dans le registre de routage.
     feries : set[Timestamp], optional
         ``None`` les lit dans le referentiel calendaire du projet.
+    watermark : datetime | None, optional
+        Instant jusqu'auquel le batch d'agregation a REELLEMENT traite, tel que
+        rendu par :func:`src.api.service_activite.watermark_batch`. Active la
+        deduction des zeros (voir Notes). ``None`` — le defaut — laisse le
+        calcul STRICTEMENT identique a ce qu'il etait avant la correction : les
+        appels existants, tests compris, ne changent pas d'un bit.
+
+        Exige `fenetre` : deduire des zeros sur une periode non bornee n'aurait
+        aucun sens, et le dire tot vaut mieux qu'un resultat surprenant.
 
     Returns
     -------
@@ -384,9 +584,25 @@ def calculer_profils(
 
     Notes
     -----
-    Aucune valeur manquante n'est fabriquee. Le groupby ne voit que les lignes
-    REELLEMENT presentes : un creneau jamais observe n'apparait pas en sortie,
-    et un creneau observe a zero apparait avec ses zeros.
+    **Sans `watermark`** : le groupby ne voit que les lignes REELLEMENT
+    presentes. Un creneau jamais observe n'apparait pas en sortie, un creneau
+    observe a zero apparait avec ses zeros.
+
+    **Avec `watermark`** : une periode ABSENTE de la source mais dont le batch
+    a couvert l'integralite vaut `0` — l'absence y est une mesure, et
+    l'ignorer surestimait le profil des produits intermittents (jusqu'a
+    -70 % d'ecart constate a l'audit). Une periode absente et NON couverte
+    reste ABSENTE : elle n'entre dans aucune statistique.
+
+    Les zeros sont injectes AVANT le groupby, donc les six agregats — et non la
+    seule moyenne — portent sur le vecteur complet. `nb_jours_analyse` devient
+    ainsi le nombre de periodes COUVERTES, c'est-a-dire le denominateur reel de
+    `nb_transactions_moyen` : c'est deja le sens que lui donnent la contrainte
+    `CK_profils_ecart_type_defini` et le dashboard (« Moyenne sur N
+    occurrence(s) »). Le detail est dans `RapportProfils.zeros_deduits` et
+    `periodes_non_couvertes`.
+
+    Rien n'est ecrit dans `monitoring_activite_produits`, qui reste sparse.
     """
     _valider_source(source)
     rapport = RapportProfils(fenetre=fenetre, lignes_source=len(source))
@@ -444,7 +660,31 @@ def calculer_profils(
         rapport.lignes_maille_incoherente = int((~coherentes).sum())
         table = table[coherentes]
 
+    # `lignes_retenues` compte les lignes OBSERVEES retenues, et garde ce sens
+    # apres la correction : les zeros deduits ci-dessous ont leur propre
+    # compteur. Deux grandeurs distinctes, deux champs distincts.
     rapport.lignes_retenues = len(table)
+
+    # -- zeros DEDUITS du watermark (correction P9-13) ------------------------
+    # Injectes ICI, apres les filtres et AVANT le groupby : ils doivent
+    # echapper aux filtres (ils sont deja construits dans le perimetre et a la
+    # bonne maille) mais participer a TOUS les agregats, pas seulement a la
+    # moyenne.
+    if watermark is not None:
+        if fenetre is None:
+            raise DonneesInvalides(
+                "calculer_profils : `watermark` exige `fenetre`. Deduire des "
+                "zeros suppose une periode bornee ; sans elle, l'ensemble des "
+                "periodes couvertes n'est pas defini."
+            )
+        zeros, nb_zeros, nb_non_couvertes = _zeros_deduits(
+            table, perimetre, fenetre, watermark
+        )
+        rapport.zeros_deduits = nb_zeros
+        rapport.periodes_non_couvertes = nb_non_couvertes
+        if nb_zeros:
+            table = pd.concat([table, zeros], ignore_index=True)
+
     if table.empty:
         vide = pd.DataFrame({c: pd.Series(dtype="object") for c in COLONNES_PROFIL})
         return vide, rapport
