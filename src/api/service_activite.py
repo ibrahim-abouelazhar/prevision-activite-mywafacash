@@ -4,7 +4,7 @@ Ce module ne contient AUCUNE definition metier nouvelle. Chacune des quatre
 notions dont l'API a besoin existe deja ailleurs dans le projet, et est
 IMPORTEE plutot que redite :
 
-    libelle produit     src/data/referentiel_produits.py   (produits.csv)
+    libelle produit     src/data/referentiel_produits.py   (dbo.ref_produits)
     perimetre/strategie src/models/routage.py              (routage_produits.yaml)
     type_jour           src/data/profils_produits.py       (calendrier `ferie_chome`)
     jour_semaine        pandas `dt.dayofweek`, 0 = lundi   (convention du projet)
@@ -523,14 +523,19 @@ def construire_activite(
     previsions = lecture_dashboard.lire_previsions(
         niveau_effectif, produit_id, date, fabrique_connexion
     )
-    # Le profil n'est demande que pour les produits qui peuvent en avoir un :
-    # `perimetre_profils()` n'admet que les mailles de service. Une requete pour
-    # un hors-perimetre rendrait toujours zero ligne — autant ne pas la poser.
-    profils: list[dict] = []
-    if produit["statut_perimetre"] == "actif":
-        profils = lecture_dashboard.lire_profils(
-            niveau_effectif, produit_id, js, tj, fabrique_connexion
-        )
+    # Le profil est demande pour TOUS les produits (P9-15). Il l'etait autrefois
+    # pour les seuls produits actifs, parce que `perimetre_profils()` n'admettait
+    # que les mailles de service et qu'une requete pour un hors-perimetre rendait
+    # toujours zero ligne. Ce n'est plus vrai : le perimetre des profils couvre
+    # desormais les 46 produits du referentiel, les non servis a la maille
+    # 'jour' — celle que `niveau_effectif` leur donne deja ci-dessus.
+    #
+    # Cela ne leur ouvre AUCUNE prevision : `lire_previsions` reste interrogee
+    # separement, et `monitoring_predictions` n'est alimentee que pour les
+    # produits servis.
+    profils = lecture_dashboard.lire_profils(
+        niveau_effectif, produit_id, js, tj, fabrique_connexion
+    )
 
     # Indexation par cle exacte. Aucune tolerance, aucun `BETWEEN`, aucun
     # rapprochement par timestamp : les index uniques des trois tables
@@ -1133,15 +1138,17 @@ def construire_creneau(
     # moyenne 8 semaines du couple (jour_semaine, type_jour, slot). La
     # recalculer depuis `historique` creerait une SECONDE definition de la
     # moyenne, libre de diverger de celle du batch.
+    # Demande pour TOUS les produits depuis P9-15, y compris les hors perimetre
+    # ML : c'est precisement pour eux, qu'aucune prevision ne couvre, que la
+    # valeur de secours compte le plus.
     profil = None
-    if produit["statut_perimetre"] == "actif":
-        profils = lecture_dashboard.lire_profils(
-            niveau_effectif, produit_id, js, tj, fabrique_connexion
-        )
-        for ligne in profils:
-            if _cle_slot(ligne["plage_horaire_id"]) == slot:
-                profil = _profil_json(ligne)
-                break
+    profils = lecture_dashboard.lire_profils(
+        niveau_effectif, produit_id, js, tj, fabrique_connexion
+    )
+    for ligne in profils:
+        if _cle_slot(ligne["plage_horaire_id"]) == slot:
+            profil = _profil_json(ligne)
+            break
 
     # --- prevision : UNE seule, celle du creneau cible ----------------------
     previsions = lecture_dashboard.lire_previsions(

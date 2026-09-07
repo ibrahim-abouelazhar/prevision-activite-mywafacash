@@ -153,11 +153,16 @@ def test_03_produit_jour_valide():
 
 
 def test_04_produit_hors_perimetre():
-    """Le reel existe, la prevision et le profil sont absents PAR CONSTRUCTION.
+    """Le reel existe, la PREVISION est absente par construction.
 
     C'est la distinction que le contrat exige (section 13 de la specification) :
     un hors-perimetre n'est pas une prevision en echec. L'API le dit par
-    `statut_perimetre`, et ne fabrique ni prevision ni profil.
+    `statut_perimetre`, et ne fabrique aucune prevision.
+
+    Depuis P9-15, le PROFIL est en revanche demande pour lui aussi : il sert de
+    valeur de secours, et c'est justement pour un produit qu'aucun modele ne
+    prevoit qu'il compte le plus. Ici la base double n'en contient aucun, donc
+    `profil` reste `None` — mais la requete est bien posee.
     """
     base = BaseDouble(reel=[ligne_reel(P_HORS, LUNDI, None, 3, niveau="jour")])
     corps = appeler(base, produit_id=P_HORS, date=LUNDI).get_json()
@@ -172,9 +177,11 @@ def test_04_produit_hors_perimetre():
     assert jour["statut"] is None  # aucune ligne de prevision, donc aucun statut
     assert jour["profil"] is None
 
-    # Aucune requete de profil n'est meme posee pour un hors-perimetre.
+    # La requete de profil EST posee, meme pour un hors-perimetre (P9-15).
     tables = " ".join(sql for sql, _ in base.sql_emis).upper()
-    assert "MONITORING_PROFILS_PRODUITS" not in tables
+    assert "MONITORING_PROFILS_PRODUITS" in tables
+    # Mais aucune prevision ne lui est fabriquee.
+    assert "MONITORING_PREDICTIONS" in tables and jour["prediction"] is None
 
 
 def test_05_produit_inexistant():

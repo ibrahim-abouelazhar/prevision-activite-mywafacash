@@ -63,10 +63,10 @@ from database.connexion import parametres  # noqa: E402
 from src.api.service_activite import flux_batch, watermark_batch  # noqa: E402
 from src.data.lecture_monitoring import lire_monitoring  # noqa: E402
 from src.data.profils_produits import (  # noqa: E402
-    FENETRE_SEMAINES_DEFAUT,
+    NB_OCCURRENCES_DEFAUT,
     EcrivainProfils,
     calculer_profils,
-    fenetre_historique,
+    fenetre_occurrences,
 )
 
 
@@ -77,18 +77,64 @@ def analyser_arguments(argv=None) -> argparse.Namespace:
         required=True,
         help="Derniere date OBSERVEE de la fenetre historique (incluse), AAAA-MM-JJ",
     )
+    # `--occurrences` nomme la fenetre dans son unite METIER : le nombre
+    # d'observations qui fonderont la moyenne de secours. `--semaines` reste
+    # accepte et vise la MEME variable — une occurrence vaut une semaine a
+    # chacune des trois mailles — pour ne casser aucune invocation existante.
     analyseur.add_argument(
+        "--occurrences",
         "--semaines",
+        dest="occurrences",
         type=int,
-        default=FENETRE_SEMAINES_DEFAUT,
-        help=f"Profondeur de la fenetre, en semaines (defaut : {FENETRE_SEMAINES_DEFAUT})",
+        default=NB_OCCURRENCES_DEFAUT,
+        help=(
+            "Profondeur de la fenetre, en occurrences par profil "
+            f"(defaut : {NB_OCCURRENCES_DEFAUT}). Une occurrence = une semaine."
+        ),
     )
     analyseur.add_argument(
         "--simulation",
         action="store_true",
         help="Calcule et affiche, sans ecrire en base",
     )
+    analyseur.add_argument(
+        "--sans-watermark",
+        action="store_true",
+        help=(
+            "Calcule SANS deduire les zeros des periodes couvertes (ancien "
+            "comportement, profils surestimes sur les produits intermittents). "
+            "A n'utiliser que sciemment."
+        ),
+    )
     return analyseur.parse_args(argv)
+
+
+def resoudre_watermark(sans_watermark: bool = False):
+    """Watermark a transmettre a `calculer_profils`, ou leve.
+
+    Rend `(watermark, flux)`. `watermark` vaut `None` UNIQUEMENT si l'ancien
+    comportement a ete demande explicitement.
+
+    Le refus est volontaire. Retomber en silence sur `watermark=None` ecrirait
+    dans la vraie table des profils calcules selon l'ancienne regle — donc
+    surestimes sur les produits intermittents — sans que rien ne les distingue
+    ensuite des profils corriges. Le meme raisonnement rend `--fin` obligatoire.
+    """
+    flux = flux_batch()
+    if sans_watermark:
+        return None, flux
+
+    watermark = watermark_batch()
+    if watermark is None:
+        raise SystemExit(
+            f"Aucun watermark pour le flux {flux!r} : le flux est inconnu de "
+            f"dbo.batch_agregation_etat, ou son watermark_date_op est NULL.\n"
+            "Sans borne de traitement, une periode absente ne peut pas etre "
+            "distinguee d'un vrai zero, et les profils seraient surestimes.\n"
+            "Verifiez MYWAFACASH_BATCH_FLUX, ou passez --sans-watermark pour "
+            "forcer sciemment l'ancien calcul."
+        )
+    return watermark, flux
 
 
 def main(argv=None) -> int:
@@ -98,12 +144,23 @@ def main(argv=None) -> int:
     args = analyser_arguments(argv)
 
     config = parametres()
-    fenetre = fenetre_historique(args.fin, args.semaines)
+    fenetre = fenetre_occurrences(args.fin, args.occurrences)
+    watermark, flux = resoudre_watermark(args.sans_watermark)
+
     print(f"Serveur : {config['serveur']}    Base : {config['base']}")
-    print(f"Fenetre historique : {fenetre}\n")
+    print(f"Fenetre historique : {fenetre}")
+    if watermark is None:
+        print(f"Flux : {flux}    Watermark : AUCUN (--sans-watermark)")
+        print("  ATTENTION : les periodes absentes ne sont PAS comptees comme "
+              "zero.\n  Les profils des produits intermittents sont "
+              "surestimes.\n")
+    else:
+        print(f"Flux : {flux}    Watermark : {watermark}\n")
 
     source = lire_monitoring(debut=fenetre.debut, fin=fenetre.fin)
-    profils, rapport = calculer_profils(source, fenetre=fenetre)
+    profils, rapport = calculer_profils(
+        source, fenetre=fenetre, watermark=watermark
+    )
 
     print(f"Lignes lues dans monitoring_activite_produits : {rapport.lignes_source}")
     print(f"Lignes retenues apres perimetre et maille     : {rapport.lignes_retenues}")

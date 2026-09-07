@@ -399,6 +399,29 @@ def fenetre_historique(
     return FenetreHistorique(debut=debut, fin=fin_ts, semaines=semaines)
 
 
+def fenetre_occurrences(
+    fin: pd.Timestamp | str,
+    nb_occurrences: int = NB_OCCURRENCES_DEFAUT,
+) -> FenetreHistorique:
+    """Fenetre couvrant ``nb_occurrences`` occurrences par cle de profil.
+
+    Exprime la fenetre dans l'unite METIER — le nombre d'observations qui
+    fonderont la moyenne de secours — la ou :func:`fenetre_historique` la dit en
+    semaines. Les deux rendent le MEME objet : la cle metier ne portant pas de
+    date, un profil retient exactement une periode par semaine, a chacune des
+    trois mailles. N semaines valent donc N occurrences, et la conversion est
+    l'identite.
+
+    Ce n'est pas une seconde definition de la fenetre : la construction reste
+    celle de :func:`fenetre_historique`, appelee ici. Le nombre d'occurrences
+    REELLEMENT retenues peut etre INFERIEUR a ``nb_occurrences`` — c'est le
+    propre de la regle de couverture : une occurrence non couverte par le
+    watermark est exclue, jamais comptee comme un zero. Voir
+    `RapportProfils.periodes_non_couvertes`.
+    """
+    return fenetre_historique(fin, semaines=nb_occurrences)
+
+
 # ---------------------------------------------------------------------------
 # Calcul
 # ---------------------------------------------------------------------------

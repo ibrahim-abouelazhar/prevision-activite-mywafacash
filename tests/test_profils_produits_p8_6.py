@@ -43,6 +43,7 @@ from src.data.profils_produits import (
     EcrivainProfils,
     calculer_profils,
     fenetre_historique,
+    perimetre_predictions_ml,
     perimetre_profils,
     type_jour_des_dates,
 )
@@ -214,12 +215,23 @@ def test_d_hors_perimetre_aucun_profil():
 
 
 def test_d2_perimetre_lu_dans_le_registre():
-    """Les 25 hors perimetre du registre reel n'ont AUCUNE maille de profil."""
-    perimetre = perimetre_profils()
+    """Le perimetre de PREVISION reste les 21 produits servis (P9-15).
+
+    Cette assertion portait sur `perimetre_profils()` jusqu'a P9-15, ou les deux
+    perimetres ont ete separes : le droit a un profil (46 produits, le profil
+    etant une valeur de secours) ne se confond plus avec le droit a une
+    prevision (21 produits servis). L'intention du test — « le perimetre ML est
+    LU dans le registre, jamais devine » — est conservee, sur la fonction qui
+    le porte desormais.
+    """
     from collections import Counter
 
+    perimetre = perimetre_predictions_ml()
     assert len(perimetre) == 21, "13 produits 15min + 5 heure + 3 jour"
     assert Counter(perimetre.values()) == {"15min": 13, "heure": 5, "jour": 3}
+
+    # Et le perimetre des PROFILS couvre bien tout le referentiel.
+    assert len(perimetre_profils()) == 46
 
 
 def test_d3_ligne_de_maille_incoherente_ecartee():
