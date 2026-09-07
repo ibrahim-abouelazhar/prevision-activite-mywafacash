@@ -297,15 +297,17 @@ def test_03b_le_reel_se_prolonge_a_zero_apres_le_watermark():
                               serait partiel — inchange depuis P9-7
         apres l'index cible   `0` : ces creneaux n'ont pas commence
 
-    Le creneau cible reste donc le seul trou de la serie, et il est voulu : un
-    comptage en cours n'est pas une mesure. C'est aussi la preuve que le zero
-    de P9-9 n'a pas ete applique en bloc a tout ce qui suit le watermark.
+    Le creneau cible porte desormais son zero PARTIEL — le batch a lu le debut
+    du creneau sans rien y compter — et la serie n'a donc plus de trou du tout
+    sur cette journee. Les deux zeros restent de natures differentes : celui de
+    la cible est une MESURE partielle, ceux qui suivent une deduction de
+    calendrier. Seule une periode ECOULEE non couverte donne encore `null`.
     """
     reponse = _creneau(_base_journee())
     serie = reponse["journee"]["reel_courant"]
     index = reponse["index_cible"]
-    # Le creneau cible lui-meme est en cours : son comptage serait PARTIEL.
-    assert serie[index] is None
+    # Le creneau cible est en cours : son comptage est PARTIEL, servi a zero.
+    assert serie[index] == 0
     # Tout ce qui SUIT n'a pas commence : zero, et aucun trou.
     assert all(v == 0 for v in serie[index + 1:])
     assert None not in serie[index + 1:]
@@ -588,24 +590,37 @@ def test_11f_une_prevision_refusee_ne_pose_aucun_point():
 # ---------------------------------------------------------------------------
 
 
-def test_12_reel_et_prediction_ne_se_chevauchent_jamais():
-    """Aucun index ne porte les deux : ce sont deux grandeurs distinctes."""
-    journee = _creneau(_base_journee())["journee"]
-    for reel, prevu in zip(journee["reel_courant"], journee["prediction"]):
+def test_12_reel_et_prediction_ne_se_chevauchent_qu_au_creneau_cible():
+    """Le SEUL index portant les deux grandeurs est le creneau cible.
+
+    L'invariant « jamais de chevauchement » datait du temps ou le creneau en
+    cours n'avait pas de reel. Depuis que ce creneau porte son comptage
+    partiel, il porte legitimement les deux : c'est exactement ce que la tuile
+    affiche cote a cote (reel partiel et prevision du meme creneau), et la
+    courbe doit en dire autant. Partout AILLEURS la separation demeure.
+    """
+    reponse = _creneau(_base_journee())
+    journee = reponse["journee"]
+    cible = reponse["index_cible"]
+    for index, (reel, prevu) in enumerate(
+        zip(journee["reel_courant"], journee["prediction"])
+    ):
+        if index == cible:
+            continue
         assert reel is None or prevu is None
 
 
 def test_12b_le_trou_entre_reel_et_prediction_n_est_pas_comble():
     """Le dernier reel et la prediction ne sont pas rendus adjacents.
 
-    L'API ne prolonge pas le reel jusqu'au creneau cible pour « fermer » la
-    courbe : le creneau cible est en cours, son reel est `null`, et cette
-    absence est precisement l'information a montrer.
+    L'API ne FABRIQUE toujours rien entre le dernier reel ecrit et la cible :
+    le creneau cible porte son propre comptage partiel — mesure sur la part
+    deja lue — et non une valeur extrapolee depuis le creneau precedent.
     """
     reponse = _creneau(_base_journee())
     journee = reponse["journee"]
     index = reponse["index_cible"]
-    assert journee["reel_courant"][index] is None
+    assert journee["reel_courant"][index] == 0
     assert journee["prediction"][index] == 611.84
 
 

@@ -718,12 +718,13 @@ def test_maille_heure_cible_le_creneau_contenant_le_watermark():
     assert reponse["creneau"]["heure_debut"] == "2026-05-04T12:00:00"
     assert len(reponse["historique"]) == 8
     # Aucune ligne n'est ecrite sur le creneau cible du JOUR observe (la
-    # fixture ne peuple que les 8 lundis precedents) : il n'y a donc aucun
-    # comptage partiel a servir, et le drapeau reste faux. C'est precisement le
-    # cas ou deduire le partiel de `traite_par_batch` — faux ici aussi — se
-    # tromperait.
-    assert reponse["reel_courant"] is None
-    assert reponse["reel_partiel"] is False
+    # fixture ne peuple que les 8 lundis precedents). Le creneau [12:00, 13:00[
+    # est EN COURS devant un watermark a 12:45 : le batch a donc lu la premiere
+    # moitie de l'heure sans y compter la moindre transaction. C'est un zero
+    # MESURE sur la part deja couverte, servi avec le drapeau partiel — et non
+    # plus un `null`. La regle vaut a la maille heure comme a 15 min (R3).
+    assert reponse["reel_courant"] == 0
+    assert reponse["reel_partiel"] is True
 
 
 def test_maille_heure_sert_le_comptage_partiel_de_l_heure_en_cours():
@@ -749,17 +750,22 @@ def test_maille_heure_sert_le_comptage_partiel_de_l_heure_en_cours():
 
 
 def test_le_drapeau_partiel_reste_faux_sans_ligne_ecrite():
-    """Un `0` mesure et un `null` ne sont JAMAIS annonces comme partiels.
+    """Un `0` DEFINITIF et un `null` ne sont jamais annonces comme partiels.
 
-    Le drapeau qualifie une valeur SERVIE depuis une ligne. Un zero fabrique
-    (batch ayant couvert la periode sans rien compter) est une mesure complete ;
-    une absence n'est pas un comptage du tout. Ni l'un ni l'autre n'est partiel.
+    Le drapeau qualifie une valeur encore susceptible de MONTER. Un zero
+    mesure sur une periode entierement couverte par le batch est definitif ;
+    une absence d'information n'est pas un comptage du tout. Ni l'un ni l'autre
+    n'est partiel.
+
+    A distinguer du zero PARTIEL de la periode en cours, qui porte lui le
+    drapeau — voir `test_en_cours_sans_ligne_sert_zero_partiel`.
     """
-    # Creneau traite, aucune ligne -> 0 mesure, non partiel. Le watermark est
-    # place a MINUIT du lendemain : c'est le seul instant ou le creneau cible
-    # designe par `slot_cible` — toujours le premier NON traite — tombe sur une
-    # journee entierement close. A 12:45, la cible serait [12:45, 13:00[, encore
-    # ouverte, et son reel vaudrait `null` et non `0`.
+    # Creneau traite, aucune ligne -> 0 mesure DEFINITIF, non partiel. Le
+    # watermark est place a MINUIT du lendemain : c'est le seul instant ou le
+    # creneau cible designe par `slot_cible` — toujours le premier NON traite —
+    # tombe sur une journee entierement close. A 12:45, la cible serait
+    # [12:45, 13:00[, encore ouverte : son reel vaudrait `0` lui aussi, mais
+    # avec `reel_partiel` leve.
     zero = construire_creneau(
         P_15MIN, date=LUNDI,
         fabrique_connexion=BaseDouble(
@@ -852,3 +858,187 @@ def test_route_date_facultative():
     reponse = app.test_client().get(f"/api/creneau?produit_id={P_15MIN}")
     assert reponse.status_code == 200
     assert reponse.get_json()["date_plage"] == "2026-05-04"
+
+
+# ---------------------------------------------------------------------------
+# Zero PARTIEL sur la periode EN COURS (evolution de la regle metier)
+# ---------------------------------------------------------------------------
+#
+# Regle : une periode EN COURS dont le DEBUT est couvert par le watermark et
+# qui ne porte AUCUNE ligne d'agregation vaut `0`, drapeau partiel leve.
+#
+# Motif : la table `monitoring_activite_produits` est SPARSE — le batch n'y
+# ecrit que les couples ayant au moins une transaction, et n'emet jamais de
+# ligne a zero. L'absence de ligne sur un creneau dont le debut est deja lu
+# n'est donc pas une ignorance : c'est la mesure « rien pour l'instant ».
+# Avant cette regle, un produit CREUX affichait `null` la ou un produit DENSE
+# montrait deja son comptage partiel, au meme instant — une difference de
+# densite qui se lisait a l'ecran comme une difference de sante.
+#
+# Ce qui ne change PAS : une periode que le watermark ne couvre pas du tout
+# reste `null`. Le zero n'est jamais deduit du simple fait qu'une ligne manque.
+
+#: Watermark au MILIEU du creneau [12:45, 13:00[ — la situation du scenario de
+#: demonstration a 13:05 sur [13:00, 13:15[. Le creneau cible est alors EN
+#: COURS : son debut est lu, sa fin ne l'est pas.
+WATERMARK_MILIEU = dt.datetime(2026, 5, 4, 12, 50)
+SLOT_EN_COURS = 52  # [12:45, 13:00[
+
+
+def _base_en_cours(lignes_du_jour=(), watermark=WATERMARK_MILIEU):
+    """Les 8 lundis precedents peuples, le jour observe laisse au choix."""
+    reel = [
+        ligne_reel(P_15MIN, jour, SLOT_EN_COURS, 10)
+        for jour in _dates_lundi()
+    ] + list(lignes_du_jour)
+    return BaseDouble(reel=reel, etat_batch=[etat(watermark)]).fabrique()
+
+
+def test_en_cours_sans_ligne_sert_zero_partiel():
+    """A. En cours + aucune ligne + debut couvert -> 0, partiel.
+
+    C'est le cas des produits CREUX du scenario (versement tiers, les deux
+    Confrere) : aucune transaction entre 13:00 et le watermark, donc aucune
+    ligne ecrite, alors que la periode est bel et bien mesuree.
+    """
+    reponse = construire_creneau(P_15MIN, fabrique_connexion=_base_en_cours())
+    assert reponse["creneau"]["plage_horaire_id"] == SLOT_EN_COURS
+    assert reponse["creneau"]["traite_par_batch"] is False
+    assert reponse["reel_courant"] == 0
+    assert reponse["reel_partiel"] is True
+
+
+def test_en_cours_avec_ligne_sert_la_valeur_partielle():
+    """B. En cours + ligne presente -> valeur cumulative, partiel.
+
+    Branche inchangee : elle doit continuer de primer sur le zero de A.
+    """
+    reponse = construire_creneau(
+        P_15MIN,
+        fabrique_connexion=_base_en_cours(
+            [ligne_reel(P_15MIN, LUNDI, SLOT_EN_COURS, 3)]
+        ),
+    )
+    assert reponse["reel_courant"] == 3
+    assert reponse["reel_partiel"] is True
+
+
+def test_le_zero_partiel_monte_quand_l_agregation_apparait():
+    """C. 0 -> 3 -> 8 -> 8 : le scenario exact de la demande.
+
+    Rien n'est conserve entre deux appels : la valeur servie est a chaque fois
+    relue. La progression est donc une propriete de la regle, pas d'un etat.
+    """
+    # 13:05 (ici 12:50) — le batch a lu le debut du creneau, rien compte.
+    a = construire_creneau(P_15MIN, fabrique_connexion=_base_en_cours())
+    assert (a["reel_courant"], a["reel_partiel"]) == (0, True)
+
+    # 13:08 — une premiere agregation apparait, cumul 3.
+    b = construire_creneau(
+        P_15MIN,
+        fabrique_connexion=_base_en_cours(
+            [ligne_reel(P_15MIN, LUNDI, SLOT_EN_COURS, 3)],
+            watermark=dt.datetime(2026, 5, 4, 12, 53),
+        ),
+    )
+    assert (b["reel_courant"], b["reel_partiel"]) == (3, True)
+
+    # 13:10 — le cumul monte a 8, toujours partiel.
+    c = construire_creneau(
+        P_15MIN,
+        fabrique_connexion=_base_en_cours(
+            [ligne_reel(P_15MIN, LUNDI, SLOT_EN_COURS, 8)],
+            watermark=dt.datetime(2026, 5, 4, 12, 55),
+        ),
+    )
+    assert (c["reel_courant"], c["reel_partiel"]) == (8, True)
+
+    # 13:15 — creneau CLOS et traite : la meme valeur devient definitive.
+    d = construire_creneau(
+        P_15MIN, date=LUNDI, plage_horaire_id=SLOT_EN_COURS,
+        fabrique_connexion=_base_en_cours(
+            [ligne_reel(P_15MIN, LUNDI, SLOT_EN_COURS, 8)],
+            watermark=dt.datetime(2026, 5, 4, 13, 0),
+        ),
+    )
+    assert (d["reel_courant"], d["reel_partiel"]) == (8, False)
+
+
+def test_periode_close_sans_transaction_vaut_zero_definitif():
+    """D. Periode terminee ET traitee, aucune ligne -> 0 DEFINITIF.
+
+    Le drapeau retombe : cette valeur ne montera plus.
+    """
+    reponse = construire_creneau(
+        P_15MIN, date=LUNDI, plage_horaire_id=SLOT_EN_COURS,
+        fabrique_connexion=_base_en_cours(
+            watermark=dt.datetime(2026, 5, 4, 13, 0)
+        ),
+    )
+    assert reponse["reel_courant"] == 0
+    assert reponse["reel_partiel"] is False
+
+
+def test_periode_non_couverte_reste_null_jamais_zero():
+    """E. Le garde-fou : hors couverture du watermark -> `None`, jamais 0.
+
+    Watermark tres ancien devant une date bien posterieure. La periode a pu
+    avoir lieu et contenir des transactions que personne n'a comptees ; un `0`
+    l'affirmerait vide et masquerait un batch en panne.
+    """
+    reponse = construire_creneau(
+        P_15MIN, date=LUNDI, plage_horaire_id=SLOT_EN_COURS,
+        fabrique_connexion=BaseDouble(
+            reel=[], etat_batch=[etat(dt.datetime(2026, 1, 1, 0, 0))]
+        ).fabrique(),
+    )
+    assert reponse["reel_courant"] is None
+    assert reponse["reel_partiel"] is False
+
+
+def test_zero_partiel_a_la_maille_jour():
+    """R3 : la regle vaut aussi a la maille JOUR.
+
+    Journee [00:00, lendemain 00:00[ en cours, aucune ligne ecrite -> 0
+    partiel, et non `null`.
+    """
+    reponse = construire_creneau(
+        P_JOUR,
+        fabrique_connexion=BaseDouble(
+            reel=[ligne_reel(P_JOUR, jour, None, 5, niveau="jour")
+                  for jour in _dates_lundi()],
+            etat_batch=[etat(WATERMARK_MILIEU)],
+        ).fabrique(),
+    )
+    assert reponse["niveau_agregation"] == "jour"
+    assert reponse["reel_courant"] == 0
+    assert reponse["reel_partiel"] is True
+
+
+def test_la_courbe_journee_et_la_tuile_saccordent(monkeypatch):
+    """R1 : `journee.reel_courant` au creneau cible == `reel_courant`.
+
+    C'est l'invariant qui motivait l'alignement de `serie_journee` : deux vues
+    du MEME creneau ne peuvent pas en donner deux lectures differentes. Sans
+    lui, la tuile afficherait `0*` en face d'un trou dans la courbe.
+    """
+    for lignes in ((), [ligne_reel(P_15MIN, LUNDI, SLOT_EN_COURS, 3)]):
+        reponse = construire_creneau(
+            P_15MIN, fabrique_connexion=_base_en_cours(lignes)
+        )
+        index = reponse["index_cible"]
+        assert reponse["journee"]["reel_courant"][index] == reponse["reel_courant"]
+
+
+def test_non_regression_prediction_profil_historique_intacts():
+    """F. La regle ne touche QUE `reel_courant` / `reel_partiel`.
+
+    Prediction, profil, historique et MM4 sont relus par des chemins distincts
+    et doivent etre bit pour bit ce qu'ils etaient.
+    """
+    reponse = _creneau(_base_complete())
+    assert len(reponse["historique"]) == 8
+    assert [h["reel"] for h in reponse["historique"]] == [
+        10, 20, 30, 40, 50, 60, 70, 80
+    ]
+    assert reponse["historique"][-1]["moyenne_mobile_4s"] == pytest.approx(55.0)

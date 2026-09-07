@@ -879,18 +879,23 @@ def serie_journee(
         futur                       -> 0      (pas encore commence : rien n'a pu
                                               se produire, c'est une certitude
                                               de calendrier, pas une mesure)
-        ligne presente ET traitee   -> valeur
-        ligne presente NON traitee  -> None   (comptage PARTIEL, pas une mesure)
+        ligne presente              -> valeur (definitive si traitee, PARTIELLE
+                                              sinon — dans les deux cas c'est
+                                              la derniere valeur connue)
         absente ET traitee          -> 0      (le batch a couvert, il n'a rien vu)
+        absente ET en cours         -> 0      (le batch a lu le debut du creneau
+                                              sans rien y compter : mesure
+                                              partielle a zero)
         absente et NON traitee      -> None   (le batch n'a rien dit)
 
-    La premiere branche est la SEULE a avoir change en P9-9, et le motif est
-    une distinction, pas un assouplissement : un creneau FUTUR n'a pas encore
-    commence, donc aucune transaction ne peut lui etre imputee A CET INSTANT.
-    Le zero y est deductible du calendrier seul, sans rien lire en base. Les
-    deux autres `None` — comptage partiel, et periode non couverte par le batch
-    — restent des `None` : ils disent une IGNORANCE sur une periode qui, elle,
-    a bien eu lieu, et aucun raisonnement de calendrier ne peut la lever.
+    Les deux branches « en cours » sont celles qui ont change avec la nouvelle
+    regle metier, et elles ont le meme motif : la courbe et la TUILE du meme
+    creneau doivent porter le meme reel. Servir `None` ici pendant que
+    `construire_creneau` sert un comptage partiel ferait diverger deux vues du
+    meme instant — un trou dans la courbe en face du chiffre qui l'affiche.
+
+    Le dernier `None` demeure : une periode ECOULEE dont le batch n'a rien dit
+    reste une ignorance, qu'aucun raisonnement de calendrier ne peut lever.
 
     Consequence d'affichage voulue : la courbe du reel ne s'interrompt plus au
     watermark, elle se prolonge a zero sur les creneaux a venir. Elle
@@ -922,9 +927,27 @@ def serie_journee(
             continue
         traitee = est_traitee(debut, fin, date_plage, niveau, marque)
         if ligne is not None:
-            valeurs.append(int(ligne["nb_transactions"]) if traitee else None)
+            # Une ligne NON traitee est un comptage partiel. La courbe de la
+            # journee sert desormais cette valeur au lieu de `None`, pour la
+            # meme raison que la tuile : c'est la derniere valeur connue, et
+            # l'interrompre ferait diverger la courbe du chiffre affiche juste
+            # a cote pour le MEME creneau.
+            valeurs.append(int(ligne["nb_transactions"]))
+        elif traitee:
+            valeurs.append(0)
+        elif (
+            disponibilite(debut, fin, date_plage, niveau, marque) == DISPO_EN_COURS
+            and bornes_periode(debut, fin, date_plage, niveau)[0] < marque
+        ):
+            # Meme regle que `construire_creneau`, borne STRICTE comprise : le
+            # watermark pose exactement sur le debut n'a rien parcouru du
+            # creneau, et ne fonde donc aucun zero. Aligner les deux est le
+            # point de R1 : la tuile et la courbe decrivent le meme creneau,
+            # elles ne peuvent pas en donner deux lectures differentes au meme
+            # instant.
+            valeurs.append(0)
         else:
-            valeurs.append(0 if traitee else None)
+            valeurs.append(None)
     return valeurs
 
 
@@ -1223,9 +1246,47 @@ def construire_creneau(
         # compte. Inchange — le `0` reste conditionne au watermark, jamais au
         # simple fait qu'une ligne manque.
         reel_courant = 0
+    elif (
+        dispo == DISPO_EN_COURS
+        and bornes_periode(debut, fin, date_cible, niveau_effectif)[0] < marque
+    ):
+        # Periode EN COURS dont le debut est STRICTEMENT depasse par le
+        # watermark, sans ligne ecrite. `disponibilite` rend `en_cours` des
+        # que `debut <= watermark`, ce qui inclut le watermark pose EXACTEMENT
+        # sur la borne de debut : la periode lue vaut alors zero seconde, le
+        # batch n'en a rien vu, et un `0` y serait une affirmation sans mesure.
+        # D'ou l'inegalite STRICTE : il faut qu'une part reelle du creneau ait
+        # ete parcourue pour que l'absence de ligne devienne informative.
+        #
+        # Les bornes passent par `bornes_periode` et non par `debut` brut : a
+        # la maille `jour`, `bornes_slot` rend `(None, None)` — la journee n'a
+        # pas de bornes STOCKEES — et seule cette reconstruction donne le
+        # `[00:00, lendemain 00:00[` sur lequel `disponibilite` et
+        # `est_traitee` raisonnent deja. Comparer `debut` directement ferait
+        # echouer la regle a la maille jour (R3).
+        #
+        # Le batch a donc effectivement lu l'intervalle [debut, watermark] et
+        # n'y a compte aucune transaction.
+        #
+        # C'est une MESURE partielle a zero, pas une ignorance — et c'est la
+        # seule situation ou l'absence de ligne est informative. La table
+        # etant sparse (le batch n'ecrit jamais de zero), un produit creux
+        # n'avait ici aucun moyen d'exister : il affichait `null` la ou un
+        # produit dense montrait deja son comptage partiel, au meme instant.
+        #
+        # Le drapeau `reel_partiel` reste leve : ce zero CONTINUERA de monter
+        # si des transactions surviennent avant la cloture. Des qu'une ligne
+        # est ecrite, la branche `ligne_courante is not None` ci-dessus reprend
+        # la main et sert la valeur cumulative — la transition 0 -> valeur est
+        # donc automatique, sans etat conserve nulle part.
+        reel_courant = 0
+        reel_partiel = True
     else:
-        # Le batch n'a rien dit de ce creneau : absence d'information, pas
-        # absence de transactions. Inchange.
+        # Le batch n'a rien dit de cette periode, et elle n'est pas en cours :
+        # periode ECOULEE que le batch n'a pas atteinte, ou date posterieure a
+        # la journee du watermark. Absence d'information, pas absence de
+        # transactions. Inchange — c'est le `null` que la regle metier
+        # conserve explicitement.
         reel_courant = None
 
     # --- l'axe de la JOURNEE et ses quatre series (P9-7) --------------------
