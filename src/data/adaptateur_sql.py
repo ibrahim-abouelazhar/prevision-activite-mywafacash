@@ -366,7 +366,8 @@ def adapter_source_sql(
         (``Predicteur(historique=...)``).
     referentiel : pandas.DataFrame, optional
         Referentiel ``produit_id -> produit`` deja charge. ``None`` le lit
-        depuis `data/referentiel/produits.csv`.
+        via :func:`src.data.referentiel_produits.charger_referentiel_produits`
+        (``dbo.ref_produits``, repli `data/referentiel/produits.csv`).
     verifier_registre : bool, default True
         Controle que le referentiel couvre exactement le registre de routage,
         et renseigne les produits hors perimetre du rapport.
