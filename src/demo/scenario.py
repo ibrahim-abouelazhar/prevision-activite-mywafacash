@@ -289,11 +289,43 @@ class ScenarioDemo:
                 scenario,
                 debut,
             )
-        elif existant != debut and not forcer:
+        elif existant != debut:
+            if not forcer:
+                raise ScenarioInvalide(
+                    f"Le flux {scenario!r} porte deja un watermark a {existant}, "
+                    f"different du depart demande ({debut}). Un `reset` remet le "
+                    "flux a zero ; `--forcer` passe outre."
+                )
+            # `--forcer` REPOSE le watermark, il ne se contente pas de taire le
+            # refus. Sans cette ecriture, `start` rendait la main sur un flux
+            # reste a l'ancienne borne — ou, apres un `reset`, sans borne du
+            # tout : le premier batch lisait alors `]None, T]`, c'est-a-dire
+            # l'historique entier au lieu de sa tranche.
+            ecrivain.ecrire_etat(scenario, debut, 0, 0)
+            logger.warning(
+                "Watermark du flux %r REPOSE de %s a %s (--forcer).",
+                scenario,
+                existant,
+                debut,
+            )
+
+        # FILET DE SECURITE. Les trois branches ci-dessus sont censees laisser
+        # le flux amorce a `debut` ; on le CONSTATE en base plutot que de le
+        # supposer. Un `start` qui rend la main sans watermark est le pire des
+        # etats : il ne signale rien, et c'est le batch qui paie l'addition en
+        # relisant tout l'historique.
+        #
+        # La comparaison tolere l'arrondi a la SECONDE, et rien de plus :
+        # `watermark_date_op` est un `datetime2(0)`, donc un `debut` porteur de
+        # fractions de seconde ne peut pas se relire a l'identique. Exiger
+        # l'egalite stricte ferait echouer un amorcage pourtant reussi.
+        verifie, _row = ecrivain.lire_etat(scenario)
+        if verifie is None or verifie != debut.floor("s"):
             raise ScenarioInvalide(
-                f"Le flux {scenario!r} porte deja un watermark a {existant}, "
-                f"different du depart demande ({debut}). Un `reset` remet le "
-                "flux a zero ; `--forcer` passe outre."
+                f"REFUS : le watermark du flux {scenario!r} n'a pas ete pose a "
+                f"{debut} (relu en base : {verifie}). Le batch lirait "
+                "]None, T] et relirait tout l'historique au lieu de sa tranche. "
+                "Le scenario ne demarre pas dans cet etat."
             )
 
         self._etat = EtatScenario(
