@@ -170,10 +170,12 @@
 
     /** Nombre affichable : arrondi D'AFFICHAGE uniquement.
      *  L'API transmet la prediction non arrondie (contrat §20.2) ; l'arrondi
-     *  est une decision d'ecran et ne modifie aucune donnee stockee. */
+     *  est une decision d'ecran et ne modifie aucune donnee stockee. Les
+     *  valeurs affichees representent un nombre de transactions : elles sont
+     *  arrondies a l'entier le plus proche (Math.round), jamais tronquees. */
     function nombreAffiche(valeur) {
         if (estAbsent(valeur)) { return "—"; }
-        return Number(valeur).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+        return Math.round(Number(valeur)).toLocaleString("fr-FR");
     }
 
     // --------------------------------------------------------------- ETATS
@@ -749,7 +751,9 @@
         // Prediction : recopiee, jamais fabriquee. Un statut de refus est
         // affiche avec son motif plutot que masque derriere un tiret muet.
         const prediction = donnees.prediction || {};
-        elements.creneauPrediction.textContent = nombreAffiche(prediction.value);
+        elements.creneauPrediction.textContent = estAbsent(prediction.value)
+            ? nombreAffiche(prediction.value)
+            : `${nombreAffiche(prediction.value)} transactions`;
         if (!estAbsent(prediction.statut) && prediction.statut !== "ok") {
             elements.creneauPredictionNote.textContent =
                 `Prévision ${prediction.statut}${prediction.message ? " — " + prediction.message : ""}`;
