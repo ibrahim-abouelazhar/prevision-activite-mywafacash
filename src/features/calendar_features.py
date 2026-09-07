@@ -72,18 +72,203 @@ def charger_classes_evenements(chemin: str | Path = CHEMIN_CLASSES) -> pd.DataFr
     return table
 
 
-def charger_tarification(chemin: str | Path = CHEMIN_TARIFICATION) -> pd.DataFrame:
-    """Regimes tarifaires, avec ``date_fin`` vide pour un regime en cours."""
+def _produits_du_referentiel() -> set[str]:
+    """Libelles connus, lus par le mecanisme EXISTANT du projet.
+
+    Aucune seconde source de verite n'est creee ici :
+    :func:`src.data.referentiel_produits.charger_referentiel_produits` reste
+    l'unique lecteur, avec sa source SQL (``dbo.ref_produits``) et son repli
+    CSV. L'import est TARDIF pour que `calendar_features` ne prenne pas de
+    dependance de module a la couche de donnees au simple import.
+    """
+    from src.data.referentiel_produits import COLONNE_PRODUIT as COLONNE_LIBELLE
+    from src.data.referentiel_produits import charger_referentiel_produits
+    from src.inference.exceptions import DonneesInvalides
+
+    try:
+        return set(charger_referentiel_produits()[COLONNE_LIBELLE].astype(str))
+    except DonneesInvalides as erreur:
+        # `DonneesInvalides` n'est pas une `ValueError` : on la traduit, pour
+        # que l'appelant n'ait pas a connaitre les exceptions du moteur
+        # d'inference juste pour charger un referentiel tarifaire.
+        raise ValueError(
+            f"Referentiel produits illisible, impossible de valider les "
+            f"produits de la tarification : {erreur}"
+        ) from erreur
+
+
+def _lignes(masque: pd.Series) -> list[int]:
+    """Numeros de ligne DANS LE CSV (l'en-tete est la ligne 1)."""
+    return [int(i) + 2 for i in masque[masque].index]
+
+
+def charger_tarification(
+    chemin: str | Path = CHEMIN_TARIFICATION,
+    *,
+    produits_connus: set[str] | None = None,
+) -> pd.DataFrame:
+    """Regimes tarifaires, avec ``date_fin`` vide pour un regime en cours.
+
+    Ce que ce chargeur REFUSE, et pourquoi il le refuse ici
+    -------------------------------------------------------
+    Le referentiel tarifaire ne produit pas un rapport : il produit DEUX des
+    features servies au modele gele, ``regime_tarifaire`` (categorielle a
+    modalites figees dans l'artefact) et ``jours_depuis_bascule``. Une ligne
+    invalide ne provoque donc pas une erreur visible en aval — elle produit un
+    VECTEUR FAUX, accepte sans bruit par LightGBM.
+
+    Le cas le plus insidieux est la ``date_debut`` vide : elle devenait un
+    ``NaT``, et ``date.between(NaT, fin)`` est faux partout. Le regime ne
+    s'appliquait alors JAMAIS, le produit retombait en ``sans_objet``, et rien
+    ne le signalait. C'est la raison d'etre de ces controles : transformer un
+    silence en refus.
+
+    Parameters
+    ----------
+    chemin : chemin du CSV versionne.
+    produits_connus : libelles admis. ``None`` les lit par le mecanisme
+        existant du projet (:func:`_produits_du_referentiel`). Le parametre
+        existe pour les tests et pour un appelant qui tient deja le referentiel
+        en main : il evite une relecture, il ne cree pas de seconde source.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Colonnes ``produit``, ``date_debut`` (datetime64), ``date_fin``
+        (datetime64, ``NaT`` = regime en cours), ``regime_tarifaire``. Ni le
+        contenu ni l'ordre des lignes ne sont modifies par les controles.
+
+    Raises
+    ------
+    ValueError
+        Regime inconnu, ``date_debut`` manquante, ``produit`` manquant / vide /
+        fait d'espaces, produit absent du referentiel, ``date_fin`` anterieure
+        a ``date_debut``, doublon exact, chevauchement de deux periodes d'un
+        meme produit, ou deux periodes ouvertes pour un meme produit.
+    """
     table = pd.read_csv(chemin, sep=";", encoding="utf-8", dtype="string")
+
+    # --- produit : present, non vide -------------------------------------
+    # Controle place AVANT le parsing des dates : un message qui designe une
+    # ligne par son produit est inutilisable si la ligne n'en porte pas.
+    absents = table["produit"].isna()
+    if absents.any():
+        raise ValueError(
+            f"{chemin} : 'produit' manquant sur la/les ligne(s) {_lignes(absents)}."
+        )
+    vides = table["produit"].str.strip() == ""
+    if vides.any():
+        raise ValueError(
+            f"{chemin} : 'produit' vide ou fait d'espaces sur la/les ligne(s) "
+            f"{_lignes(vides)}."
+        )
+
+    # --- dates ------------------------------------------------------------
+    # `date_debut` est OBLIGATOIRE. Sans `errors="coerce"`, une date MAL
+    # FORMATEE levait deja ; c'est la date ABSENTE qui passait, en devenant NaT.
     table["date_debut"] = pd.to_datetime(table["date_debut"], format="%Y-%m-%d")
-    table["date_fin"] = pd.to_datetime(table["date_fin"], format="%Y-%m-%d", errors="coerce")
+    sans_debut = table["date_debut"].isna()
+    if sans_debut.any():
+        raise ValueError(
+            f"{chemin} : 'date_debut' manquante sur la/les ligne(s) "
+            f"{_lignes(sans_debut)}. Une date de debut vide donnerait un regime "
+            f"qui ne s'applique jamais, sans erreur."
+        )
+
+    # `date_fin` vide reste AUTORISEE : c'est la convention du referentiel pour
+    # « regime en cours », et `ajouter_regime_tarifaire` la traduit en
+    # `resultat["date"].max()`. Le `errors="coerce"` est conserve tel quel.
+    table["date_fin"] = pd.to_datetime(
+        table["date_fin"], format="%Y-%m-%d", errors="coerce"
+    )
+
+    inversees = table["date_fin"].notna() & (table["date_fin"] < table["date_debut"])
+    if inversees.any():
+        raise ValueError(
+            f"{chemin} : 'date_fin' anterieure a 'date_debut' sur la/les "
+            f"ligne(s) {_lignes(inversees)}."
+        )
+
+    # --- regime : controle historique, INCHANGE ---------------------------
     inconnus = set(table["regime_tarifaire"]) - set(REGIMES_TARIFAIRES)
     if inconnus:
         raise ValueError(
             f"Regimes inconnus dans {chemin} : {sorted(inconnus)}. "
             f"Valeurs admises : {list(REGIMES_TARIFAIRES)}"
         )
+
+    # --- produit connu du referentiel -------------------------------------
+    connus = (
+        _produits_du_referentiel() if produits_connus is None else set(produits_connus)
+    )
+    orphelins = sorted(set(table["produit"].astype(str)) - connus)
+    if orphelins:
+        raise ValueError(
+            f"{chemin} : produit(s) absent(s) du referentiel produits : "
+            f"{orphelins}. Un libelle qui ne correspond a aucun produit ne "
+            f"serait jamais applique, et son regime resterait sans effet."
+        )
+
+    # --- doublon exact de periode -----------------------------------------
+    cle = ["produit", "date_debut", "date_fin", "regime_tarifaire"]
+    doublons = table.duplicated(subset=cle, keep=False)
+    if doublons.any():
+        raise ValueError(
+            f"{chemin} : periode(s) strictement dupliquee(s) sur la/les "
+            f"ligne(s) {_lignes(doublons)}."
+        )
+
+    _verifier_periodes(table, chemin)
     return table
+
+
+def _verifier_periodes(table: pd.DataFrame, chemin: str | Path) -> None:
+    """Chevauchements et periodes ouvertes multiples, PRODUIT PAR PRODUIT.
+
+    Deux produits peuvent parfaitement partager une meme fenetre de temps : la
+    contrainte ne porte que sur les periodes d'un MEME produit, dont une seule
+    doit s'appliquer a une date donnee. Deux periodes qui se recouvrent
+    rendraient le regime dependant de l'ORDRE DES LIGNES, puisque
+    `ajouter_regime_tarifaire` ecrit en boucle et que la derniere ecriture
+    gagne — un referentiel dont le sens depend de son ordre de lecture n'est
+    pas un referentiel.
+    """
+    for produit, groupe in table.groupby("produit", sort=True):
+        ouvertes = groupe["date_fin"].isna()
+        if int(ouvertes.sum()) > 1:
+            raise ValueError(
+                f"{chemin} : {produit!r} porte {int(ouvertes.sum())} periodes "
+                f"ouvertes (date_fin vide), lignes {_lignes(ouvertes)}. Un seul "
+                f"regime peut etre en cours a la fois."
+            )
+
+        # Une periode ouverte s'etend jusqu'a l'infini : `Timestamp.max` la
+        # represente ICI, uniquement pour comparer des bornes. Rien de cette
+        # valeur ne sort de cette fonction.
+        bornes = sorted(
+            (
+                ligne.date_debut,
+                ligne.date_fin if pd.notna(ligne.date_fin) else pd.Timestamp.max,
+                indice,
+            )
+            for indice, ligne in zip(groupe.index, groupe.itertuples())
+        )
+
+        def _borne(valeur: pd.Timestamp) -> str:
+            return "(en cours)" if valeur == pd.Timestamp.max else str(valeur.date())
+
+        for (debut_a, fin_a, i_a), (debut_b, fin_b, i_b) in zip(bornes, bornes[1:]):
+            # `<=` et non `<` : deux periodes qui partagent ne serait-ce qu'une
+            # journee se chevauchent deja. Les periodes CONTIGUES — la suivante
+            # commence le LENDEMAIN de la fin de la precedente — restent
+            # valides : c'est exactement la forme du referentiel reel.
+            if debut_b <= fin_a:
+                raise ValueError(
+                    f"{chemin} : {produit!r} a deux periodes qui se chevauchent, "
+                    f"lignes {i_a + 2} et {i_b + 2} "
+                    f"({debut_a.date()} -> {_borne(fin_a)} et "
+                    f"{debut_b.date()} -> {_borne(fin_b)})."
+                )
 
 
 # --- a) Variables individuelles ----------------------------------------------
