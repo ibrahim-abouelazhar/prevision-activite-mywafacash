@@ -301,3 +301,205 @@ class TestChargementReferentiel:
         for cle in ("feries_civils", "feries_religieux"):
             chemin = Path(config["chemins"][cle])
             assert "raw" not in chemin.parts
+
+
+class TestNomEtDoublonsExacts:
+    """Validation du `nom` et refus du doublon exact.
+
+    Deux trous relevés à l'audit du calendrier, et qui n'étaient rattrapés par
+    aucun autre contrôle : un événement anonyme passait, et une ligne dupliquée
+    aussi.
+
+    Un nom manquant n'est pas anodin : c'est PAR LE NOM que
+    `calendar_features` reconnaît le Ramadan et les deux Aïds, et que
+    `classes_evenements.csv` attribue une classe d'intensité. Un férié anonyme
+    aurait quand même compté comme férié et serait tombé dans `effet_nul` par le
+    défaut du `.get()` — silencieusement.
+
+    Ces tests vérifient AUSSI ce que la correction ne doit pas faire : le
+    calendrier réel reste accepté à l'identique, `source` reste optionnelle, et
+    un même nom porté par deux dates différentes reste valide (le cas normal —
+    « Nouvel An » figure une fois par année couverte).
+    """
+
+    EN_TETE = "nom;date_debut;date_fin;type;source"
+    LIGNE_VALIDE = "Nouvel An;2025-01-01;2025-01-01;ferie_chome;source bidon"
+
+    def _fichier(self, tmp_path, *lignes):
+        fichier = tmp_path / "faux.csv"
+        fichier.write_text(
+            "\n".join([self.EN_TETE, self.LIGNE_VALIDE, *lignes]) + "\n",
+            encoding="utf-8",
+        )
+        return fichier
+
+    # --- 1 à 3 : le nom ---------------------------------------------------
+
+    def test_nom_manquant_leve_valueerror(self, tmp_path):
+        """Champ absent : pandas le lit `pd.NA` (le fichier est chargé en
+        `dtype="string"`, donc il ne devient jamais la chaîne 'nan')."""
+        fichier = self._fichier(tmp_path, ";2025-02-01;2025-02-01;ferie_chome;bidon")
+        with pytest.raises(ValueError, match="nom manquant"):
+            charger_feries(fichier)
+
+    @pytest.mark.parametrize("sentinelle", ["nan", "NaN", "NA", "N/A", "null"])
+    def test_nom_sentinelle_pandas_leve_valueerror(self, tmp_path, sentinelle):
+        """Ces cinq écritures figurent dans `na_values` par défaut de pandas :
+        après lecture, elles sont indiscernables d'un champ absent."""
+        fichier = self._fichier(
+            tmp_path, f"{sentinelle};2025-02-01;2025-02-01;ferie_chome;bidon"
+        )
+        with pytest.raises(ValueError, match="nom manquant"):
+            charger_feries(fichier)
+
+    def test_nom_vide_leve_valueerror(self, tmp_path):
+        """Une cellule présente mais vide, écrite comme une chaîne vide `""`.
+
+        Elle est REJETÉE — c'est ce qui compte — mais par la branche « manquant »
+        et non par la branche « vide » : pandas traite la chaîne vide entre
+        guillemets exactement comme un champ absent, et rend `pd.NA` dans les
+        deux cas. Le test l'accepte donc sous l'un ou l'autre motif plutôt que
+        de prétendre distinguer deux états que le format ne distingue pas. Le
+        cas réellement vide sans être NA est celui des espaces seuls, couvert
+        par le test suivant.
+        """
+        fichier = self._fichier(
+            tmp_path, '"";2025-02-01;2025-02-01;ferie_chome;bidon'
+        )
+        with pytest.raises(ValueError, match="nom manquant|nom vide"):
+            charger_feries(fichier)
+
+    def test_nom_fait_d_espaces_leve_valueerror(self, tmp_path):
+        """Le cas qu'aucun autre contrôle n'attrape : ce nom est unique, non
+        nul, de longueur non nulle — et ne désigne pourtant rien."""
+        fichier = self._fichier(tmp_path, "   ;2025-02-01;2025-02-01;ferie_chome;bidon")
+        with pytest.raises(ValueError, match="nom vide"):
+            charger_feries(fichier)
+
+    def test_le_message_nomme_la_date_fautive(self, tmp_path):
+        """Un refus doit dire OÙ, sinon il faut relire le fichier à la main."""
+        fichier = self._fichier(tmp_path, "   ;2025-02-01;2025-02-01;ferie_chome;bidon")
+        with pytest.raises(ValueError, match="2025-02-01"):
+            charger_feries(fichier)
+
+    # --- 4 : le doublon exact ---------------------------------------------
+
+    def test_doublon_exact_du_triplet_leve_valueerror(self, tmp_path):
+        fichier = self._fichier(tmp_path, self.LIGNE_VALIDE)
+        with pytest.raises(ValueError, match="doublon"):
+            charger_feries(fichier)
+
+    def test_doublon_detecte_meme_si_source_differe(self, tmp_path):
+        """Le triplet identifie l'événement ; `source` ne l'identifie pas."""
+        fichier = self._fichier(
+            tmp_path, "Nouvel An;2025-01-01;2025-01-01;ferie_chome;une autre source"
+        )
+        with pytest.raises(ValueError, match="doublon"):
+            charger_feries(fichier)
+
+    def test_le_message_de_doublon_nomme_le_triplet(self, tmp_path):
+        fichier = self._fichier(tmp_path, self.LIGNE_VALIDE)
+        with pytest.raises(ValueError, match=r"Nouvel An \(2025-01-01"):
+            charger_feries(fichier)
+
+    def test_meme_nom_a_une_autre_date_reste_valide(self, tmp_path):
+        """Le cas NORMAL, qu'il ne faut surtout pas refuser : « Nouvel An »
+        figure une fois par année couverte dans le vrai fichier."""
+        fichier = self._fichier(
+            tmp_path, "Nouvel An;2026-01-01;2026-01-01;ferie_chome;bidon"
+        )
+        table = charger_feries(fichier)
+        assert len(table) == 2
+        assert table["nom"].tolist() == ["Nouvel An", "Nouvel An"]
+
+    def test_meme_date_pour_deux_noms_reste_valide(self, tmp_path):
+        """Un chevauchement de dates n'est pas un doublon : il est contrôlé
+        ailleurs, et sur le référentiel réel, pas sur un fichier isolé."""
+        fichier = self._fichier(
+            tmp_path, "Autre fete;2025-01-01;2025-01-01;ferie_chome;bidon"
+        )
+        assert len(charger_feries(fichier)) == 2
+
+    def test_source_reste_optionnelle(self, tmp_path):
+        """`source` documente la provenance, elle n'identifie rien : la rendre
+        obligatoire refuserait un référentiel par ailleurs valide."""
+        fichier = self._fichier(
+            tmp_path, "Autre fete;2025-02-01;2025-02-01;ferie_chome;"
+        )
+        assert len(charger_feries(fichier)) == 2
+
+    # --- 5 : le calendrier réel est inchangé -------------------------------
+
+    @pytest.mark.parametrize(
+        "nom_fixture,lignes_attendues", [("civils", 20), ("religieux", 10)]
+    )
+    def test_le_calendrier_reel_traverse_la_validation_renforcee(
+        self, nom_fixture, lignes_attendues, request
+    ):
+        """La preuve que la correction ne mord sur aucune donnée valide."""
+        table = request.getfixturevalue(nom_fixture)
+        assert len(table) == lignes_attendues
+        assert not table["nom"].isna().any()
+        assert not (table["nom"].str.strip() == "").any()
+        assert not table.duplicated(subset=["nom", "date_debut", "date_fin"]).any()
+
+    def test_le_referentiel_concatene_est_inchange(self, referentiel):
+        """30 événements, 2 origines, bornes inchangées."""
+        assert len(referentiel) == 30
+        assert set(referentiel["origine"]) == {"civil", "religieux"}
+        assert referentiel["date_debut"].min() == pd.Timestamp("2025-01-01")
+        assert referentiel["date_fin"].max() == pd.Timestamp("2026-11-18")
+
+
+class TestDateAbsenteResteNormale:
+    """RÈGLE MÉTIER : une date absente du calendrier est `NORMAL`.
+
+    C'est l'invariant que la validation renforcée ne doit pas égratigner. Le
+    contrôle porte sur le CONTENU du fichier (un nom manquant, une ligne en
+    double) — jamais sur les dates qu'on lui demande ensuite. Aucune date n'est
+    refusée, transformée, ni traitée à part au motif qu'elle sort de la
+    couverture du calendrier.
+
+    `type_jour_des_dates` reste donc à deux valeurs, et son défaut reste
+    `NORMAL` : c'est un `isin` sur l'ensemble des fériés chômés, et rien d'autre.
+    """
+
+    def test_date_hors_calendrier_est_normale(self, config):
+        from src.data.profils_produits import (
+            charger_feries_projet,
+            type_jour_des_dates,
+        )
+
+        feries = charger_feries_projet(config)
+        dates = pd.Series(
+            pd.to_datetime(
+                [
+                    "2026-03-01",  # en plein Ramadan : une PERIODE, pas un ferie
+                    "2026-11-19",  # lendemain de la derniere date du calendrier
+                    "2026-12-25",  # Noel : hors calendrier marocain
+                    "2027-01-01",  # au-dela de toute couverture
+                    "2030-05-01",  # tres au-dela
+                ]
+            )
+        )
+        assert type_jour_des_dates(dates, feries).tolist() == ["NORMAL"] * 5
+
+    def test_date_feriee_reste_feriee(self, config):
+        """Le témoin : la règle « absent = NORMAL » ne doit pas avaler les vrais
+        fériés."""
+        from src.data.profils_produits import (
+            charger_feries_projet,
+            type_jour_des_dates,
+        )
+
+        feries = charger_feries_projet(config)
+        dates = pd.Series(pd.to_datetime(["2026-01-01", "2026-03-20", "2026-11-18"]))
+        assert type_jour_des_dates(dates, feries).tolist() == ["FERIE"] * 3
+
+    def test_aucune_date_hors_couverture_n_est_refusee(self):
+        """La validation renforcée porte sur le FICHIER, jamais sur la date
+        demandée : interroger l'an 2040 ne lève rien."""
+        from src.data.profils_produits import type_jour_des_dates
+
+        lointaines = pd.Series(pd.to_datetime(["2030-01-01", "2040-06-15"]))
+        assert set(type_jour_des_dates(lointaines, set())) == {"NORMAL"}

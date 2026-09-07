@@ -59,7 +59,15 @@ def charger_feries(chemin: str | Path, origine: str | None = None) -> pd.DataFra
     FileNotFoundError
         Si le fichier n'existe pas.
     ValueError
-        Si le schema, les dates ou les valeurs de ``type`` sont invalides.
+        Si le schema, les dates ou les valeurs de ``type`` sont invalides, si un
+        ``nom`` est manquant / vide / fait d'espaces seuls, ou si deux lignes
+        portent le meme triplet ``(nom, date_debut, date_fin)``.
+
+    Notes
+    -----
+    ``source`` reste VOLONTAIREMENT optionnelle : elle documente la provenance
+    et le niveau de confiance d'une date, elle n'identifie rien. La rendre
+    obligatoire refuserait un referentiel par ailleurs valide.
     """
     chemin = Path(chemin)
     if not chemin.exists():
@@ -77,6 +85,34 @@ def charger_feries(chemin: str | Path, origine: str | None = None) -> pd.DataFra
             f"Schema attendu : {COLONNES_REFERENTIEL}"
         )
 
+    # Le NOM est la cle d'identification de l'evenement : c'est par lui que
+    # `calendar_features` reconnait le Ramadan et les deux Aids, et que
+    # `classes_evenements.csv` attribue une classe d'intensite. Un evenement
+    # anonyme resterait pourtant compte comme ferie (`est_ferie = 1`) et
+    # tomberait dans `effet_nul` par le defaut du `.get()` — silencieusement.
+    #
+    # Le fichier est lu avec `dtype="string"` : un champ absent y reste `pd.NA`
+    # et ne devient JAMAIS la chaine 'nan'. Les trois formes du vide sont donc
+    # bien distinctes ici, et toutes refusees :
+    #   `pd.NA`  champ absent, ou l'une des sentinelles de pandas
+    #            ('nan', 'NaN', 'NA', 'N/A', 'null') ecrite dans la cellule ;
+    #   ''       cellule presente mais vide ;
+    #   '   '    espaces seuls, que `NOT NULL` ni aucun autre controle
+    #            n'attraperait : ce nom est unique, non nul, de longueur non
+    #            nulle, et pourtant il ne designe rien.
+    manquants = table["nom"].isna()
+    if manquants.any():
+        raise ValueError(
+            f"{chemin.name} : nom manquant sur {int(manquants.sum())} ligne(s), "
+            f"aux dates {table.loc[manquants, 'date_debut'].tolist()}"
+        )
+    vides = table["nom"].str.strip() == ""
+    if vides.any():
+        raise ValueError(
+            f"{chemin.name} : nom vide sur {int(vides.sum())} ligne(s), "
+            f"aux dates {table.loc[vides, 'date_debut'].tolist()}"
+        )
+
     for colonne in ("date_debut", "date_fin"):
         parsees = pd.to_datetime(table[colonne], format=FORMAT_DATE, errors="coerce")
         invalides = table.loc[parsees.isna(), colonne].tolist()
@@ -86,6 +122,28 @@ def charger_feries(chemin: str | Path, origine: str | None = None) -> pd.DataFra
                 f"dans '{colonne}' : {invalides}"
             )
         table[colonne] = parsees
+
+    # Doublon exact sur le triplet identifiant. Le controle est pose APRES le
+    # parsing : il compare des DATES, pas des chaines, et ne dependrait donc pas
+    # d'une eventuelle variation d'ecriture. Aucun consommateur ne casse
+    # aujourd'hui sur un doublon — tous travaillent sur des `set` de dates, qui
+    # l'absorbent — mais rien ne le garantit, et une ligne dupliquee est le
+    # signe d'une edition manuelle qui a derape, pas une intention.
+    doubles = table.duplicated(subset=["nom", "date_debut", "date_fin"], keep=False)
+    if doubles.any():
+        detail = sorted(
+            {
+                f"{nom} ({debut.date()} -> {fin.date()})"
+                for nom, debut, fin in zip(
+                    table.loc[doubles, "nom"],
+                    table.loc[doubles, "date_debut"],
+                    table.loc[doubles, "date_fin"],
+                )
+            }
+        )
+        raise ValueError(
+            f"{chemin.name} : doublon(s) sur (nom, date_debut, date_fin) : {detail}"
+        )
 
     inversees = table[table["date_fin"] < table["date_debut"]]
     if len(inversees):
