@@ -105,7 +105,7 @@ TABLE_PROFILS = "dbo.monitoring_profils_produits"
 #:
 #: C'est la VALEUR UNIQUE du projet : elle n'est ecrite qu'ICI. `calculer_profils`
 #: et le script d'alimentation la prennent par defaut plutot que de la redire, et
-#: aucune fonction ne reintroduit un `8` litteral.
+#: aucune fonction ne reintroduit un `52` litteral.
 #:
 #: Pourquoi « occurrences » et non « semaines »
 #: --------------------------------------------
@@ -117,12 +117,32 @@ TABLE_PROFILS = "dbo.monitoring_profils_produits"
 #: unites numeriquement egales et permet de nommer celle qui a un sens METIER :
 #: le nombre d'observations qui fondent la moyenne de secours du dashboard.
 #:
-#: Passage a 52 (fin de projet, quand l'historique sera couvert)
-#: ------------------------------------------------------------
-#: Changer CETTE SEULE LIGNE en `52`. Aucune logique metier n'est a reecrire :
-#: la deduction des zeros, la regle de couverture et les agregats sont deja
-#: ecrits pour un N quelconque. Voir `docs/p8_6_monitoring_profils.md`.
-NB_OCCURRENCES_DEFAUT = 8
+#: Passage de 8 a 52 (etape P10, une fois l'historique agrege)
+#: -----------------------------------------------------------
+#: Fait. Aucune logique metier n'a ete reecrite : la deduction des zeros, la
+#: regle de couverture et les agregats etaient deja ecrits pour un N quelconque.
+#:
+#: Le prealable n'etait pas le code mais la DONNEE. Avant le backfill P10,
+#: `monitoring_activite_produits` ne portait que 63 des 364 dates de la fenetre
+#: annuelle. Comme une periode absente mais couverte par le watermark vaut `0`
+#: (regle P9-13), demander 52 occurrences aurait fabrique ~301 jours de zeros et
+#: divise les moyennes par ~5. Le backfill du 2025-05-06 au 2026-05-04 couvre
+#: desormais 364/364 dates, et les zeros deduits sont de vraies mesures.
+#:
+#: CE QUE CETTE CONSTANTE NE PILOTE PAS
+#: ------------------------------------
+#: Elle ne concerne QUE le profil moyen. Elle n'est lue ni par `src.api`, ni par
+#: le dashboard, ni par l'inference. En particulier elle est SANS RAPPORT avec :
+#:
+#:   * `SEMAINES_HISTORIQUE = 8` (`src/api/service_activite.py`), profondeur des
+#:     8 observations passees affichees par le dashboard — qui reste a 8 ;
+#:   * `CYCLES_MOYENNE_MOBILE = 4`, la moyenne mobile 4 semaines — inchangee.
+#:
+#: Les deux valeurs 8 etaient numeriquement egales, jamais liees. Elles ne le
+#: sont plus, et c'est voulu : la courbe montre 8 occurrences recentes, le
+#: profil resume 52 semaines. Voir `docs/p8_6_monitoring_profils.md` et
+#: `docs/p10_agregation_historique.md`.
+NB_OCCURRENCES_DEFAUT = 52
 
 #: Ancien nom, en SEMAINES. Conserve parce qu'il est numeriquement identique
 #: (une occurrence = une semaine, voir ci-dessus) et qu'il est importe par

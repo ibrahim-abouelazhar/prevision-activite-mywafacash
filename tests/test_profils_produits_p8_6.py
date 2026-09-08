@@ -452,11 +452,19 @@ def test_p2_nb_jours_analyse_compte_les_jours_de_la_fenetre():
     assert rapport.fenetre.debut == pd.Timestamp("2026-01-27")
 
 
-def test_p3_fenetre_par_defaut_couvre_56_jours():
-    """8 semaines, bornes INCLUSES = 56 jours, pas 57."""
+def test_p3_fenetre_par_defaut_couvre_n_semaines_bornes_incluses():
+    """N semaines, bornes INCLUSES = N*7 jours, pas N*7+1.
+
+    La propriete testee est le calcul des BORNES, pas la valeur du defaut :
+    ecrire `56` en dur reliait ce test a une profondeur qui a change en P10
+    (8 -> 52) sans que rien de la regle des bornes ne bouge.
+    """
     fenetre = fenetre_historique("2026-03-31")
-    assert fenetre.semaines == FENETRE_SEMAINES_DEFAUT == 8
-    assert (fenetre.fin - fenetre.debut).days + 1 == 56
+    assert fenetre.semaines == FENETRE_SEMAINES_DEFAUT
+    assert (fenetre.fin - fenetre.debut).days + 1 == FENETRE_SEMAINES_DEFAUT * 7
+    # Le cas historique, verifie explicitement pour ne rien perdre.
+    assert (fenetre_historique("2026-03-31", 8).fin
+            - fenetre_historique("2026-03-31", 8).debut).days + 1 == 56
 
 
 # ----------------------------------------------------------------------

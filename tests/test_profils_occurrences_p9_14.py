@@ -41,11 +41,24 @@ PERIMETRE_TEST = {7: "15min", 8: "heure", 9: "jour"}
 SLOT = 33
 
 #: Huit lundis consecutifs : la cle de profil les regroupe tous les huit, ce
-#: qui donne exactement NB_OCCURRENCES_DEFAUT occurrences a une seule cle.
+#: qui donne exactement OCCURRENCES_FIXTURE occurrences a une seule cle.
 LUNDIS = [
     "2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23",
     "2026-03-30", "2026-04-06", "2026-04-13", "2026-04-20",
 ]
+
+#: Profondeur de la FIXTURE, deliberement decouplee de `NB_OCCURRENCES_DEFAUT`.
+#:
+#: Ces tests demontrent la REGLE de couverture — « absence couverte -> 0,
+#: absence non couverte -> exclue » — sur un jeu de huit occurrences dont
+#: chacune est posee a la main. Ils n'ont jamais porte sur la valeur du defaut,
+#: qui est verifiee par le seul `test_15c`.
+#:
+#: Les faire dependre du defaut les a rendus faux quand P10 l'a porte a 52 : la
+#: fenetre remontait alors 44 semaines avant le premier lundi de la fixture, et
+#: `nb_jours_analyse` valait 52 la ou le jeu de donnees n'en decrit que 8. Le
+#: nombre est donc ecrit ici, aupres des donnees qu'il decrit.
+OCCURRENCES_FIXTURE = len(LUNDIS)
 
 #: Watermark couvrant integralement le dernier lundi de LUNDIS.
 WM_TOUT_COUVERT = dt.datetime(2026, 4, 21)
@@ -83,7 +96,7 @@ def profil_du_slot(profils, slot=SLOT, jour_semaine=0, niveau=None):
     return retenues.iloc[0]
 
 
-def calcul(table, nb_occurrences=NB_OCCURRENCES_DEFAUT, fin=LUNDIS[-1],
+def calcul(table, nb_occurrences=OCCURRENCES_FIXTURE, fin=LUNDIS[-1],
            watermark=WM_TOUT_COUVERT, perimetre=None):
     return calculer_profils(
         table,
@@ -312,7 +325,26 @@ def test_15b_une_occurrence_vaut_une_semaine_a_toute_profondeur():
         assert (jours.dayofweek == 0).sum() == n, f"profondeur {n}"
 
 
-def test_15c_le_defaut_est_unique_et_vaut_huit():
-    """Le `8` n'est ecrit qu'a un seul endroit du projet."""
-    assert NB_OCCURRENCES_DEFAUT == 8
+def test_15c_le_defaut_est_unique_et_vaut_cinquante_deux():
+    """La profondeur du profil moyen, ecrite a un seul endroit du projet.
+
+    Passee de 8 a 52 en P10, une fois l'historique agrege sur 364/364 dates.
+    L'alias en semaines la SUIT et n'est pas une seconde valeur reglable.
+    """
+    assert NB_OCCURRENCES_DEFAUT == 52
     assert FENETRE_SEMAINES_DEFAUT == NB_OCCURRENCES_DEFAUT
+
+
+def test_15d_le_profil_est_independant_des_courbes_du_dashboard():
+    """La profondeur du PROFIL ne pilote AUCUNE courbe.
+
+    Les deux `8` du projet etaient numeriquement egaux et sans lien : l'un
+    resume l'historique long, l'autre borne les observations affichees. Les
+    separer est precisement l'objet de P10, et rien ne doit les recoupler —
+    d'ou ce test, qui echouerait si quelqu'un derivait l'un de l'autre.
+    """
+    from src.api.service_activite import CYCLES_MOYENNE_MOBILE, SEMAINES_HISTORIQUE
+
+    assert SEMAINES_HISTORIQUE == 8, "la courbe des 8 observations doit rester a 8"
+    assert CYCLES_MOYENNE_MOBILE == 4, "la moyenne mobile doit rester a 4 cycles"
+    assert NB_OCCURRENCES_DEFAUT != SEMAINES_HISTORIQUE
