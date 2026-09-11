@@ -1,60 +1,89 @@
 # Dependances du projet MyWafacash — Prevision d'activite transactionnelle
-# Python 3.12 (venv local : 3.12.7)
+#
+# PYTHON 3.12 REQUIS (venv de reference : 3.12.7).
+# Ce n'est pas une preference : scipy~=1.18 exige Python >= 3.12, et xgboost
+# 3.3 egalement. Une CI ou un serveur en 3.11 echouerait a l'installation.
+#
+# UN SEUL FICHIER, volontairement : runtime, tests, EDA, entrainement et
+# notebooks cohabitent ici pour simplifier maintenance et deploiement. Les
+# sections ci-dessous disent ce qui est reellement necessaire en PRODUCTION
+# (agregation temps reel, inference, prevision jour, API, dashboard) et ce qui
+# ne l'est pas.
+#
+# BORNES EN ~= : les correctifs et les versions mineures passent, les ruptures
+# majeures non.
+#   - numpy~=2.4 est volontairement conserve. numpy 2.x a rompu l'ABI avec la
+#     1.x ; lightgbm et scipy doivent rester coherents avec lui. La borne haute
+#     REELLE est celle de scipy (numpy < 2.8) : elle n'est pas recopiee ici
+#     pour ne pas maintenir deux fois la meme contrainte. Un conflit eventuel
+#     serait refuse par pip, donc visible.
+#   - pandas 3.x et numpy 3.x devront etre VALIDES EXPLICITEMENT avant
+#     adoption. pandas 3.x change notamment le typage des colonnes objet, ce
+#     que `resultats_en_lignes` protege pour qu'un refus reste `None` et ne
+#     devienne pas `NaN` — donc une valeur ecrite sur une ligne de refus.
 
-# Manipulation de donnees
-pandas
-numpy
-# Moteur Parquet : requis par pandas.to_parquet / read_parquet pour
-# data/processed/panel_15min.parquet. Sans lui, l'etape 3 echoue a la
-# sauvegarde. Il etait utilise sans etre declare.
-pyarrow
+# ---------------------------------------------------------------------------
+# Runtime — ce qui tourne en PRODUCTION
+# ---------------------------------------------------------------------------
 
-# Visualisation
-matplotlib
-seaborn
+# Socle de donnees. pandas porte la densification jour (zero MESURE contre NaN
+# INCONNU) et le rolling(56, min_periods=56) de la regle mm56.
+pandas~=2.3
+numpy~=2.4
+# Moteur Parquet de pandas (to_parquet / read_parquet, data/processed/*.parquet).
+# Charge au runtime ; sans lui, src/data/aggregation.py echoue a la sauvegarde.
+pyarrow~=24.0
 
-# Statistiques et modelisation
-# scipy : classification ascendante hierarchique des profils (EDA 4.6).
-# Etait tire indirectement par statsmodels/scikit-learn sans etre declare.
-scipy
-statsmodels
-scikit-learn
-lightgbm
-xgboost
-prophet
+# Inference. lightgbm sert les deux modeles ML retenus (models/final_*.txt) ;
+# il tire scikit-learn, qui tire scipy — les trois sont declares car le code
+# les importe directement.
+lightgbm~=4.7
+scikit-learn~=1.9
+scipy~=1.18
 
-# Explicabilite
-shap
-PyALE
+# Acces SQL Server : watermark, lecture du monitoring, ecriture des predictions.
+pyodbc~=5.3
 
-# Optimisation d'hyperparametres
-optuna
+# API de lecture ET dashboard : les deux sont en Flask.
+flask~=3.1
 
-# Tracking d'experiences
-mlflow
+# Configuration : config/routage_produits.yaml, source de verite du routage
+# produit -> strategie.
+pyyaml~=6.0
 
-# API et dashboard
-fastapi
-uvicorn
-streamlit
+# ---------------------------------------------------------------------------
+# Tests / qualite
+# ---------------------------------------------------------------------------
+pytest~=9.1
+ruff~=0.16
 
-# Tests et qualite de code
-pytest
-ruff
+# ---------------------------------------------------------------------------
+# EDA / experimentation — hors chemin de production
+# ---------------------------------------------------------------------------
+matplotlib~=3.11
+seaborn~=0.13
+statsmodels~=0.14
+xgboost~=3.3
+optuna~=4.9
+mlflow~=3.15
 
-# Configuration et utilitaires
-pyyaml
-holidays
-nbformat
-jupyter
+# ---------------------------------------------------------------------------
+# Notebooks
+# ---------------------------------------------------------------------------
+jupyter~=1.1
+nbformat~=5.10
 
-
-pyodbc
-
-# API Flask de restitution (etape P9-2) : lecture seule de SQL Server vers le
-# futur dashboard. Aucune dependance ML.
-flask
-
-# NOTE : torch et chronos-forecasting ne sont volontairement PAS listes ici.
-# Ils sont reserves a l'execution sur Kaggle GPU (notebooks deep learning /
-# Chronos) et seraient trop lourds pour l'environnement local et la CI.
+# ---------------------------------------------------------------------------
+# NOTES
+# ---------------------------------------------------------------------------
+# torch, gluonts, tqdm et chronos-forecasting ne sont volontairement PAS
+# listes : ils ne servent qu'a src/models/deepar_model.py et aux notebooks de
+# deep learning, reserves a l'execution sur Kaggle GPU. Trop lourds pour
+# l'environnement local et la CI.
+#
+# Sept dependances ont ete RETIREES parce qu'aucun fichier du depot ne les
+# importe (verifie sur .py et .ipynb, hors venv) : prophet, shap, PyALE,
+# fastapi, uvicorn, streamlit, holidays. Les trois du milieu suggeraient une
+# stack qui n'existe pas — l'API et le dashboard sont en Flask — et holidays
+# laissait croire que le calendrier venait d'une bibliotheque, alors qu'il
+# vient des CSV versionnes de data/calendar/.
