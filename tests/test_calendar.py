@@ -1,8 +1,9 @@
 """Tests du référentiel calendaire marocain (plan de travail 1.5, CDC §10).
 
 Portent sur les FICHIERS de `data/calendar/` et sur leur chargement par
-`src.calendar.calendrier_maroc` : schéma harmonisé, couverture des deux années,
-absence de doublons, cohérence des intervalles, énumération de `type`.
+`src.calendar.calendrier_maroc` : schéma harmonisé, couverture annuelle de
+chaque origine, absence de doublons, cohérence des intervalles, énumération
+de `type`.
 
 Le CDC §10 classe le référentiel en risque : « une année manquante fausserait
 silencieusement les variables calendaires ». Silencieusement, donc sans qu'aucun
@@ -25,13 +26,31 @@ from src.calendar.calendrier_maroc import (
 )
 from src.config_loader import load_config
 
-# Le référentiel couvre les ANNÉES CIVILES 2025 et 2026 completes, et non
-# seulement la période des données (qui s'arrête au 2026-07-27) : voir
+# Le référentiel couvre des ANNÉES CIVILES COMPLÈTES, et non seulement la
+# période des données (qui s'arrête au 2026-07-27) : voir
 # data/calendar/README.md §6. Les dates postérieures sont inertes sur le panel
 # actuel mais évitent de reprendre le référentiel dès que l'historique s'allonge.
-ANNEES_ATTENDUES = {2025, 2026}
+#
+# LES DEUX ORIGINES NE VONT PLUS AUSSI LOIN L'UNE QUE L'AUTRE, et c'est la
+# raison d'être de ces deux constantes séparées. Les fériés civils sont à date
+# FIXE : on peut les écrire des années à l'avance, et le fichier civil court
+# désormais jusqu'à fin 2028. Les fêtes religieuses sont MOBILES et datées à
+# l'observation lunaire : au-delà de 2026 elles attendent une validation
+# externe, et le fichier religieux s'arrête donc à fin 2026.
+#
+# Une constante unique masquerait précisément cet écart — or c'est lui que
+# `fin_couverture_prudente` (minimum des bornes hautes par origine) mesure, et
+# c'est lui qui borne aujourd'hui la couverture réelle du projet.
+ANNEES_CIVILES = {2025, 2026, 2027, 2028}
+ANNEES_RELIGIEUSES = {2025, 2026}
+ANNEES_ATTENDUES = ANNEES_CIVILES | ANNEES_RELIGIEUSES
+
 BORNE_MIN = pd.Timestamp("2025-01-01")
-BORNE_MAX = pd.Timestamp("2026-12-31")
+#: Dernier 31 décembre admissible, PAR ORIGINE. Clés : noms des fixtures.
+BORNE_MAX_PAR_ORIGINE = {
+    "civils": pd.Timestamp("2028-12-31"),
+    "religieux": pd.Timestamp("2026-12-31"),
+}
 
 # Les neuf fériés civils marocains à date fixe, exigés pour chaque année.
 FERIES_CIVILS_ATTENDUS = {
@@ -194,15 +213,18 @@ class TestCouvertureAnnuelle:
     des données. C'est exactement ce qui s'était produit avec un référentiel
     limité à 2026 alors que les données démarrent au 2025-01-01."""
 
-    def test_les_deux_annees_sont_couvertes(self, referentiel):
+    def test_toutes_les_annees_sont_couvertes(self, referentiel):
         assert annees_couvertes(referentiel) == ANNEES_ATTENDUES
 
-    @pytest.mark.parametrize("nom_fixture", ["civils", "religieux"])
-    def test_chaque_fichier_couvre_les_deux_annees(self, nom_fixture, request):
+    @pytest.mark.parametrize(
+        ("nom_fixture", "annees"),
+        [("civils", ANNEES_CIVILES), ("religieux", ANNEES_RELIGIEUSES)],
+    )
+    def test_chaque_fichier_couvre_ses_annees(self, nom_fixture, annees, request):
         table = request.getfixturevalue(nom_fixture)
-        assert annees_couvertes(table) == ANNEES_ATTENDUES
+        assert annees_couvertes(table) == annees
 
-    @pytest.mark.parametrize("annee", sorted(ANNEES_ATTENDUES))
+    @pytest.mark.parametrize("annee", sorted(ANNEES_CIVILES))
     @pytest.mark.parametrize(("mois_jour", "nom"), sorted(FERIES_CIVILS_ATTENDUS.items()))
     def test_les_neuf_feries_civils_sont_presents_chaque_annee(
         self, civils, annee, mois_jour, nom
@@ -211,7 +233,7 @@ class TestCouvertureAnnuelle:
         attendue = pd.Timestamp(year=annee, month=mois, day=jour)
         assert (civils["date_debut"] == attendue).any(), f"{nom} {annee} absent"
 
-    @pytest.mark.parametrize("annee", sorted(ANNEES_ATTENDUES))
+    @pytest.mark.parametrize("annee", sorted(ANNEES_RELIGIEUSES))
     @pytest.mark.parametrize("fete", FETES_RELIGIEUSES_ATTENDUES)
     def test_les_cinq_fetes_mobiles_sont_presentes_chaque_annee(
         self, religieux, annee, fete
@@ -232,15 +254,16 @@ class TestCouvertureAnnuelle:
     @pytest.mark.parametrize("nom_fixture", ["civils", "religieux"])
     def test_aucune_date_hors_des_annees_declarees(self, nom_fixture, request):
         table = request.getfixturevalue(nom_fixture)
+        borne_max = BORNE_MAX_PAR_ORIGINE[nom_fixture]
         assert (table["date_debut"] >= BORNE_MIN).all()
-        assert (table["date_fin"] <= BORNE_MAX).all()
+        assert (table["date_fin"] <= borne_max).all()
 
 
 class TestDureesMetier:
     """Au Maroc, l'Aïd al-Fitr et l'Aïd al-Adha sont chômés sur DEUX jours.
     Une durée d'un seul jour amputerait l'effet calendaire de moitié."""
 
-    @pytest.mark.parametrize("annee", sorted(ANNEES_ATTENDUES))
+    @pytest.mark.parametrize("annee", sorted(ANNEES_RELIGIEUSES))
     @pytest.mark.parametrize("aid", ["Aid al-Fitr", "Aid al-Adha"])
     def test_les_aids_durent_deux_jours(self, religieux, annee, aid):
         ligne = religieux[
@@ -250,7 +273,7 @@ class TestDureesMetier:
         duree = (ligne["date_fin"].iloc[0] - ligne["date_debut"].iloc[0]).days + 1
         assert duree == 2, f"{aid} {annee} dure {duree} jour(s) au lieu de 2"
 
-    @pytest.mark.parametrize("annee", sorted(ANNEES_ATTENDUES))
+    @pytest.mark.parametrize("annee", sorted(ANNEES_RELIGIEUSES))
     def test_ramadan_dure_29_ou_30_jours(self, religieux, annee):
         ligne = religieux[
             (religieux["nom"] == "Ramadan") & (religieux["date_debut"].dt.year == annee)
@@ -258,7 +281,7 @@ class TestDureesMetier:
         duree = (ligne["date_fin"].iloc[0] - ligne["date_debut"].iloc[0]).days + 1
         assert duree in (29, 30), f"Ramadan {annee} dure {duree} jours"
 
-    @pytest.mark.parametrize("annee", sorted(ANNEES_ATTENDUES))
+    @pytest.mark.parametrize("annee", sorted(ANNEES_RELIGIEUSES))
     def test_aid_al_fitr_suit_immediatement_la_fin_du_ramadan(self, religieux, annee):
         """Contrôle de cohérence interne : l'Aïd al-Fitr marque la rupture du
         jeûne, il tombe donc le lendemain du dernier jour de Ramadan. C'est ce
@@ -431,7 +454,7 @@ class TestNomEtDoublonsExacts:
     # --- 5 : le calendrier réel est inchangé -------------------------------
 
     @pytest.mark.parametrize(
-        "nom_fixture,lignes_attendues", [("civils", 20), ("religieux", 10)]
+        "nom_fixture,lignes_attendues", [("civils", 40), ("religieux", 10)]
     )
     def test_le_calendrier_reel_traverse_la_validation_renforcee(
         self, nom_fixture, lignes_attendues, request
@@ -444,11 +467,17 @@ class TestNomEtDoublonsExacts:
         assert not table.duplicated(subset=["nom", "date_debut", "date_fin"]).any()
 
     def test_le_referentiel_concatene_est_inchange(self, referentiel):
-        """30 événements, 2 origines, bornes inchangées."""
-        assert len(referentiel) == 30
+        """50 événements, 2 origines, bornes attendues.
+
+        La borne haute est portée par le seul calendrier CIVIL (2028-11-18) :
+        c'est le maximum naïf, celui que `fin_couverture_prudente` refuse
+        justement de retenir. La borne réellement exploitable reste celle de
+        l'origine la plus courte, le religieux — voir le bloc de constantes.
+        """
+        assert len(referentiel) == 50
         assert set(referentiel["origine"]) == {"civil", "religieux"}
         assert referentiel["date_debut"].min() == pd.Timestamp("2025-01-01")
-        assert referentiel["date_fin"].max() == pd.Timestamp("2026-11-18")
+        assert referentiel["date_fin"].max() == pd.Timestamp("2028-11-18")
 
 
 class TestDateAbsenteResteNormale:
@@ -475,9 +504,9 @@ class TestDateAbsenteResteNormale:
             pd.to_datetime(
                 [
                     "2026-03-01",  # en plein Ramadan : une PERIODE, pas un ferie
-                    "2026-11-19",  # lendemain de la derniere date du calendrier
+                    "2026-11-19",  # lendemain d'un ferie, dans la couverture
                     "2026-12-25",  # Noel : hors calendrier marocain
-                    "2027-01-01",  # au-dela de toute couverture
+                    "2029-01-01",  # 1er janvier au-dela de toute couverture
                     "2030-05-01",  # tres au-dela
                 ]
             )
