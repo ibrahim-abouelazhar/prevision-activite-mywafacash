@@ -376,6 +376,15 @@ class Ordonnanceur:
             self.lecteur_watermark_batch = lambda: None
         else:
             self.lecteur_watermark_batch = _watermark_batch_defaut
+        #: Derniere couverture BATCH lue, par maille, memorisee par
+        #: `_borner_par_le_batch` au moment ou elle est deja lue. Elle est
+        #: relayee au predicteur dans `_servir` pour corriger le faux retard des
+        #: produits intermittents. La memoriser evite une SECONDE lecture SQL
+        #: par salve, et surtout garantit que la borne servant a densifier est
+        #: EXACTEMENT celle qui a borne l'instant cible — deux lectures
+        #: successives pourraient differer si le batch avance entre-temps.
+        #: `None` = couverture inconnue, donc aucune densification.
+        self._couverture_batch: dict[str, pd.Timestamp | None] = {}
 
     # ------------------------------------------------------------------
     # Perimetre : construit depuis le registre, jamais ecrit en dur
@@ -483,8 +492,10 @@ class Ordonnanceur:
         lui-meme monotone (`ecrire_etat`), et le watermark de donnees aussi.
         """
         if marque_donnees is None:
+            self._couverture_batch[niveau] = None
             return None
         marque_batch = self.lecteur_watermark_batch()
+        self._couverture_batch[niveau] = marque_batch
         if marque_batch is None:
             return marque_donnees
         # La borne du batch est un instant QUELCONQUE : le batch la recoit
@@ -622,6 +633,11 @@ class Ordonnanceur:
         # qui en dependent doivent donc etre invalidees — les garder servirait
         # un historique perime pour un nouvel instant cible.
         self.predicteur._tables[niveau] = table
+        # Couverture PROUVEE par le batch, relayee telle quelle. C'est bien la
+        # borne du BATCH et jamais le watermark de DONNEES : celui-ci avance des
+        # qu'un seul produit a une transaction et n'affirme rien sur les autres,
+        # or c'est precisement sur les autres que porte la densification.
+        self.predicteur._couverture[niveau] = self._couverture_batch.get(niveau)
         self.predicteur._grilles = {
             cle: valeur
             for cle, valeur in self.predicteur._grilles.items()

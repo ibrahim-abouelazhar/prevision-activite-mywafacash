@@ -168,7 +168,9 @@ class RapportPreparation:
         )
 
 
-def _profondeur_observable(groupe: pd.DataFrame, maille: str) -> float:
+def _profondeur_observable(
+    groupe: pd.DataFrame, maille: str, densifies: int = 0
+) -> float:
     """Profondeur en jours reellement OBSERVABLE, les NA ne comptant pas.
 
     Pourquoi pas l'etendue
@@ -184,9 +186,23 @@ def _profondeur_observable(groupe: pd.DataFrame, maille: str) -> float:
     et on les convertit en jours-equivalents au prorata des creneaux d'une
     journee pleine. Un zero est renseigne : c'est une observation, la plus
     frequente de toutes.
+
+    Les zeros de DENSIFICATION sont la seule exception, et `densifies` les
+    retranche (garde-fou du seuil contractuel)
+    ------------------------------------------------------------------------
+    Un zero pose par la couverture du batch est une mesure juste — la periode a
+    bien ete traitee, ce produit n'y a rien enregistre — mais ce n'est pas de
+    la PROFONDEUR D'HISTORIQUE. Sans cette deduction, un produit jeune gagnerait
+    des jours en restant silencieux : 25 jours d'activite reelle suivis de 4
+    jours de silence couvert afficheraient 29 jours et franchiraient le seuil
+    contractuel de 28 sur des zeros fabriques.
+
+    La profondeur rendue ici est donc celle de la MATIERE observee, exactement
+    comme avant la densification. Le seuil de 28 jours n'est ni abaisse ni
+    contourne : il mesure toujours la meme chose.
     """
     renseignes = int(groupe[COLONNE_CIBLE_PANEL].notna().sum())
-    return renseignes / CRENEAUX_PAR_JOUR[maille]
+    return max(renseignes - int(densifies), 0) / CRENEAUX_PAR_JOUR[maille]
 
 
 def _controler_fraicheur(
@@ -240,6 +256,7 @@ def preparer_historique(
     chemin_anomalies: str | Path = CHEMIN_DEFAUT,
     statuts_actifs: frozenset[str] | set[str] | tuple[str, ...] | None = None,
     controler_entree: bool = True,
+    couverture: pd.Timestamp | None = None,
 ) -> tuple[pd.DataFrame, RapportPreparation]:
     """Prepare l'historique servable : grille, masque, puis controles.
 
@@ -276,6 +293,11 @@ def preparer_historique(
         desaligne l'inference de l'entrainement.
     controler_entree : bool, default True
         Transmis a :func:`construire_historique`.
+    couverture : pandas.Timestamp, optional
+        PASSE-PLAT vers :func:`construire_historique`, ou toute la semantique
+        est documentee. Ce module n'en fait rien d'autre : il ne la lit pas, ne
+        la corrige pas et n'en deduit aucune politique. ``None`` (defaut) =
+        comportement anterieur a l'identique.
 
     Returns
     -------
@@ -289,7 +311,11 @@ def preparer_historique(
         Table inexploitable (P5-B), ou invariant de masquage rompu.
     """
     grille, rapport_historique = construire_historique(
-        table, maille, instant_prevu=instant_prevu, controler_entree=controler_entree
+        table,
+        maille,
+        instant_prevu=instant_prevu,
+        controler_entree=controler_entree,
+        couverture=couverture,
     )
 
     if anomalies is None:
@@ -344,8 +370,19 @@ def preparer_historique(
         .value_counts()
         .to_dict()
     )
+    # Les creneaux densifies sont retranches de la profondeur : voir le
+    # garde-fou documente dans `_profondeur_observable`. Sans couverture,
+    # `creneaux_densifies` vaut 0 partout et la mesure est inchangee.
     profondeurs = {
-        str(produit): _profondeur_observable(groupe, maille)
+        str(produit): _profondeur_observable(
+            groupe,
+            maille,
+            densifies=(
+                rapport_historique.produits[str(produit)].creneaux_densifies
+                if str(produit) in rapport_historique.produits
+                else 0
+            ),
+        )
         for produit, groupe in masquee.groupby(COLONNE_PRODUIT, observed=True)
     }
 

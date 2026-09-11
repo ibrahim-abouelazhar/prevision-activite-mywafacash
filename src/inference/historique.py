@@ -126,6 +126,20 @@ class EtatProduit:
     creneaux_inconnus : int
         Nombre de creneaux a ``pd.NA`` — valeurs inconnues PRESERVEES, jamais
         transformees en zero.
+    creneaux_densifies : int
+        Nombre de creneaux de bord droit fabriques a zero parce que le batch a
+        PROUVE avoir couvert la periode (voir `couverture` dans
+        :func:`construire_historique`). Vaut ``0`` sans couverture fournie,
+        c'est-a-dire dans tout le comportement anterieur.
+
+        Ils sont comptes SEPAREMENT parce qu'ils ne sont pas de la meme nature
+        que les zeros de `creneaux_completes` : ceux-la comblent l'INTERIEUR
+        d'un historique deja borne par deux observations reelles, ceux-ci
+        ETENDENT son bord droit. La profondeur d'historique d'un produit ne
+        doit pas grandir parce qu'il est reste silencieux : c'est ce que
+        `src.inference.preparation._profondeur_observable` deduit pour que le
+        seuil contractuel de 28 jours ne puisse pas etre franchi sur des zeros
+        fabriques.
     jours : float
         Profondeur de l'historique, en jours, bornes incluses.
     retard_creneaux : int | None
@@ -143,6 +157,7 @@ class EtatProduit:
     creneaux_inconnus: int
     jours: float
     retard_creneaux: int | None = None
+    creneaux_densifies: int = 0
 
     @property
     def creneaux_completes(self) -> int:
@@ -272,6 +287,46 @@ def _bornes_produit(instants: pd.Series) -> tuple[pd.Timestamp, pd.Timestamp]:
     return instants.min(), instants.max()
 
 
+def _dernier_creneau_couvert(
+    couverture: pd.Timestamp, instant_prevu: pd.Timestamp | None, maille: str
+) -> pd.Timestamp | None:
+    """Debut du dernier creneau que le batch a PROUVE avoir traite entierement.
+
+    C'est la seule traduction, dans ce module, de la notion de couverture. Elle
+    reprend a l'identique le critere deja pose par
+    :func:`src.api.service_activite.est_traitee` — « une periode est traitee si
+    et seulement si sa borne de FIN est atteinte par le watermark » :
+
+        creneau [s, s + pas[  couvert  <=>  s + pas <= couverture
+
+    d'ou le dernier debut couvert : ``floor(couverture - pas)``. La soustraction
+    du pas AVANT l'arrondi n'est pas un detail. Un watermark a 09:10 (le cas
+    reel du flux `demo_p8_6a`) laisse le creneau [09:00, 09:15[ INCOMPLET :
+    arrondir 09:10 a 09:00 le declarerait couvert et fabriquerait un zero sur
+    un comptage partiel. En retranchant d'abord le pas, on obtient 08:45, dont
+    la fin — 09:00 — est bien atteinte.
+
+    Le resultat est ensuite PLAFONNE a ``instant_prevu - pas``. Ce plafond est
+    la barriere anti-fuite structurelle de la densification : meme une
+    couverture aberrante, posterieure a l'instant a prevoir, ne peut pas faire
+    naitre une ligne a `t` ni au-dela.
+
+    Returns
+    -------
+    pandas.Timestamp | None
+        ``None`` si aucun creneau ne peut etre declare couvert, ou si
+        `instant_prevu` est absent : sans instant cible, il n'y a pas de plafond
+        anti-fuite a appliquer, et on ne densifie donc pas.
+    """
+    if instant_prevu is None:
+        return None
+
+    pas = PAS_PAR_MAILLE[maille]
+    dernier = (pd.Timestamp(couverture) - pas).floor(pas)
+    plafond = instant_prevu - pas
+    return plafond if dernier > plafond else dernier
+
+
 def _tronquer_au_dernier_observe(
     grille: pd.DataFrame, derniers: dict[str, pd.Timestamp]
 ) -> pd.DataFrame:
@@ -393,6 +448,7 @@ def construire_historique(
     maille: str,
     instant_prevu: pd.Timestamp | None = None,
     controler_entree: bool = True,
+    couverture: pd.Timestamp | None = None,
 ) -> tuple[pd.DataFrame, RapportHistorique]:
     """Transforme la table agregee en grille temporelle complete.
 
@@ -418,6 +474,34 @@ def construire_historique(
         Passe la table par :func:`controler_table_agregee` avant transformation.
         Voir :func:`_controler_forme_entree` pour le partage entre anomalies
         bloquantes et anomalies reparables.
+    couverture : pandas.Timestamp, optional
+        Instant jusqu'auquel le batch a PROUVE avoir traite toutes les
+        transactions — la borne rendue par
+        :func:`src.api.service_activite.watermark_batch`, et elle seule. Ce
+        n'est PAS le watermark de DONNEES : celui-ci avance des qu'un seul
+        produit a une transaction et n'affirme rien sur les autres.
+
+        ``None`` (defaut) rend le comportement anterieur A L'IDENTIQUE : la
+        borne droite de chaque produit reste sa derniere observation reelle, et
+        aucun zero n'est fabrique. C'est le cas nominal partout ou la couverture
+        est inconnue — flux absent, watermark `NULL`, source en memoire — et
+        l'ignorance ne doit jamais se transformer en mesure.
+
+        Fournie, elle corrige le FAUX RETARD des produits intermittents. La
+        distinction est celle, deja posee en P9-3c puis en P9-4, entre les deux
+        sens d'une ligne absente :
+
+            ligne presente                     -> valeur reelle, conservee
+            absente + periode COUVERTE         -> 0, l'absence est une MESURE
+            absente + periode NON couverte     -> rien, l'absence est une
+                                                  IGNORANCE, et le retard sera
+                                                  constate puis refuse
+
+        Seule la borne DROITE est concernee, et seulement vers l'avant :
+        `max(derniere observation, dernier creneau couvert)`. La borne gauche
+        n'est jamais touchee — un produit ne recoit aucun zero avant sa
+        premiere transaction — et le plafond `instant_prevu - pas` interdit
+        structurellement d'atteindre `t`.
 
     Returns
     -------
@@ -462,8 +546,26 @@ def construire_historique(
     # un unique produit cartesien global inventerait des zeros hors cycle de vie.
     morceaux: list[pd.DataFrame] = []
     derniers: dict[str, pd.Timestamp] = {}
+    densifies: dict[str, int] = {}
+
+    # Borne de densification, calculee UNE fois : elle ne depend pas du produit.
+    # `None` = aucune densification, donc comportement anterieur a l'identique.
+    couvert = (
+        None
+        if couverture is None
+        else _dernier_creneau_couvert(couverture, instant_prevu, maille)
+    )
+
     for produit, groupe in travail.groupby(COLONNE_PRODUIT, observed=True, sort=True):
         debut, fin = _bornes_produit(groupe[COLONNE_INSTANT])
+        # Extension du bord droit, et d'AUCUNE autre borne. `max` et non
+        # remplacement : un produit dense, dont la derniere observation atteint
+        # deja le dernier creneau couvert, garde exactement sa borne — la
+        # densification est alors l'identite, ligne pour ligne.
+        densifies[str(produit)] = 0
+        if couvert is not None and couvert > fin:
+            densifies[str(produit)] = int((couvert - fin) / PAS_PAR_MAILLE[maille])
+            fin = couvert
         derniers[str(produit)] = fin
         morceaux.append(
             _completer_un_produit(
@@ -492,7 +594,7 @@ def construire_historique(
             f"en zero ou inversement — le contrat zero/NaN est rompu."
         )
 
-    rapport = _constater(grille, maille, instant_prevu, observes)
+    rapport = _constater(grille, maille, instant_prevu, observes, densifies)
     logger.info(
         "Grille %s construite : %d lignes | %d produits | %d creneau(x) complete(s) "
         "a zero | %d inconnu(s) preserve(s)",
@@ -531,8 +633,10 @@ def _constater(
     maille: str,
     instant_prevu: pd.Timestamp | None,
     observes: dict[str, int],
+    densifies: dict[str, int] | None = None,
 ) -> RapportHistorique:
     """Mesure l'etat de chaque produit. Ne rend AUCUN verdict de service."""
+    densifies = densifies or {}
     pas = PAS_PAR_MAILLE[maille]
     attendu = instant_prevu - pas if instant_prevu is not None else None
     etats: dict[str, EtatProduit] = {}
@@ -555,6 +659,7 @@ def _constater(
             # `(derniere - premiere)` de duree, plus le pas du dernier creneau.
             jours=float((derniere - premiere + pas) / pd.Timedelta(days=1)),
             retard_creneaux=retard,
+            creneaux_densifies=int(densifies.get(str(produit), 0)),
         )
 
     rapport = RapportHistorique(

@@ -203,9 +203,21 @@ class Predicteur:
         #: AVEC la grille parce qu'il porte la fraicheur et la profondeur
         #: observable : le jeter reviendrait a se priver du seul constat qui
         #: permet de refuser un historique en retard (audit P6, bloquant n.1).
+        #: La cle porte AUSSI la couverture : deux preparations de meme maille
+        #: et de meme instant mais de couvertures differentes ne produisent pas
+        #: la meme grille (l'une densifie le bord droit, l'autre non). Les
+        #: confondre servirait un historique fabrique sous une borne qui n'est
+        #: plus celle du batch.
         self._grilles: dict[
-            tuple[str, pd.Timestamp | None], tuple[pd.DataFrame, RapportPreparation]
+            tuple[str, pd.Timestamp | None, pd.Timestamp | None],
+            tuple[pd.DataFrame, RapportPreparation],
         ] = {}
+        #: Couverture PROUVEE par le batch, par maille. Posee par l'appelant
+        #: (l'ordonnanceur, en meme temps que `_tables`) et transmise telle
+        #: quelle a `preparer_historique`. Une maille absente vaut `None` :
+        #: couverture inconnue, donc aucune densification — le comportement
+        #: anterieur. Ce module ne lit aucun watermark et n'en deduit aucun.
+        self._couverture: dict[str, pd.Timestamp | None] = {}
         #: Historique journalier (produit, date, nb_transactions) servant les
         #: trois regles de Classe 2. Il est INJECTE et non lu par le
         #: predicteur : brancher la source de donnees est le sujet de P5, et
@@ -616,13 +628,15 @@ class Predicteur:
     def _preparation(
         self, maille: str, instant_prevu: pd.Timestamp
     ) -> tuple[pd.DataFrame, RapportPreparation]:
-        cle = (maille, instant_prevu)
+        couverture = self._couverture.get(maille)
+        cle = (maille, instant_prevu, couverture)
         if cle not in self._grilles:
             self._grilles[cle] = preparer_historique(
                 self.table_agregee(maille),
                 maille,
                 instant_prevu=instant_prevu,
                 anomalies=self._anomalies,
+                couverture=couverture,
             )
         return self._grilles[cle]
 
