@@ -514,7 +514,81 @@ de profil du dashboard est absente.
 
 ---
 
-## 16. Checklist finale
+## 16. Démonstration (optionnel)
+
+Le dépôt contient un **jeu de données de démonstration** qui permet de rejouer
+la chaîne complète — injection, agrégation, watermark, prédictions, API,
+dashboard — **sans disposer du fichier de production** `data/raw/MyWafacash.csv`
+(765 Mo), qui n'est pas livré.
+
+| Élément | Valeur |
+|---|---|
+| Fichier | `data/raw/demo_production_finale.csv` (0,96 Mo) |
+| Contenu | 10 616 transactions |
+| Période couverte | **journée du 2026-07-28**, de 00:00 à 23:59 |
+
+### Prérequis
+
+1. Les tables SQL de **§7** doivent exister.
+2. La base configurée doit s'appeler exactement **`MyWafacash_Dev`**. Le scénario
+   refuse toute autre base (`BASES_AUTORISEES`, `src\demo\scenario.py`) et
+   confirme côté serveur, par `DB_NAME()`, que la connexion ouverte pointe bien
+   là où la configuration le prétend.
+
+```bat
+set MYWAFACASH_SQL_SERVER=<SERVEUR_SQL>
+set MYWAFACASH_SQL_DATABASE=MyWafacash_Dev
+```
+
+> **La démonstration ne se lance jamais sur la base de production.** C'est la
+> même raison qui fait refuser le flux de démonstration à
+> `deploy\prevoir_jour.bat` (§14, code retour 2).
+
+### Lancer la démonstration
+
+Le script est piloté par **sous-commandes**, et l'option `--csv` n'existe que
+sur `start` : c'est là, et seulement là, que le jeu de données se désigne.
+
+```bat
+rem 1. Initialiser le scenario sur une tranche de la journee du 2026-07-28
+python -m scripts.demo_scenario start --date "2026-07-28 08:00" --fin "2026-07-28 12:00" --pas 15 --csv data\raw\demo_production_finale.csv
+
+rem 2. Derouler les pas (ici 4 pas de 15 minutes)
+python -m scripts.demo_scenario run --pas-max 4
+
+rem 3. Consulter l'etat courant, croise avec la base
+python -m scripts.demo_scenario status
+```
+
+Le temps est **simulé** : aucune attente réelle, et l'horloge de la machine
+n'intervient jamais dans la progression du scénario.
+
+### Reprendre, suspendre, remettre à zéro
+
+| Commande | Effet |
+|---|---|
+| `python -m scripts.demo_scenario step` | Avance d'un seul pas |
+| `python -m scripts.demo_scenario pause` | Suspend le scénario |
+| `python -m scripts.demo_scenario resume` | Reprend au dernier état sauvé |
+| `python -m scripts.demo_scenario reset` | Affiche le plan de remise à zéro, **sans rien effacer** |
+| `python -m scripts.demo_scenario reset --oui-effacer` | Exécute le plan affiché |
+
+L'avancement est conservé dans `demo_state.json`, créé à la racine du projet.
+Ce fichier est **local et non versionné** : c'est lui qui permet de reprendre le
+scénario après un arrêt du processus.
+
+### Deux points à connaître
+
+- **Sans `--csv`, le script vise `data\raw\MyWafacash.csv`**, absent du livrable.
+  L'option est donc obligatoire ici.
+- Au premier lancement, un index du CSV est construit puis mis en cache à côté de
+  lui (`demo_production_finale.csv.index_demo.json`). Cette reconstruction est
+  **automatique** et quasi instantanée sur un fichier de cette taille : le cache
+  n'a pas à être fourni.
+
+---
+
+## 17. Checklist finale
 
 ### Avant
 
@@ -550,7 +624,7 @@ de profil du dashboard est absente.
 
 ---
 
-## 17. ⚠️ Points importants à connaître
+## 18. ⚠️ Points importants à connaître
 
 Un seul point n'est signalé nulle part ailleurs dans ce manuel — il appelle une
 action de l'entreprise :
@@ -570,7 +644,7 @@ la mise en service :
 
 ---
 
-## 18. En cas de problème
+## 19. En cas de problème
 
 | Symptôme | Première vérification | Référence détaillée |
 |---|---|---|
@@ -586,7 +660,7 @@ la mise en service :
 
 ---
 
-## 19. Documentation détaillée
+## 20. Documentation détaillée
 
 Ce document est le **guide rapide de mise en service**.
 
