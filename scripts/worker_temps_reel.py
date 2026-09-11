@@ -105,6 +105,17 @@ def analyser_arguments(argv=None) -> argparse.Namespace:
         ),
     )
     analyseur.add_argument(
+        "--sans-prediction",
+        action="store_true",
+        help=(
+            "Agrege SANS predire : l'ordonnanceur n'est pas appele et aucune "
+            "prediction n'est ecrite. Le defaut est agregation + prediction. "
+            "Utile pour isoler un incident : si le dashboard se remet a avancer "
+            "avec cette option, la panne est dans le chemin de prediction, pas "
+            "dans l'agregation."
+        ),
+    )
+    analyseur.add_argument(
         "--autoriser-flux-demo",
         action="store_true",
         help="Autorise le flux de demonstration 'demo_p8_6a', refuse par defaut.",
@@ -130,6 +141,12 @@ def main(argv=None) -> int:
             dry_run=args.dry_run,
             autoriser_flux_demo=args.autoriser_flux_demo,
             max_cycles=args.max_cycles,
+            # EXPLICITEMENT, et non par le defaut AUTO de la classe : c'est au
+            # niveau du PROCESSUS de production que « normal = agregation +
+            # prediction ». La classe, elle, reste inerte pour tout appelant
+            # qui ne demande rien — un dry-run ou un test ne doit pas charger
+            # les modeles ni ouvrir de connexion de prediction par surprise.
+            prediction_activee=not args.sans_prediction,
         )
     except ConfigurationInvalide as erreur:
         # Une configuration fautive doit empecher le DEMARRAGE, et se voir : un

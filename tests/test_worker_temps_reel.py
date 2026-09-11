@@ -977,8 +977,36 @@ class TestHNonRegression:
         assert "retardataire" not in code.lower()
 
     def test_H05_aucun_watermark_ne_sert_a_calculer_T(self, source_worker):
+        """`T` vient de l'horloge, et de rien d'autre.
+
+        La garde interdisait tout le mot `watermark`. Depuis le branchement de
+        la prediction (etape 4), le worker en cite UN : le lecteur
+        `lecteur_watermark_batch_sql(self._flux)` qu'il transmet a
+        l'ordonnanceur pour BORNER SA CIBLE. Il ne le lit pas lui-meme, n'en
+        derive aucun instant, et sa fenetre reste `[T - 30 min, T[`.
+
+        La garde porte donc desormais sur la propriete, et non sur le mot :
+        aucune LECTURE d'etat ici, et le seul `watermark` tolere est ce lecteur
+        passe en parametre. Interdire le mot entier obligerait a renoncer au
+        flux EXPLICITE, qui est justement ce qui empeche l'ordonnanceur de
+        borner ses predictions sur le flux de demonstration.
+        """
         code = _sans_docstring(source_worker)
-        assert "watermark" not in code.lower()
+        mentions = [
+            ligne.strip()
+            for ligne in code.splitlines()
+            if "watermark" in ligne.lower()
+        ]
+        etrangeres = [
+            ligne
+            for ligne in mentions
+            if "lecteur_watermark_batch_sql" not in ligne
+            and "lecteur_watermark_batch=" not in ligne
+        ]
+        assert etrangeres == [], (
+            "le worker manipule un watermark autrement qu'en passant son "
+            f"lecteur a l'ordonnanceur : {etrangeres}"
+        )
         assert "derniere_borne_fin" not in code
         assert "lire_etat" not in code
 

@@ -57,6 +57,50 @@ Ce module construit donc explicitement `EcrivainMonitoring`, ne rend le dry-run
 accessible que par un `dry_run=True` demande, et journalise une ERREUR si un
 cycle non-dry-run revient sans couverture publiee.
 
+LA PREDICTION SUIT L'AGREGATION, ET NE LA COMMANDE PAS (etape 4)
+----------------------------------------------------------------
+Un cycle REUSSI qui a publie sa couverture enchaine, SOUS LE MEME VERROU :
+
+    Ordonnanceur.executer()  ->  persister_rapport(...)  ->  monitoring_predictions
+
+L'ordre n'est pas negociable. L'ordonnanceur borne son instant cible par la
+couverture que le batch a PROUVEE, et c'est cette meme borne qui densifie le
+bord droit de l'historique (correction C9, commit c60bb5f). L'appeler avant la
+publication lui ferait lire la couverture du cycle PRECEDENT : il predirait un
+creneau en arriere, ou refuserait un creneau deja servi.
+
+Deux chemins d'erreur INDEPENDANTS, et deux `try` distincts pour cela :
+
+- l'agregation echoue   -> cycle en erreur, couverture non avancee, AUCUNE
+                           prediction tentee ;
+- la prediction echoue  -> le cycle d'agregation reste REUSSI, la couverture
+                           publiee n'est pas annulee, rien n'est rejoue.
+
+Un `try` unique aurait fait d'un modele illisible ou d'une table de predictions
+verrouillee une panne d'agregation : le flux serait passe `statut='erreur'`, et
+le dashboard aurait cesse d'avancer pour une raison qui ne le concerne pas.
+
+Le worker ORCHESTRE, et c'est tout : l'ordonnanceur decide quelles mailles
+servir (via son `JournalMailles`), le predicteur predit, `EcrivainPredictions`
+persiste. Aucune de ces trois decisions n'est dupliquee ici — en particulier,
+aucun `if nouvelle_maille` : ce serait une seconde verite sur « faut-il
+predire », qui divergerait de celle de l'ordonnanceur.
+
+LES OBJETS DE PREDICTION SONT CONSTRUITS UNE FOIS
+-------------------------------------------------
+`Predicteur` porte le cache des modeles LightGBM et des grilles preparees ; le
+reconstruire a chaque cycle rechargerait les modeles toutes les deux minutes et
+jetterait le cache a chaque fois. Ils sont donc bati au CONSTRUCTEUR, une fois
+pour la vie du processus, et reutilises.
+
+L'ACTIVATION EST DEMANDEE, JAMAIS DEDUITE
+-----------------------------------------
+`prediction_activee=None` (le defaut) signifie AUTO : active si un ordonnanceur
+est injecte, inerte sinon. Un defaut a `True` ferait predire — donc ouvrir des
+connexions et charger des modeles — tout appelant construit avant l'etape 4 qui
+n'en demande rien. Le CLI, lui, l'active EXPLICITEMENT : c'est au niveau du
+processus de production que « normal = agregation + prediction ».
+
 LE FLUX EST OBLIGATOIRE
 -----------------------
 `flux_batch()` retombe sur `demo_p8_6a`. Un worker de production qui laisserait
@@ -64,6 +108,12 @@ jouer ce defaut ecrirait sa couverture sur le flux de demonstration — sans
 erreur, et le dashboard bornerait ses series sur une couverture sans rapport.
 Le flux est donc un parametre REQUIS, transmis explicitement a chaque cycle, et
 `demo_p8_6a` est refuse sauf demande expresse. `flux_batch()` n'est pas touche.
+
+Il l'est doublement depuis l'etape 4 : l'ordonnanceur construit ici recoit
+`lecteur_watermark_batch_sql(self._flux)`, et non le lecteur par defaut qui
+resoudrait le flux par `MYWAFACASH_BATCH_FLUX`. Un worker lance sur un flux et
+un environnement declarant l'autre bornerait ses predictions sur une couverture
+sans rapport avec ce qu'il vient lui-meme d'ecrire.
 """
 
 from __future__ import annotations
@@ -119,7 +169,9 @@ def horloge_locale() -> pd.Timestamp:
     return pd.Timestamp.now().floor("s")
 
 
-def verifier_environnement(flux: str) -> list[str]:
+def verifier_environnement(
+    flux: str, prediction_activee: bool = False
+) -> list[str]:
     """Avertissements de coherence entre le worker et l'API. N'echoue jamais.
 
     Deux discordances sont possibles, silencieuses toutes les deux :
@@ -151,6 +203,18 @@ def verifier_environnement(flux: str) -> list[str]:
             f"architecture {ARCHITECTURE_ATTENDUE!r}. A poser dans le processus "
             "de l'API, pas ici."
         )
+        if prediction_activee:
+            # Depuis l'etape 4, la variable est PORTANTE dans ce processus-ci :
+            # `watermark_batch` aiguille sur elle pour choisir la table d'etat,
+            # et l'ordonnanceur du worker passe par la. Absente, le worker
+            # ecrirait dans `batch_temps_reel_etat` et bornerait ses predictions
+            # sur `batch_agregation_etat` — deux tables, deux couvertures.
+            avertissements.append(
+                "la prediction est ACTIVE dans ce processus : sans "
+                f"{VARIABLE_ARCHITECTURE}={ARCHITECTURE_ATTENDUE!r} ICI, "
+                "l'ordonnanceur bornera sa cible sur la table d'etat de "
+                "l'architecture 'historique', que ce worker n'alimente pas."
+            )
     return avertissements
 
 
@@ -182,6 +246,23 @@ class WorkerTempsReel:
     horloge, attente, executeur : optional
         Les trois injections qui rendent ce worker testable sans horloge
         reelle, sans attente reelle et sans SQL. Voir les defauts ci-dessous.
+    prediction_activee : bool, optional
+        ``None`` (defaut) = AUTO : actif si `ordonnanceur` est injecte. ``True``
+        construit la chaine de prediction reelle ; ``False`` la desactive
+        totalement (`--sans-prediction`). Le dry-run la desactive de toute
+        facon : il n'ecrit rien, donc ne publie aucune couverture.
+    ordonnanceur, ecrivain_predictions : optional
+        Objets de prediction, construits UNE FOIS ici et reutilises a chaque
+        cycle. Defauts : `Ordonnanceur(SourceMonitoringSql(), Predicteur(),
+        lecteur_watermark_batch=lecteur_watermark_batch_sql(flux))` et
+        `EcrivainPredictions()`.
+    mapping_produit_vers_id : dict, optional
+        Passe tel quel a `persister_rapport`. ``None`` laisse
+        `EcrivainPredictions` resoudre les identifiants, comme la demo.
+
+    La persistance passe par `persister_rapport` (P8-4) et n'est pas
+    parametrable : le worker ne REIMPLEMENTE pas le MERGE des predictions, et
+    n'a aucune raison d'en emprunter un autre.
 
     Raises
     ------
@@ -202,6 +283,10 @@ class WorkerTempsReel:
         horloge=None,
         attente=None,
         executeur=None,
+        prediction_activee: bool | None = None,
+        ordonnanceur=None,
+        ecrivain_predictions=None,
+        mapping_produit_vers_id: dict[str, int] | None = None,
     ) -> None:
         # -- Validation, AVANT toute construction d'ecrivain ----------------
         if flux is None or not str(flux).strip():
@@ -268,6 +353,40 @@ class WorkerTempsReel:
         else:
             self._ecrivain = ecrivain if ecrivain is not None else EcrivainMonitoring()
 
+        # -- chaine de prediction (etape 4) --------------------------------
+        # Construite ICI, donc une seule fois pour la vie du processus. Ni
+        # `SourceMonitoringSql()`, ni `Predicteur()`, ni `EcrivainPredictions()`
+        # n'ouvrent de connexion ni ne chargent de modele a la construction :
+        # rien n'est tente contre SQL avant le premier cycle, exactement comme
+        # pour `EcrivainMonitoring` ci-dessus.
+        if prediction_activee is None:
+            prediction_activee = ordonnanceur is not None
+        prediction_activee = bool(prediction_activee)
+        if prediction_activee and self._dry_run:
+            # Un dry-run ne publie aucune couverture : la prediction n'aurait
+            # rien de neuf a borner, et elle ECRIRAIT, ce qu'un dry-run promet
+            # de ne pas faire.
+            logger.info(
+                "dry-run : la prediction est desactivee (aucune couverture "
+                "n'est publiee, et rien ne doit etre ecrit)."
+            )
+            prediction_activee = False
+        self._prediction_activee = prediction_activee
+        self._mapping_produit_vers_id = mapping_produit_vers_id
+        self._ordonnanceur = None
+        self._ecrivain_predictions = None
+        if self._prediction_activee:
+            if ordonnanceur is not None:
+                self._ordonnanceur = ordonnanceur
+            else:
+                self._ordonnanceur = self._fabriquer_ordonnanceur()
+            if ecrivain_predictions is not None:
+                self._ecrivain_predictions = ecrivain_predictions
+            else:
+                from src.data.ecrivain_predictions import EcrivainPredictions
+
+                self._ecrivain_predictions = EcrivainPredictions()
+
         self._horloge = horloge if horloge is not None else horloge_locale
         self._executeur = executeur if executeur is not None else executer_temps_reel
 
@@ -287,12 +406,66 @@ class WorkerTempsReel:
         self.cycles_echoues = 0
         self.cycles_sautes = 0
         self.ticks_sautes = 0
+        #: Symetriques des precedents, pour le CHEMIN DE PREDICTION seul. Un
+        #: cycle peut etre reussi et sa prediction echouee : ce sont deux
+        #: pannes distinctes, et les confondre dans `cycles_echoues` mettrait
+        #: le flux en alarme pour une raison qui ne concerne pas l'agregation.
+        self.predictions_executees = 0
+        self.predictions_echouees = 0
+
+    def _fabriquer_ordonnanceur(self):
+        """Chaine de prediction par defaut, batie sur le flux DU WORKER.
+
+        Import LOCAL, et non au sommet du module. Il ne faut pas s'en
+        exagerer le benefice : LightGBM est DEJA charge indirectement par la
+        chaine d'agregation (`agregation_temps_reel` -> `batch_agregation` ->
+        `referentiel_produits` -> `src.inference`), et l'etait avant ce
+        branchement. Ce que l'import differe evite est ailleurs, et suffit a le
+        justifier : la chaine de prediction n'est CONSTRUITE que si la
+        prediction est demandee. Un worker en dry-run ou `--sans-prediction`
+        ne la batit pas et ne lit aucun artefact de modele.
+
+        `lecteur_watermark_batch_sql(self._flux)` est le point qui compte. Le
+        defaut de l'ordonnanceur — `_watermark_batch_defaut` sans flux —
+        resoudrait `MYWAFACASH_BATCH_FLUX`, donc possiblement un AUTRE flux que
+        celui sur lequel ce worker vient d'ecrire sa couverture.
+
+        Le `JournalMailles` est laisse vide : au redemarrage, l'ordonnanceur
+        peut re-servir une maille deja persistee, et le MERGE de P8-4 la
+        reconnaitra INCHANGEE. Reconstruire le journal depuis SQL est le choix
+        de la demo, qui a des bornes de scenario ; ici il ajouterait une lecture
+        SQL a chaque demarrage pour eviter une reecriture idempotente.
+        """
+        from src.inference.ordonnanceur import (
+            Ordonnanceur,
+            lecteur_watermark_batch_sql,
+        )
+        from src.inference.predictor import Predicteur
+        from src.inference.source_activite import SourceMonitoringSql
+
+        return Ordonnanceur(
+            SourceMonitoringSql(),
+            Predicteur(),
+            lecteur_watermark_batch=lecteur_watermark_batch_sql(self._flux),
+        )
 
     # -- proprietes de lecture ---------------------------------------------
 
     @property
     def flux(self) -> str:
         return self._flux
+
+    @property
+    def prediction_activee(self) -> bool:
+        return self._prediction_activee
+
+    @property
+    def ordonnanceur(self):
+        return self._ordonnanceur
+
+    @property
+    def ecrivain_predictions(self):
+        return self._ecrivain_predictions
 
     @property
     def dry_run(self) -> bool:
@@ -327,17 +500,18 @@ class WorkerTempsReel:
             et elle le fait par `ConfigurationInvalide` au constructeur.
         """
         debut_vie = self._horloge()
-        for ligne in verifier_environnement(self._flux):
+        for ligne in verifier_environnement(self._flux, self._prediction_activee):
             logger.warning("%s", ligne)
         logger.info(
             "worker demarre | flux=%s | intervalle=%.0fs | fenetre=%s | "
-            "architecture=%s | max_cycles=%s | mode=%s | pid=%s",
+            "architecture=%s | max_cycles=%s | mode=%s | prediction=%s | pid=%s",
             self._flux,
             self._secondes,
             self._fenetre,
             os.environ.get(VARIABLE_ARCHITECTURE) or "(absente)",
             "illimite" if self._max_cycles is None else self._max_cycles,
             "DRY-RUN (aucune ecriture)" if self._dry_run else "production",
+            "active" if self._prediction_activee else "DESACTIVEE",
             os.getpid(),
         )
 
@@ -365,10 +539,13 @@ class WorkerTempsReel:
             duree = (self._horloge() - debut_vie).total_seconds()
             logger.info(
                 "worker arrete | cycles=%d (reussis=%d, echoues=%d) | "
-                "cycles sautes (verrou)=%d | echeances sautees=%d | duree de vie=%.0fs",
+                "predictions=%d (echouees=%d) | cycles sautes (verrou)=%d | "
+                "echeances sautees=%d | duree de vie=%.0fs",
                 self.cycles_executes,
                 self.cycles_reussis,
                 self.cycles_echoues,
+                self.predictions_executees,
+                self.predictions_echouees,
                 self.cycles_sautes,
                 self.ticks_sautes,
                 duree,
@@ -456,16 +633,89 @@ class WorkerTempsReel:
             return
 
         self.cycles_reussis += 1
+        couverture_publiee = bool(getattr(rapport, "couverture_publiee", False))
+
         # Le resume detaille est deja emis par le logger d'`agregation_temps_reel`
         # a la fin de chaque cycle. Le repeter ici doublerait chaque ligne du
         # journal sans rien y ajouter.
-        if not self._dry_run and not getattr(rapport, "couverture_publiee", False):
+        if not self._dry_run and not couverture_publiee:
             logger.error(
                 "cycle T=%s termine SANS publier de couverture alors que le "
                 "worker n'est pas en dry-run. C'est la signature d'un ecrivain "
                 "absent : le monitoring n'est pas alimente et rien d'autre ne "
                 "le signalera. Verifiez la configuration du worker.",
                 T,
+            )
+
+        # LE BRANCHEMENT DE L'ETAPE 4, et il est tout entier ICI : apres la
+        # publication de la couverture, avant la sortie du bloc `with` du
+        # verrou. La condition porte sur la couverture et non sur le succes du
+        # cycle : un cycle qui n'a rien publie n'a rien rendu predictible de
+        # plus, et l'ordonnanceur relirait la meme borne qu'au tour precedent.
+        if couverture_publiee:
+            self._predire(T)
+
+    def _predire(self, T: pd.Timestamp) -> None:
+        """Ordonnance puis persiste. Ne leve JAMAIS, et n'annule jamais rien.
+
+        Appelee sur un cycle d'agregation DEJA REUSSI et DEJA PUBLIE. Tout ce
+        qui echoue ici est donc, par construction, posterieur a des ecritures
+        commitees : il n'y a rien a defaire, et pretendre le contraire —
+        recompter le cycle en echec, retracer `statut='erreur'` — mettrait le
+        flux en alarme alors que le batch se porte bien.
+
+        DEUX `try`, et pas un seul. Confondre l'echec de l'ordonnanceur et
+        celui de la persistance ferait compter comme « predite » une salve qui
+        n'a jamais ete calculee. `predictions_executees` compte les salves
+        REELLEMENT calculees ; `predictions_echouees` compte les cycles ou la
+        prediction n'est pas allee au bout, quelle qu'en soit la moitie.
+
+        Aucun `if nouvelle_maille` : l'ordonnanceur est appele a CHAQUE cycle
+        publie, et c'est son `JournalMailles` qui decide de servir ou non. Un
+        rapport sans declenchement est une sortie normale, transmise telle
+        quelle a la persistance — qui n'aura rien a ecrire.
+        """
+        if not self._prediction_activee or self._ordonnanceur is None:
+            return
+
+        try:
+            rapport = self._ordonnanceur.executer()
+        except Exception as erreur:  # noqa: BLE001 - isole de l'agregation
+            self.predictions_echouees += 1
+            logger.exception(
+                "prediction en echec (ordonnancement) | T=%s | flux=%s | "
+                "%s: %s. Le cycle d'AGREGATION reste reussi et sa couverture "
+                "publiee : rien n'est annule, le cycle suivant reessaiera.",
+                T,
+                self._flux,
+                type(erreur).__name__,
+                erreur,
+            )
+            return
+
+        self.predictions_executees += 1
+
+        try:
+            # Le trait d'union de P8-4, appele tel quel. Import local, comme
+            # pour l'ordonnanceur et pour la meme raison : un worker sans
+            # prediction n'a pas a le resoudre.
+            from src.data.ecrivain_predictions import persister_rapport
+
+            persister_rapport(
+                rapport,
+                self._ecrivain_predictions,
+                self._mapping_produit_vers_id,
+            )
+        except Exception as erreur:  # noqa: BLE001 - isole de l'agregation
+            self.predictions_echouees += 1
+            logger.exception(
+                "prediction en echec (persistance) | T=%s | flux=%s | %s: %s. "
+                "La salve a bien ete calculee mais n'a pas ete ecrite ; "
+                "l'agregation et sa couverture ne sont pas remises en cause.",
+                T,
+                self._flux,
+                type(erreur).__name__,
+                erreur,
             )
 
     def _tracer_echec(self, T: pd.Timestamp, erreur: BaseException) -> None:
