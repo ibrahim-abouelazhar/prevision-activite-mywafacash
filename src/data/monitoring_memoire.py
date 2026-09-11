@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.data.batch_agregation import CLE_AGREGAT, COLONNES_AGREGAT
+from src.data.batch_agregation import CLE_AGREGAT, COLONNES_AGREGAT, EtatTempsReel
 
 #: Colonnes de la table cible telle que stockee en memoire, metadonnees
 #: d'alimentation comprises.
@@ -48,6 +48,9 @@ class EcrivainMemoire:
             }
         )[list(COLONNES_TABLE)]
         self._etats: dict[str, tuple[pd.Timestamp | None, int]] = {}
+        #: Etats du worker temps reel (DDL 08), par flux. Dictionnaire SEPARE
+        #: de `_etats` : les deux architectures ne partagent aucune ligne.
+        self._etats_temps_reel: dict[str, EtatTempsReel] = {}
         #: Horloge injectable : les tests doivent pouvoir constater qu'un rejeu
         #: ne touche pas `date_derniere_maj`, ce qui suppose de maitriser le temps.
         self.horloge = pd.Timestamp("2026-01-01 00:00:00")
@@ -131,6 +134,55 @@ class EcrivainMemoire:
         transactions_lues: int,
     ) -> None:
         self._etats[flux] = (watermark_date_op, int(watermark_row_id))
+
+    # -- etat du worker TEMPS REEL (DDL 08) ----------------------------------
+    #
+    # Meme CONTRAT que `EcrivainMonitoring`, y compris la propriete qui compte :
+    # la voie de l'echec ne peut pas avancer la couverture, faute de parametre
+    # pour le faire.
+
+    def lire_etat_temps_reel(self, flux: str) -> EtatTempsReel:
+        return self._etats_temps_reel.get(flux, EtatTempsReel())
+
+    def ecrire_succes_temps_reel(
+        self,
+        flux: str,
+        dernier_row_id: int,
+        borne_fin,
+        transactions_traitees: int = 0,
+    ) -> None:
+        ancien = self._etats_temps_reel.get(flux, EtatTempsReel())
+        self._etats_temps_reel[flux] = EtatTempsReel(
+            dernier_row_id=int(dernier_row_id),
+            # Meme troncature a la seconde que la voie SQL : sans elle, le
+            # double serait plus PRECIS que la base, et un test passerait ici
+            # en echouant en production.
+            derniere_borne_fin=pd.Timestamp(borne_fin).floor("s"),
+            statut="ok",
+            message=None,
+            cycles_executes=ancien.cycles_executes + 1,
+            transactions_traitees=ancien.transactions_traitees
+            + int(transactions_traitees),
+        )
+
+    def ecrire_echec_temps_reel(self, flux: str, message: str) -> None:
+        if message is None or not str(message).strip():
+            raise ValueError(
+                f"Etat temps reel du flux {flux!r} : un statut 'erreur' exige "
+                "un message non vide. Un echec sans cause n'est pas "
+                "exploitable en supervision."
+            )
+        ancien = self._etats_temps_reel.get(flux, EtatTempsReel())
+        self._etats_temps_reel[flux] = EtatTempsReel(
+            # Couverture strictement INCHANGEE : c'est l'invariant du mode
+            # degrade, et il se lit ici en une ligne.
+            dernier_row_id=ancien.dernier_row_id,
+            derniere_borne_fin=ancien.derniere_borne_fin,
+            statut="erreur",
+            message=str(message)[:500],
+            cycles_executes=ancien.cycles_executes + 1,
+            transactions_traitees=ancien.transactions_traitees,
+        )
 
     def reinitialiser_etat(self, flux: str) -> None:
         """Efface le watermark du flux. Reservé au rejeu DELIBERE : il permet

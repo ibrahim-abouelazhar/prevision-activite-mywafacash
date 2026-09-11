@@ -40,6 +40,7 @@ import logging
 from flask import Flask, jsonify, request
 
 from src.api.service_activite import (
+    ArchitectureInvalide,
     CreneauIndisponible,
     DateInvalide,
     NiveauIncoherent,
@@ -112,11 +113,19 @@ def creer_app(fabrique_connexion=None) -> Flask:
         """Vivacite de l'API et cible SQL configuree. N'ouvre pas de connexion."""
         from database.connexion import parametres
 
+        from src.api.service_activite import architecture_batch, flux_batch
+
         p = parametres()
         return jsonify(
             {
                 "statut": "ok",
                 "lecture_seule": True,
+                # Sans ces deux cles, un exploitant ne peut pas verifier sur
+                # QUOI l'API tourne avant de croire un chiffre : le flux et
+                # l'architecture decident de la table d'etat lue, donc de la
+                # distinction `0` / `null` de tout le dashboard.
+                "flux": flux_batch(),
+                "architecture": architecture_batch(),
                 "serveur": p["serveur"],
                 "base": p["base"],
             }
@@ -159,9 +168,17 @@ def creer_app(fabrique_connexion=None) -> Flask:
         sans interpretation : `watermark: null` signifie qu'aucune periode ne
         peut etre affirmee traitee, et n'est jamais remplace par l'horloge.
         """
-        from src.api.service_activite import flux_batch, watermark_batch
+        from src.api.service_activite import (
+            architecture_batch,
+            flux_batch,
+            watermark_batch,
+        )
 
+        # Resolus AVANT le `try` : une variable d'environnement fautive est un
+        # defaut de configuration, et le rendre comme une « erreur SQL »
+        # enverrait l'exploitant chercher la panne au mauvais endroit.
         flux = flux_batch()
+        architecture = architecture_batch()
         try:
             marque = watermark_batch(flux, fabrique_connexion=fabrique_connexion)
         except Exception as erreur:  # pragma: no cover - chemin d'incident
@@ -173,6 +190,11 @@ def creer_app(fabrique_connexion=None) -> Flask:
             {
                 "flux": flux,
                 "watermark": marque.isoformat() if marque is not None else None,
+                # AJOUT (D-3) : sans lui, rien ne permet de savoir DE QUELLE
+                # table vient la borne affichee. Les deux cles preexistantes
+                # gardent leur nom et leur semantique ; le front, qui indexe
+                # par cle, n'est pas affecte.
+                "architecture": architecture,
             }
         )
 
@@ -210,6 +232,10 @@ def creer_app(fabrique_connexion=None) -> Flask:
             return _erreur(404, "produit_inexistant", str(erreur))
         except NiveauIncoherent as erreur:
             return _erreur(400, "niveau_incoherent", str(erreur))
+        except ArchitectureInvalide:
+            # Laisse remonter au gestionnaire dedie : un defaut de
+            # configuration n'est pas une erreur de lecture.
+            raise
         except Exception as erreur:  # pragma: no cover - chemin d'incident
             # Une erreur SQL n'est JAMAIS masquee par une reponse vide : le
             # dashboard doit pouvoir la distinguer d'une journee sans donnee.
@@ -310,6 +336,8 @@ def creer_app(fabrique_connexion=None) -> Flask:
             # vide, c'est une impossibilite de designer la cible. La rendre
             # comme une reponse normale ferait afficher un creneau invente.
             return _erreur(409, "watermark_absent", str(erreur))
+        except ArchitectureInvalide:
+            raise
         except Exception as erreur:  # pragma: no cover - chemin d'incident
             logger.exception("echec de lecture du creneau pour produit %s", produit_id)
             return _erreur(
@@ -319,6 +347,15 @@ def creer_app(fabrique_connexion=None) -> Flask:
             )
 
         return jsonify(reponse)
+
+    @app.errorhandler(ArchitectureInvalide)
+    def architecture_invalide(erreur):
+        """500 et un code DEDIE, jamais un 503 « erreur_sql ».
+
+        Le serveur repond, la base est joignable : c'est le processus qui est
+        mal configure. Le dire evite une recherche de panne au mauvais endroit.
+        """
+        return _erreur(500, "configuration_invalide", str(erreur))
 
     @app.errorhandler(404)
     def route_inconnue(_erreur_flask):

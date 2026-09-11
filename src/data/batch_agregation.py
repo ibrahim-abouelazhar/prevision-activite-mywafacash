@@ -53,6 +53,7 @@ que la production connaitra et que la simulation ne reproduit pas.
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -68,6 +69,22 @@ logger = logging.getLogger(__name__)
 
 TABLE_CIBLE = "dbo.monitoring_activite_produits"
 TABLE_ETAT = "dbo.batch_agregation_etat"
+
+#: Etat du worker TEMPS REEL (production V1, DDL 08). Table DISTINCTE de
+#: `TABLE_ETAT` : l'ancienne porte un `watermark_date_op` qui DECOUPE les lots,
+#: la nouvelle n'en porte aucun — la fenetre y est calculee sur l'horloge. Les
+#: deux coexistent sans se lire l'une l'autre.
+TABLE_ETAT_TEMPS_REEL = "dbo.batch_temps_reel_etat"
+
+#: Valeurs autorisees de `batch_temps_reel_etat.statut`, alignees sur la
+#: contrainte `CK_btr_statut` du DDL.
+STATUTS_TEMPS_REEL = ("ok", "erreur", "jamais_execute")
+
+#: Prefixe de la ressource `sp_getapplock` du worker temps reel. Le nom complet
+#: est `PREFIXE_VERROU_TEMPS_REEL + flux` : l'exclusion est PAR FLUX, jamais
+#: globale, pour qu'une validation de demonstration et la production puissent
+#: tourner cote a cote sans s'exclure.
+PREFIXE_VERROU_TEMPS_REEL = "mywafacash_tr_"
 
 #: Pas et cardinalite de chaque maille. Doit rester aligne sur
 #: `src.data.adaptateur_sql`, qui lit ce que ce module ecrit.
@@ -488,6 +505,43 @@ class AgregateurBatch:
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class EtatTempsReel:
+    """Etat du worker temps reel, tel que la base le porte (DDL 08).
+
+    Attributes
+    ----------
+    dernier_row_id : int
+        Plus grand ``_row_id`` dont le traitement a ete ECRIT avec succes.
+        ``0`` = rien traite. Le worker s'en sert pour UNE seule chose :
+        retrouver les lignes insérées apres coup dont ``MN_date_op`` tombe
+        HORS de la fenetre courante.
+    derniere_borne_fin : pandas.Timestamp or None
+        ``T`` du dernier cycle REUSSI. Information de COUVERTURE, destinee a
+        l'API pour distinguer un ``0`` mesure d'un ``null`` ignore. **Elle
+        n'est jamais lue pour calculer une fenetre** : la fenetre vient de
+        l'horloge, et d'elle seule. ``None`` = aucun cycle n'a reussi.
+    statut : str
+        L'une de :data:`STATUTS_TEMPS_REEL`.
+    message : str or None
+        Cause de l'echec, non vide si et seulement si ``statut == 'erreur'``.
+    cycles_executes, transactions_traitees : int
+        Compteurs cumules de supervision. Aucune brique metier n'en depend.
+    """
+
+    dernier_row_id: int = 0
+    derniere_borne_fin: pd.Timestamp | None = None
+    statut: str = "jamais_execute"
+    message: str | None = None
+    cycles_executes: int = 0
+    transactions_traitees: int = 0
+
+    @property
+    def a_deja_reussi(self) -> bool:
+        """Un cycle au moins s'est termine par une ecriture reussie."""
+        return self.derniere_borne_fin is not None
+
+
 class EcrivainMonitoring:
     """UPSERT idempotent dans ``dbo.monitoring_activite_produits``.
 
@@ -629,6 +683,276 @@ class EcrivainMonitoring:
             )
             conn.commit()
 
+    # -- etat du worker TEMPS REEL (DDL 08) ----------------------------------
+    #
+    # Trois methodes, et le decoupage n'est pas cosmetique : la voie de l'ECHEC
+    # ne prend NI `dernier_row_id` NI `borne_fin` en parametre. Il est donc
+    # structurellement impossible qu'un cycle en echec avance la couverture,
+    # sans qu'aucun controle a l'execution n'ait a le verifier.
+
+    def lire_etat_temps_reel(self, flux: str) -> EtatTempsReel:
+        """Etat du flux temps reel, ou l'etat neutre si le flux est inconnu.
+
+        Un flux absent rend :class:`EtatTempsReel` par defaut — `row_id` a 0,
+        couverture a ``None``, statut ``'jamais_execute'``. Aucune valeur n'est
+        fabriquee : « rien traite » et « traite jusqu'a un instant inconnu »
+        seraient deux affirmations differentes, et seule la premiere est vraie.
+        """
+        with self._connexion() as conn:
+            curseur = conn.cursor()
+            curseur.execute(
+                "SELECT dernier_row_id, derniere_borne_fin, statut, message, "
+                f"cycles_executes, transactions_traitees FROM {TABLE_ETAT_TEMPS_REEL} "
+                "WHERE flux = ?",
+                (str(flux),),
+            )
+            ligne = curseur.fetchone()
+        if ligne is None:
+            return EtatTempsReel()
+        return EtatTempsReel(
+            dernier_row_id=int(ligne[0]),
+            derniere_borne_fin=(
+                pd.Timestamp(ligne[1]) if ligne[1] is not None else None
+            ),
+            statut=str(ligne[2]),
+            message=ligne[3],
+            cycles_executes=int(ligne[4]),
+            transactions_traitees=int(ligne[5]),
+        )
+
+    def ecrire_succes_temps_reel(
+        self,
+        flux: str,
+        dernier_row_id: int,
+        borne_fin: pd.Timestamp,
+        transactions_traitees: int = 0,
+    ) -> None:
+        """Enregistre un cycle REUSSI. A appeler APRES `ecrire`, jamais avant.
+
+        L'ordre importe et ne doit pas etre inverse : ecrire l'etat avant les
+        agregats laisserait, en cas de panne entre les deux, un etat affirmant
+        « traite » devant des donnees absentes. Dans l'ordre retenu, la meme
+        panne laisse des donnees ecrites et un etat en retard — que le cycle
+        suivant corrige en rejouant, sans effet grace au MERGE en valeur
+        absolue.
+
+        `borne_fin` est TRONQUEE a la seconde cote Python, et non laissee a
+        l'arrondi de `datetime2(0)` : celui-ci arrondit au plus proche et
+        pourrait rendre une couverture SUPERIEURE au `T` reellement traite,
+        donc faire declarer traitee par l'API une periode qui ne l'est pas
+        tout a fait. Tronquer ne peut qu'aller dans le sens prudent.
+
+        GARDE DE MONOTONIE (etape 6)
+        ----------------------------
+        `derniere_borne_fin` ne RECULE jamais : la branche `WHEN MATCHED`
+        n'ecrit `source.borne_fin` que s'il est STRICTEMENT superieur a la
+        valeur en place. Le `CASE` est evalue a l'interieur du `MERGE`, donc
+        dans la meme instruction atomique et sous le `HOLDLOCK` deja pose : il
+        n'y a pas de fenetre entre un `SELECT` de comparaison et l'`UPDATE`.
+
+        Ce que la garde empeche, et que le verrou seul ne suffisait pas a
+        exclure — deux workers dont les ecritures se croisent :
+
+            A : T=10:02, lent   B : T=10:04, rapide
+            B ecrit 10:04 ; A ecrit ensuite 10:02  ->  REGRESSION
+
+        Une couverture qui recule fait afficher `null` a l'API sur des minutes
+        pourtant mesurees. Le `sp_getapplock` de :meth:`verrou_temps_reel`
+        rend deja ce croisement improbable ; cette garde le rend IMPOSSIBLE,
+        y compris si un exploitant lance deux workers depuis deux sessions.
+
+        `dernier_row_id` n'est volontairement PAS garde de la meme facon : le
+        chemin temps reel y ecrit toujours `0` (il ne SELECTionne aucun
+        `_row_id`), il n'y a donc rien a faire reculer. Lui poser une garde
+        laisserait croire que cette colonne est alimentee.
+        """
+        borne = pd.Timestamp(borne_fin).floor("s").to_pydatetime()
+        sql = f"""
+        MERGE {TABLE_ETAT_TEMPS_REEL} WITH (HOLDLOCK) AS cible
+        USING (VALUES (?, ?, ?, ?)) AS source (flux, row_id, borne_fin, tx)
+        ON cible.flux = source.flux
+        WHEN MATCHED THEN
+            UPDATE SET dernier_row_id        = source.row_id,
+                       derniere_borne_fin    =
+                           CASE
+                               WHEN cible.derniere_borne_fin IS NULL
+                                   THEN source.borne_fin
+                               WHEN source.borne_fin > cible.derniere_borne_fin
+                                   THEN source.borne_fin
+                               ELSE cible.derniere_borne_fin
+                           END,
+                       derniere_execution    = SYSDATETIME(),
+                       statut                = 'ok',
+                       message               = NULL,
+                       cycles_executes       = cible.cycles_executes + 1,
+                       transactions_traitees = cible.transactions_traitees
+                                               + source.tx
+        WHEN NOT MATCHED BY TARGET THEN
+            INSERT (flux, dernier_row_id, derniere_borne_fin,
+                    derniere_execution, statut, message,
+                    cycles_executes, transactions_traitees)
+            VALUES (source.flux, source.row_id, source.borne_fin,
+                    SYSDATETIME(), 'ok', NULL,
+                    1, source.tx);
+        """
+        with self._connexion() as conn:
+            curseur = conn.cursor()
+            curseur.execute(
+                sql,
+                (str(flux), int(dernier_row_id), borne, int(transactions_traitees)),
+            )
+            conn.commit()
+
+    def ecrire_echec_temps_reel(self, flux: str, message: str) -> None:
+        """Enregistre un cycle en ECHEC, sans toucher a la couverture.
+
+        `dernier_row_id` et `derniere_borne_fin` sont laisses EXACTEMENT en
+        l'etat : un cycle qui a echoue n'a rien traite de plus, et le cycle
+        suivant doit reprendre au meme point. Seuls la trace d'execution, le
+        statut, le message et le compteur de cycles bougent.
+
+        Un flux encore inconnu qui echoue des son premier cycle est cree avec
+        `dernier_row_id = 0` et une couverture `NULL` : l'echec est trace sans
+        qu'aucune couverture ne soit inventee.
+
+        Raises
+        ------
+        ValueError
+            Message vide. `CK_btr_message_si_erreur` le refuserait en base ;
+            l'erreur est levee ici pour qu'elle porte le nom du flux plutot
+            qu'un numero de contrainte.
+        """
+        if message is None or not str(message).strip():
+            raise ValueError(
+                f"Etat temps reel du flux {flux!r} : un statut 'erreur' exige "
+                "un message non vide. Un echec sans cause n'est pas "
+                "exploitable en supervision."
+            )
+        sql = f"""
+        MERGE {TABLE_ETAT_TEMPS_REEL} WITH (HOLDLOCK) AS cible
+        USING (VALUES (?, ?)) AS source (flux, message)
+        ON cible.flux = source.flux
+        WHEN MATCHED THEN
+            UPDATE SET derniere_execution = SYSDATETIME(),
+                       statut             = 'erreur',
+                       message            = source.message,
+                       cycles_executes    = cible.cycles_executes + 1
+        WHEN NOT MATCHED BY TARGET THEN
+            INSERT (flux, dernier_row_id, derniere_borne_fin,
+                    derniere_execution, statut, message,
+                    cycles_executes, transactions_traitees)
+            VALUES (source.flux, 0, NULL,
+                    SYSDATETIME(), 'erreur', source.message,
+                    1, 0);
+        """
+        with self._connexion() as conn:
+            curseur = conn.cursor()
+            curseur.execute(sql, (str(flux), str(message)[:500]))
+            conn.commit()
+
+    # -- exclusion mutuelle des workers temps reel ---------------------------
+
+    @contextmanager
+    def verrou_temps_reel(self, flux: str, timeout_ms: int = 0):
+        """Verrou exclusif PAR FLUX, tenu pendant tout le bloc `with`.
+
+        Usage :
+
+            with ecrivain.verrou_temps_reel(flux) as obtenu:
+                if not obtenu:
+                    return            # un autre worker travaille : on saute
+                ...                   # le cycle, protege
+
+        POURQUOI UN GESTIONNAIRE DE CONTEXTE, ET PAS DEUX METHODES
+        -----------------------------------------------------------
+        C'est la seule forme qui rende la contrainte de `sp_getapplock`
+        STRUCTURELLE plutot que documentaire. Avec `@LockOwner = 'Session'`, le
+        verrou n'existe que tant que vit LA CONNEXION qui l'a pris — or toutes
+        les autres methodes de cette classe ouvrent puis referment leur
+        connexion dans un `with self._connexion()`. Un couple
+        `acquerir()` / `liberer()` bati sur ce meme mecanisme prendrait le
+        verrou sur une connexion A, la refermerait aussitot — liberant le
+        verrou — et tenterait de le relacher depuis une connexion B qui ne le
+        detient pas. Le worker croirait etre protege sans l'etre, et rien ne le
+        signalerait.
+
+        Ici la connexion du verrou est ouverte a l'entree du bloc et refermee a
+        la sortie : elle EST la duree de vie du verrou. C'est une connexion
+        SUPPLEMENTAIRE et dediee, ouverte le temps d'un cycle ; le comportement
+        de `ecrire`, `ecrire_succes_temps_reel` et de toutes les autres
+        methodes est strictement inchange — elles continuent d'ouvrir la leur.
+
+        Le `commit` qui suit l'acquisition n'est pas cosmetique : sans lui, la
+        transaction implicite ouverte par pyodbc resterait active pendant tout
+        le cycle et retiendrait des verrous de la base. Il ne relache PAS le
+        verrou applicatif, qui est possede par la SESSION et non par la
+        transaction — c'est precisement pourquoi `'Session'` est retenu.
+
+        Parameters
+        ----------
+        flux : str
+            Nomme la ressource : ``mywafacash_tr_<flux>``. Deux flux distincts
+            ne s'excluent donc jamais.
+        timeout_ms : int, default 0
+            Attente maximale. `0` = echec IMMEDIAT si le verrou est pris. C'est
+            le defaut voulu : un worker qui attendrait le verrou verrait son
+            `T` vieillir pendant l'attente et traiterait une fenetre decalee.
+            Mieux vaut sauter le cycle et repartir sur la grille.
+
+        Yields
+        ------
+        bool
+            ``True`` si le verrou est detenu par ce bloc. ``False`` = un autre
+            worker le detient. Ce n'est PAS une erreur, et l'appelant ne doit
+            ni le tracer comme un echec ni ecrire quoi que ce soit.
+
+        Notes
+        -----
+        Codes de retour de `sp_getapplock` : `0` accorde, `1` accorde apres
+        attente, `-1` expire, `-2` annule, `-3` victime d'un interblocage,
+        `-999` erreur de parametre. Seuls les codes >= 0 valent « obtenu ».
+        """
+        ressource = f"{PREFIXE_VERROU_TEMPS_REEL}{flux}"
+        acquerir = """
+        DECLARE @resultat int;
+        EXEC @resultat = sp_getapplock
+             @Resource   = ?,
+             @LockMode   = 'Exclusive',
+             @LockOwner  = 'Session',
+             @LockTimeout = ?;
+        SELECT @resultat;
+        """
+        liberer = """
+        DECLARE @resultat int;
+        EXEC @resultat = sp_releaseapplock
+             @Resource  = ?,
+             @LockOwner = 'Session';
+        SELECT @resultat;
+        """
+        with self._connexion() as conn:
+            curseur = conn.cursor()
+            curseur.execute(acquerir, (ressource, int(timeout_ms)))
+            ligne = curseur.fetchone()
+            code = int(ligne[0]) if ligne is not None and ligne[0] is not None else -999
+            conn.commit()
+            obtenu = code >= 0
+            if not obtenu:
+                logger.debug("verrou %s refuse (code %s)", ressource, code)
+            try:
+                yield obtenu
+            finally:
+                # Libere explicitement plutot que de compter sur la fermeture
+                # de la session : l'echec de liberation ne doit jamais masquer
+                # l'exception du cycle, d'ou le `try` interne. La fermeture de
+                # la connexion, juste apres, relache de toute facon le verrou.
+                if obtenu:
+                    try:
+                        curseur.execute(liberer, (ressource,))
+                        curseur.fetchone()
+                        conn.commit()
+                    except Exception:  # noqa: BLE001 - la fermeture suffira
+                        logger.exception("echec de liberation du verrou %s", ressource)
+
 
 # ---------------------------------------------------------------------------
 # Orchestration
@@ -666,6 +990,16 @@ class Batch:
         et reecrit les memes valeurs : l'etat final est identique.
         """
         borne_haute = pd.Timestamp(borne_haute)
+        # Ce chemin-ci est celui du WATERMARK TECHNIQUE : il lit `_row_id` et
+        # les retardataires. Une source qui n'en porte pas n'est pas une source
+        # degradee, c'est une source destinee aux chemins SANS ETAT. On le dit
+        # ici plutot que de laisser un `None` se propager jusqu'a un `max()`.
+        if not self.source.porte_row_id:
+            raise BatchInvalide(
+                f"Batch.executer : la source {type(self.source).__name__} ne "
+                "porte pas `_row_id`, indispensable au watermark technique et "
+                "aux retardataires. Utiliser un chemin sans etat."
+            )
         watermark_date, watermark_row = self.ecrivain.lire_etat(self.flux)
 
         rapport = RapportBatch(

@@ -50,7 +50,14 @@ class _Curseur:
         if not normalise.startswith("SELECT"):
             raise AssertionError(f"requete non-SELECT recue par le double : {sql}")
 
-        if "BATCH_AGREGATION_ETAT" in normalise:
+        # L'ordre compte : `BATCH_TEMPS_REEL_ETAT` est teste EN PREMIER. Les
+        # deux noms partagent le prefixe `BATCH_`, et un test trop large sur
+        # l'ancien ferait servir l'ancienne table a une requete visant la
+        # nouvelle — le double rendrait alors des colonnes inexistantes sans
+        # qu'aucune erreur ne le signale.
+        if "BATCH_TEMPS_REEL_ETAT" in normalise:
+            self._servir_etat_temps_reel(params)
+        elif "BATCH_AGREGATION_ETAT" in normalise:
             self._servir_etat_batch(params)
         elif "MONITORING_ACTIVITE_PRODUITS" in normalise:
             # Deux formes de lecture du reel coexistent depuis P9-5 : la lecture
@@ -90,6 +97,19 @@ class _Curseur:
         (flux,) = params
         colonnes = ("flux", "watermark_date_op", "maj_le")
         lignes = [l for l in self._base.etat_batch if l["flux"] == flux]
+        self._poser(colonnes, lignes)
+
+    def _servir_etat_temps_reel(self, params):
+        """Etat du worker temps reel (DDL 08), cle sur `flux`.
+
+        Stock SEPARE de `etat_batch` : les deux architectures coexistent sans
+        se lire l'une l'autre, y compris sous un nom de flux identique. Un
+        `derniere_borne_fin` a `NULL` — aucun cycle n'a encore reussi — reste
+        distinct d'un flux absent.
+        """
+        (flux,) = params
+        colonnes = ("flux", "derniere_borne_fin", "derniere_execution", "statut")
+        lignes = [l for l in self._base.etat_temps_reel if l["flux"] == flux]
         self._poser(colonnes, lignes)
 
     def _servir_reel(self, params):
@@ -260,13 +280,23 @@ class _Connexion:
 class BaseDouble:
     """Les tables de lecture en memoire et le journal du SQL recu."""
 
-    def __init__(self, reel=None, previsions=None, profils=None, etat_batch=None):
+    def __init__(
+        self,
+        reel=None,
+        previsions=None,
+        profils=None,
+        etat_batch=None,
+        etat_temps_reel=None,
+    ):
         self.reel: list[dict] = list(reel or [])
         self.previsions: list[dict] = list(previsions or [])
         self.profils: list[dict] = list(profils or [])
         #: `dbo.batch_agregation_etat` : une ligne par flux. Laisse vide, tout
         #: flux est inconnu et le watermark rendu est `None`.
         self.etat_batch: list[dict] = list(etat_batch or [])
+        #: `dbo.batch_temps_reel_etat` (DDL 08) : une ligne par flux. Laisse
+        #: vide, tout flux est inconnu de l'architecture temps reel.
+        self.etat_temps_reel: list[dict] = list(etat_temps_reel or [])
         self.sql_emis: list[tuple[str, tuple]] = []
 
     def fabrique(self):
@@ -284,6 +314,25 @@ class BaseDouble:
 # ---------------------------------------------------------------------------
 
 MAJ_DEFAUT = dt.datetime(2026, 7, 13, 10, 5, 0)
+
+
+def ligne_etat_temps_reel(
+    flux,
+    derniere_borne_fin,
+    statut="ok",
+    derniere_execution=MAJ_DEFAUT,
+):
+    """Une ligne de `dbo.batch_temps_reel_etat`, telle que le double la sert.
+
+    `statut` est servi mais n'est PAS un filtre : apres un echec, la couverture
+    du dernier succes reste acquise et doit continuer d'etre rendue.
+    """
+    return {
+        "flux": flux,
+        "derniere_borne_fin": derniere_borne_fin,
+        "derniere_execution": derniere_execution,
+        "statut": statut,
+    }
 
 
 def bornes_15min(date: dt.date, slot: int) -> tuple[dt.datetime, dt.datetime]:

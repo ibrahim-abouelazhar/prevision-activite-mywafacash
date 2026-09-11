@@ -29,10 +29,13 @@ Une periode absente y recouvre donc deux realites — « couverte, rien compte �
 de traitement du batch separe.
 
 Ce script transmet donc a `calculer_profils` le watermark REEL du flux, lu par
-`src.api.service_activite.watermark_batch`. Le flux n'est pas choisi ici : il
-vient de `flux_batch()`, donc de `MYWAFACASH_BATCH_FLUX`, exactement comme pour
-le dashboard. Les deux vues lisent ainsi la meme borne, et le profil cesse de
-diverger de la moyenne historique affichee.
+`src.api.service_activite.watermark_batch`. Ni le flux ni la table d'etat ne
+sont choisis ici : le flux vient de `flux_batch()` (`MYWAFACASH_BATCH_FLUX`) et
+la table de `architecture_batch()` (`MYWAFACASH_BATCH_ARCHITECTURE`), exactement
+comme pour le dashboard. Les deux vues lisent ainsi la meme borne, et le profil
+cesse de diverger de la moyenne historique affichee — c'est la raison d'etre de
+la correction P9-13, et elle serait perdue si ce script portait son propre
+aiguillage.
 
 Sans watermark, le script REFUSE plutot que de retomber silencieusement sur
 l'ancien calcul : des profils biaises ecrits dans la vraie table seraient
@@ -60,7 +63,11 @@ from database.connexion import parametres  # noqa: E402
 # flux (`MYWAFACASH_BATCH_FLUX`) et interprete `watermark_date_op` exactement
 # comme le dashboard. Une seconde implementation ferait diverger le profil de
 # la moyenne affichee — le defaut meme que la correction P9-13 supprime.
-from src.api.service_activite import flux_batch, watermark_batch  # noqa: E402
+from src.api.service_activite import (  # noqa: E402
+    architecture_batch,
+    flux_batch,
+    watermark_batch,
+)
 from src.data.lecture_monitoring import lire_monitoring  # noqa: E402
 from src.data.profils_produits import (  # noqa: E402
     NB_OCCURRENCES_DEFAUT,
@@ -109,6 +116,20 @@ def analyser_arguments(argv=None) -> argparse.Namespace:
     return analyseur.parse_args(argv)
 
 
+def _origine_watermark() -> tuple[str, str]:
+    """`(table, colonne)` d'ou vient la borne, selon l'architecture du processus.
+
+    Sert UNIQUEMENT a rediger un message d'erreur exact. Les noms sont pris aux
+    constantes de `lecture_dashboard`, jamais recopies : une table renommee
+    la-bas ne doit pas laisser ici un message perime.
+    """
+    from src.api import lecture_dashboard
+
+    if architecture_batch() == "temps_reel":
+        return lecture_dashboard.TABLE_ETAT_TEMPS_REEL, "derniere_borne_fin"
+    return lecture_dashboard.TABLE_ETAT_BATCH, "watermark_date_op"
+
+
 def resoudre_watermark(sans_watermark: bool = False):
     """Watermark a transmettre a `calculer_profils`, ou leve.
 
@@ -126,9 +147,13 @@ def resoudre_watermark(sans_watermark: bool = False):
 
     watermark = watermark_batch()
     if watermark is None:
+        # La table et la colonne dependent de l'architecture du PROCESSUS
+        # (D-3). Les nommer en dur enverrait l'exploitant verifier la mauvaise
+        # table le jour ou le processus tourne en architecture temps reel.
+        table, colonne = _origine_watermark()
         raise SystemExit(
             f"Aucun watermark pour le flux {flux!r} : le flux est inconnu de "
-            f"dbo.batch_agregation_etat, ou son watermark_date_op est NULL.\n"
+            f"{table}, ou son {colonne} est NULL.\n"
             "Sans borne de traitement, une periode absente ne peut pas etre "
             "distinguee d'un vrai zero, et les profils seraient surestimes.\n"
             "Verifiez MYWAFACASH_BATCH_FLUX, ou passez --sans-watermark pour "

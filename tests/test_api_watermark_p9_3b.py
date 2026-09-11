@@ -309,12 +309,22 @@ def test_10_tables_sql_inchangees():
 
 
 def test_11_route_etat_batch():
+    """Le contrat de la route, `architecture` comprise (ajoutee en D-3).
+
+    Les deux cles historiques gardent leur nom et leur valeur : `architecture`
+    dit seulement DE QUELLE table vient la borne. Sans configuration, elle vaut
+    'historique' — c'est-a-dire le comportement d'avant D-3.
+    """
     base = BaseDouble(etat_batch=[etat(WM_0830)])
     app = creer_app(fabrique_connexion=base.fabrique())
     app.config.update(TESTING=True)
     reponse = app.test_client().get("/api/etat-batch")
     assert reponse.status_code == 200
-    assert reponse.get_json() == {"flux": FLUX, "watermark": "2026-07-13T08:30:00"}
+    assert reponse.get_json() == {
+        "flux": FLUX,
+        "watermark": "2026-07-13T08:30:00",
+        "architecture": "historique",
+    }
 
 
 def test_11b_route_etat_batch_sans_watermark():

@@ -42,7 +42,15 @@ P_15MIN = "versement propre "  # lgbm_15min, 96 creneaux
 P_HEURE = "resiliation"  # lgbm_heure, 24 creneaux
 P_JOUR = "Retour Cash Express"  # Classe 2, une ligne par jour
 
-MODULE = Path(__file__).resolve().parents[1] / "scripts" / "agreger_historique.py"
+#: Le CHEMIN DE MASSE tient en deux fichiers depuis l'etape 2 : le moteur
+#: partage et la CLI qui l'appelle. Les gardes structurelles ci-dessous portent
+#: sur les DEUX -- deplacer du code d'un fichier a l'autre ne doit jamais
+#: pouvoir faire sortir une interdiction du champ du controle.
+MODULES = [
+    Path(__file__).resolve().parents[1] / "src" / "data" / "agregation_masse.py",
+    Path(__file__).resolve().parents[1] / "scripts" / "agreger_historique.py",
+]
+MODULE = MODULES[-1]
 
 
 def transactions(paires: list[tuple[str, str]], depart: int = 1) -> pd.DataFrame:
@@ -354,27 +362,28 @@ def test_06_le_watermark_n_est_ni_lu_ni_ecrit():
 # distingue un identifiant appele d'un mot ecrit dans une phrase.
 
 
-def _arbre():
+def _arbres():
+    """Les AST de TOUT le chemin de masse, moteur et CLI."""
     import ast
 
-    return ast.parse(MODULE.read_text(encoding="utf-8"))
+    return [ast.parse(m.read_text(encoding="utf-8")) for m in MODULES]
 
 
 def _identifiants() -> set[str]:
     """Tous les noms et attributs REELLEMENT manipules par le code."""
     import ast
 
-    arbre = _arbre()
     noms = set()
-    for noeud in ast.walk(arbre):
-        if isinstance(noeud, ast.Name):
-            noms.add(noeud.id)
-        elif isinstance(noeud, ast.Attribute):
-            noms.add(noeud.attr)
-        elif isinstance(noeud, ast.alias):
-            noms.add(noeud.name.split(".")[-1])
-            if noeud.asname:
-                noms.add(noeud.asname)
+    for arbre in _arbres():
+        for noeud in ast.walk(arbre):
+            if isinstance(noeud, ast.Name):
+                noms.add(noeud.id)
+            elif isinstance(noeud, ast.Attribute):
+                noms.add(noeud.attr)
+            elif isinstance(noeud, ast.alias):
+                noms.add(noeud.name.split(".")[-1])
+                if noeud.asname:
+                    noms.add(noeud.asname)
     return noms
 
 
@@ -386,7 +395,15 @@ def _chaines_hors_docstring() -> list[str]:
     """
     import ast
 
-    arbre = _arbre()
+    chaines = []
+    for arbre in _arbres():
+        chaines.extend(_chaines_de(arbre))
+    return chaines
+
+
+def _chaines_de(arbre) -> list[str]:
+    import ast
+
     docstrings = set()
     for noeud in ast.walk(arbre):
         if isinstance(
@@ -434,12 +451,14 @@ def test_06c_les_dependances_du_script_sont_closes():
 
     modules = {
         noeud.module
-        for noeud in ast.walk(_arbre())
+        for arbre in _arbres()
+        for noeud in ast.walk(arbre)
         if isinstance(noeud, ast.ImportFrom) and noeud.module
     }
     projet = {m for m in modules if m.startswith(("src.", "database.", "scripts."))}
     assert projet == {
         "database.connexion",
+        "src.data.agregation_masse",
         "src.data.batch_agregation",
         "src.data.source_transactions",
     }, projet

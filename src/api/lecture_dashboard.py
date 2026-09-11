@@ -34,6 +34,10 @@ logger = logging.getLogger(__name__)
 
 TABLE_REEL = "dbo.monitoring_activite_produits"
 TABLE_ETAT_BATCH = "dbo.batch_agregation_etat"
+
+#: Etat du worker TEMPS REEL (DDL 08). Table DISTINCTE de la precedente : les
+#: deux architectures coexistent, et aucune ne lit l'etat de l'autre.
+TABLE_ETAT_TEMPS_REEL = "dbo.batch_temps_reel_etat"
 TABLE_PREVISIONS = "dbo.monitoring_predictions"
 TABLE_PROFILS = "dbo.monitoring_profils_produits"
 
@@ -125,6 +129,48 @@ def lire_watermark_batch(flux: str, fabrique_connexion=None) -> dict | None:
     fabrique.
     """
     lignes = _executer(SQL_WATERMARK_BATCH, (str(flux),), fabrique_connexion)
+    return lignes[0] if lignes else None
+
+
+# Meme question, autre architecture (etape D-3). La colonne lue est
+# `derniere_borne_fin` : le `T` du dernier cycle REUSSI du worker temps reel.
+#
+# Elle n'est PAS un watermark de pilotage et ne doit jamais le devenir : la
+# fenetre du worker est `[T - 30 min ; T]`, calculee sur l'horloge et sur elle
+# seule. Ce que cette colonne dit, c'est « jusqu'ou la donnee est-elle reputee
+# traitee » — une information de COUVERTURE, dont l'API a besoin pour separer
+# un `0` mesure d'un `null` ignore.
+#
+# `statut` est SELECTionne mais n'est pas un filtre, et c'est voulu (decision
+# 12) : apres un cycle en echec, `derniere_borne_fin` conserve la valeur du
+# dernier succes. Cette couverture reste acquise — le worker a simplement
+# cesse de progresser. Filtrer sur `statut = 'ok'` effacerait une couverture
+# reelle et ferait afficher `null` sur des periodes bel et bien mesurees.
+SQL_WATERMARK_TEMPS_REEL = f"""
+SELECT  flux,
+        derniere_borne_fin,
+        derniere_execution,
+        statut
+FROM    {TABLE_ETAT_TEMPS_REEL}
+WHERE   flux = ?
+"""
+
+
+def lire_watermark_temps_reel(flux: str, fabrique_connexion=None) -> dict | None:
+    """Etat du worker temps reel pour un flux, ou `None` si le flux est inconnu.
+
+    Meme contrat que :func:`lire_watermark_batch` : le dictionnaire BRUT est
+    rendu, l'interpretation appartient au service. Un flux present dont
+    `derniere_borne_fin` est `NULL` — aucun cycle n'a encore reussi — se
+    distingue d'un flux absent : les deux sont rendus tels quels, sans defaut
+    fabrique.
+
+    Aucun alias n'est pose sur `derniere_borne_fin`. La renommer
+    `watermark_date_op` rendrait la fonction interchangeable avec la
+    precedente, au prix d'un contresens : un lecteur y verrait un watermark de
+    pilotage la ou il n'y a qu'une couverture.
+    """
+    lignes = _executer(SQL_WATERMARK_TEMPS_REEL, (str(flux),), fabrique_connexion)
     return lignes[0] if lignes else None
 
 

@@ -73,6 +73,16 @@ class DateInvalide(ValueError):
     """La date fournie n'est pas une date ISO `AAAA-MM-JJ`."""
 
 
+class ArchitectureInvalide(ValueError):
+    """`MYWAFACASH_BATCH_ARCHITECTURE` porte une valeur inconnue.
+
+    C'est un defaut de CONFIGURATION, pas de requete ni de base. Il porte donc
+    son propre type, afin que l'API ne le rende pas comme une erreur SQL : un
+    exploitant lisant « lecture impossible » chercherait la panne du cote du
+    serveur, alors qu'une variable d'environnement est en cause.
+    """
+
+
 class PlageInvalide(ValueError):
     """Le `plage_horaire_id` demande n'existe pas dans la grille de la maille.
 
@@ -336,21 +346,98 @@ def flux_batch() -> str:
     return os.environ.get("MYWAFACASH_BATCH_FLUX", FLUX_BATCH_DEFAUT)
 
 
+#: Architectures d'etat du batch. Elles ne different que par la TABLE lue et la
+#: COLONNE qui y porte la couverture ; tout l'aval est identique.
+#:
+#:   'historique' -> dbo.batch_agregation_etat   .watermark_date_op
+#:   'temps_reel' -> dbo.batch_temps_reel_etat   .derniere_borne_fin
+ARCHITECTURES = ("historique", "temps_reel")
+
+#: Variable d'environnement de pilotage. C'est une propriete du PROCESSUS, au
+#: meme titre que `MYWAFACASH_SQL_DATABASE` : elle s'applique a tout ce qui
+#: tourne dans cet environnement — API, ordonnanceur, Classe 2, profils — pour
+#: que ces quatre vues lisent la MEME borne de couverture. Deux sources d'etat
+#: concurrentes dans un meme deploiement produiraient deux verites divergentes,
+#: exactement le defaut que P9-6 et P9-13 ont supprime.
+VARIABLE_ARCHITECTURE = "MYWAFACASH_BATCH_ARCHITECTURE"
+
+ARCHITECTURE_DEFAUT = "historique"
+
+
+def architecture_batch() -> str:
+    """Architecture d'etat demandee par l'environnement, validee.
+
+    Le defaut est `'historique'` : sans configuration, le comportement est
+    STRICTEMENT celui d'avant cette etape.
+
+    Raises
+    ------
+    ArchitectureInvalide
+        Valeur non reconnue. On refuse plutot que de retomber silencieusement
+        sur le defaut : une faute de frappe dans une variable d'environnement
+        de production ferait lire la mauvaise table d'etat, donc afficher une
+        couverture qui n'est pas la bonne — et rien ne le signalerait. C'est le
+        meme principe que `src.data.referentiel_produits.source_effective`.
+    """
+    import os
+
+    # Une variable posee mais VIDE vaut absente : c'est un artefact courant des
+    # scripts de lancement (`set VAR=`), et la traiter comme une valeur fautive
+    # ferait echouer un demarrage par ailleurs correct. Meme convention que
+    # `MYWAFACASH_SQL_TABLE_SOURCE`.
+    demande = (os.environ.get(VARIABLE_ARCHITECTURE) or "").strip().lower()
+    if not demande:
+        return ARCHITECTURE_DEFAUT
+    if demande not in ARCHITECTURES:
+        raise ArchitectureInvalide(
+            f"{VARIABLE_ARCHITECTURE} = {demande!r} : valeur inconnue, "
+            f"attendu l'une de {list(ARCHITECTURES)}"
+        )
+    return demande
+
+
 def watermark_batch(flux: str | None = None, fabrique_connexion=None) -> dt.datetime | None:
     """Instant jusqu'auquel le batch a REELLEMENT traite, ou `None`.
 
     `None` couvre deux situations volontairement rendues identiques a l'appelant
-    — flux inconnu, et flux declare mais `watermark_date_op = NULL` — parce
-    qu'elles ont la meme consequence : rien ne peut etre affirme traite. Aucune
-    valeur par defaut n'est fabriquee, et l'horloge n'est jamais consultee en
-    remplacement.
+    — flux inconnu, et flux declare mais couverture `NULL` — parce qu'elles ont
+    la meme consequence : rien ne peut etre affirme traite. Aucune valeur par
+    defaut n'est fabriquee, et l'horloge n'est jamais consultee en remplacement.
+
+    DEUX ARCHITECTURES, UNE SEULE INTERFACE (etape D-3)
+    ---------------------------------------------------
+    La table lue et la colonne qui y porte la couverture dependent de
+    :func:`architecture_batch` :
+
+        'historique'  dbo.batch_agregation_etat   .watermark_date_op
+        'temps_reel'  dbo.batch_temps_reel_etat   .derniere_borne_fin
+
+    En architecture temps reel, `derniere_borne_fin` est le `T` du dernier
+    cycle REUSSI du worker. Ce n'est PAS l'horloge : c'est l'horloge telle
+    qu'elle etait au dernier cycle dont l'ecriture a abouti. Si le worker
+    s'arrete, elle cesse d'avancer — et la propriete que tout l'aval protege,
+    « une periode close depuis une heure reste inconnue si le batch a une heure
+    de retard », est donc integralement preservee.
+
+    Elle n'est jamais utilisee pour calculer une fenetre : le worker borne la
+    sienne sur l'horloge, `[T - 30 min ; T]`, et ne lit pas cette colonne.
     """
-    etat = lecture_dashboard.lire_watermark_batch(
-        flux if flux is not None else flux_batch(), fabrique_connexion
-    )
-    if etat is None or etat.get("watermark_date_op") is None:
+    flux = flux if flux is not None else flux_batch()
+
+    # L'AIGUILLAGE, et il n'y en a pas d'autre dans le projet. Les quatre
+    # consommateurs de cette fonction — API, ordonnanceur, historique_jour,
+    # alimenter_profils — obtiennent ainsi la meme borne sans en savoir la
+    # provenance : leur interface reste `datetime | None`.
+    if architecture_batch() == "temps_reel":
+        etat = lecture_dashboard.lire_watermark_temps_reel(flux, fabrique_connexion)
+        colonne = "derniere_borne_fin"
+    else:
+        etat = lecture_dashboard.lire_watermark_batch(flux, fabrique_connexion)
+        colonne = "watermark_date_op"
+
+    if etat is None or etat.get(colonne) is None:
         return None
-    return _en_datetime(etat["watermark_date_op"])
+    return _en_datetime(etat[colonne])
 
 
 def bornes_periode(
