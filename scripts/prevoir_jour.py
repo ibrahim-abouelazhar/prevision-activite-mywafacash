@@ -34,6 +34,27 @@ le decide, sur le compte des jours CONNUS ; ce script ne fabrique aucun jour
 pour l'aider a franchir le seuil.
 
 L'ecriture n'a lieu que si les trois resultats sont `ok`, sauf `--forcer`.
+
+LE FLUX — pourquoi `--flux` est OBLIGATOIRE
+------------------------------------------
+La clôture des journees est tranchee par le watermark d'UN flux d'agregation,
+et `batch_agregation_etat` en porte plusieurs, aux watermarks divergents.
+Laisse implicite, le flux serait resolu par `flux_batch()`, donc par
+`MYWAFACASH_BATCH_FLUX` — absente, elle retombe sur le flux de DEMONSTRATION.
+Une tache planifiee de production lirait alors le watermark de la demo, et
+servirait des previsions datees sur une journee sans rapport : aucune
+exception, aucun journal, une valeur plausible. Le defaut est silencieux, donc
+il est refuse. Meme principe, et pour la meme raison, que `--flux` du worker
+temps reel.
+
+L'ARCHITECTURE est, elle, laissee a l'environnement
+---------------------------------------------------
+`MYWAFACASH_BATCH_ARCHITECTURE` decide de la TABLE d'etat lue
+(`batch_agregation_etat` ou `batch_temps_reel_etat`) ; elle est resolue par
+`src.api.service_activite.architecture_batch`, en un seul point pour tout le
+projet. Ce script ne la surcharge pas — il n'en est pas le proprietaire — mais
+il la JOURNALISE, parce qu'une architecture mal posee produit un watermark
+introuvable et un refus dont la cause serait autrement indevinable.
 """
 
 from __future__ import annotations
@@ -47,6 +68,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.api.service_activite import FLUX_BATCH_DEFAUT
 from src.data.ecrivain_predictions import EcrivainPredictions
 from src.inference.historique_jour import historique_jour_dense
 from src.inference.predictor import Predicteur
@@ -63,6 +85,41 @@ PRODUITS_JOUR: tuple[int, ...] = (7, 28, 33)
 #: Rappel de la strategie attendue par produit. Sert au JOURNAL et au controle
 #: de coherence ; la source de verite reste `config/routage_produits.yaml`.
 STRATEGIE_ATTENDUE: dict[int, str] = {7: "mm7", 28: "mm56", 33: "regle_paie"}
+
+#: Flux de DEMONSTRATION. C'est le defaut de `flux_batch()`, donc l'erreur de
+#: configuration la plus probable et la moins visible. Repris de sa source
+#: unique plutot que recopie : redefinir la chaine ici la ferait diverger le
+#: jour ou le defaut de l'API changerait, et le garde-fou cesserait de garder.
+FLUX_DEMO = FLUX_BATCH_DEFAUT
+
+
+class FluxInvalide(ValueError):
+    """Flux refuse. Levee AVANT toute lecture SQL et toute prevision."""
+
+
+def valider_flux(flux: str | None, autoriser_flux_demo: bool = False) -> str:
+    """Rend le flux nettoye, ou refuse.
+
+    Deux refus, deux raisons distinctes : un flux vide retomberait sur le
+    defaut de `flux_batch()`, et le flux de demo est ce defaut. Les separer
+    garde le message de diagnostic juste.
+    """
+    if flux is None or not str(flux).strip():
+        raise FluxInvalide(
+            "Le flux est REQUIS et ne peut pas etre vide. Sans lui, la clôture "
+            f"des journees serait tranchee sur {FLUX_DEMO!r} par le defaut de "
+            "flux_batch(), et la prevision porterait sur une journee sans "
+            "rapport sans qu'aucune erreur ne le signale."
+        )
+    flux = str(flux).strip()
+    if flux == FLUX_DEMO and not autoriser_flux_demo:
+        raise FluxInvalide(
+            f"Le flux {FLUX_DEMO!r} est celui de la DEMONSTRATION, et le "
+            "defaut de flux_batch() : le recevoir ici est presque toujours un "
+            "oubli de configuration. Passez --autoriser-flux-demo si "
+            "l'intention est bien de prevoir sur le flux de demo."
+        )
+    return flux
 
 
 def jour_a_prevoir(rapport) -> pd.Timestamp:
@@ -161,9 +218,15 @@ def prevoir(
     return resultats, densification, cible
 
 
-def _journaliser(resultats, densification, cible) -> bool:
+def _journaliser(resultats, densification, cible, flux) -> bool:
     """Affiche le constat et rend `True` si les trois resultats sont `ok`."""
-    print(f"\nwatermark batch      : {densification.watermark}")
+    from src.api.service_activite import architecture_batch
+
+    print(f"\nflux                 : {flux}")
+    # L'architecture n'est ni choisie ni imposee ici : elle est LUE, et
+    # affichee. Un watermark introuvable vient presque toujours d'elle.
+    print(f"architecture         : {architecture_batch()}")
+    print(f"watermark batch      : {densification.watermark}")
     print(f"jour prevu           : {cible.date()}")
 
     print("\n--- historique dense ---")
@@ -197,6 +260,18 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     parseur = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parseur.add_argument(
+        "--flux",
+        required=True,
+        help="flux d'agregation dont le watermark tranche la clôture des "
+        "journees. OBLIGATOIRE : sans lui, la clôture retomberait sur le flux "
+        "de demonstration.",
+    )
+    parseur.add_argument(
+        "--autoriser-flux-demo",
+        action="store_true",
+        help=f"autorise le flux de demonstration {FLUX_DEMO!r}, refuse par defaut",
+    )
+    parseur.add_argument(
         "--ecrire",
         action="store_true",
         help="persiste les resultats dans monitoring_predictions",
@@ -215,9 +290,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parseur.parse_args(argv)
 
+    try:
+        flux = valider_flux(args.flux, args.autoriser_flux_demo)
+    except FluxInvalide as erreur:
+        # Refus AVANT toute lecture SQL : rien n'est lu, rien n'est prevu, rien
+        # n'est ecrit. Le code 2 distingue la faute de CONFIGURATION d'un refus
+        # METIER (code 1, un produit non `ok`) — un ordonnanceur doit pouvoir
+        # les traiter differemment : le premier se corrige, le second s'attend.
+        print(f"ERREUR DE CONFIGURATION : {erreur}", file=sys.stderr)
+        return 2
+
     cible_forcee = pd.Timestamp(args.date).normalize() if args.date else None
-    resultats, densification, cible = prevoir(date_cible=cible_forcee)
-    tous_ok = _journaliser(resultats, densification, cible)
+    resultats, densification, cible = prevoir(date_cible=cible_forcee, flux=flux)
+    tous_ok = _journaliser(resultats, densification, cible, flux)
 
     if not args.ecrire:
         print("\n(lecture seule ; utiliser --ecrire pour persister)")
