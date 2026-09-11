@@ -101,6 +101,19 @@ connexions et charger des modeles — tout appelant construit avant l'etape 4 qu
 n'en demande rien. Le CLI, lui, l'active EXPLICITEMENT : c'est au niveau du
 processus de production que « normal = agregation + prediction ».
 
+PREDIRE EXIGE DE DECLARER L'ARCHITECTURE
+----------------------------------------
+Des lors que la prediction est active ET que le worker batit lui-meme sa
+chaine, `MYWAFACASH_BATCH_ARCHITECTURE=temps_reel` est REQUISE dans CE
+processus, et son absence arrete le demarrage (voir
+`exiger_architecture_temps_reel`). La raison tient en une ligne : c'est cette
+variable qui decide dans quelle table d'etat l'ordonnanceur ira chercher sa
+borne, et le worker n'en alimente qu'une seule.
+
+Le controle ne s'applique NI a `--sans-prediction`, NI a `--dry-run` — tous
+deux mettent `prediction_activee` a False avant d'y arriver — NI a un
+ordonnanceur injecte, qui porte deja son propre lecteur de watermark.
+
 LE FLUX EST OBLIGATOIRE
 -----------------------
 `flux_batch()` retombe sur `demo_p8_6a`. Un worker de production qui laisserait
@@ -203,19 +216,110 @@ def verifier_environnement(
             f"architecture {ARCHITECTURE_ATTENDUE!r}. A poser dans le processus "
             "de l'API, pas ici."
         )
-        if prediction_activee:
-            # Depuis l'etape 4, la variable est PORTANTE dans ce processus-ci :
-            # `watermark_batch` aiguille sur elle pour choisir la table d'etat,
-            # et l'ordonnanceur du worker passe par la. Absente, le worker
-            # ecrirait dans `batch_temps_reel_etat` et bornerait ses predictions
-            # sur `batch_agregation_etat` — deux tables, deux couvertures.
-            avertissements.append(
-                "la prediction est ACTIVE dans ce processus : sans "
-                f"{VARIABLE_ARCHITECTURE}={ARCHITECTURE_ATTENDUE!r} ICI, "
-                "l'ordonnanceur bornera sa cible sur la table d'etat de "
-                "l'architecture 'historique', que ce worker n'alimente pas."
-            )
+        # PAS de second avertissement pour le cas « prediction active » : ce
+        # motif-la n'est plus un avertissement mais un REFUS, prononce par
+        # `exiger_architecture_temps_reel` au constructeur. Le laisser ici
+        # serait un dispositif MORT — `executer()` ne s'atteint qu'apres un
+        # constructeur qui a deja accepte la configuration — et deux verites
+        # sur le meme risque, dont une inatteignable, finissent par diverger.
     return avertissements
+
+
+#: Explication commune aux deux refus d'`exiger_architecture_temps_reel`.
+#: Ecrite une fois : deux formulations du meme diagnostic divergeraient a la
+#: premiere retouche. Un message d'exploitation doit dire QUOI POSER, pas
+#: seulement ce qui cloche.
+_POURQUOI_ARCHITECTURE = (
+    f"Posez {VARIABLE_ARCHITECTURE}={ARCHITECTURE_ATTENDUE!r} dans le "
+    "processus de ce worker avant de le relancer. Sans elle, l'ordonnanceur "
+    "borne ses predictions sur la table d'etat de l'architecture 'historique', "
+    "que ce worker n'alimente PAS : lui ecrit dans dbo.batch_temps_reel_etat. "
+    "La borne ressort inconnue, la couverture batch n'est plus transmise au "
+    "predicteur, et la densification du bord droit de l'historique cesse de "
+    "s'appliquer sans qu'aucune erreur ne le signale. Pour agreger sans "
+    "predire et sans avoir a declarer cette variable, utilisez "
+    "--sans-prediction."
+)
+# NB : la table d'etat historique est designee par sa PERIPHRASE et non par son
+# nom. Ce n'est pas une coquetterie : `test_H02_aucun_appel_au_batch_historique`
+# interdit ce nom dans tout le code du module, docstrings exclues, et il a
+# raison de le faire textuellement — un worker temps reel qui nommerait cette
+# table serait presque toujours en train de la lire ou de l'ecrire. Le message
+# reste exploitable : il nomme la variable, la valeur a poser, la table que ce
+# worker alimente REELLEMENT, et l'echappatoire `--sans-prediction`.
+
+
+def exiger_architecture_temps_reel() -> None:
+    """Refuse le demarrage si l'environnement ne declare pas `'temps_reel'`.
+
+    UN REFUS, LA OU `verifier_environnement` SE CONTENTE D'AVERTIR
+    --------------------------------------------------------------
+    Les deux fonctions lisent la meme variable et ne disent pas la meme chose,
+    parce qu'elles ne couvrent pas le meme risque.
+
+    `verifier_environnement` parle de l'API : la variable qui compte pour elle
+    vit dans le processus de l'API, que le worker ne peut ni voir ni corriger.
+    Refuser de demarrer sur ce motif-la empecherait un worker par ailleurs
+    correct de tourner — d'ou un avertissement.
+
+    Ici, la variable est PORTANTE DANS CE PROCESSUS-CI. Depuis l'etape 4, la
+    chaine batie par `_fabriquer_ordonnanceur` resout sa borne batch ainsi :
+
+        lecteur_watermark_batch_sql(flux)
+            -> service_activite.watermark_batch(flux)
+                -> architecture_batch()      <- LIT CETTE VARIABLE
+
+    Absente, elle vaut `'historique'` : la borne est cherchee dans
+    `dbo.batch_agregation_etat`, table que ce worker n'alimente JAMAIS — il
+    ecrit dans `dbo.batch_temps_reel_etat`. La lecture ne trouve pas le flux et
+    rend `None`, l'ordonnanceur pose une couverture inconnue, et la
+    densification du bord droit (correction C9) cesse de s'appliquer. Rien ne
+    leve, rien ne manque : les predictions continuent, calculees sous une
+    couverture que personne n'a prouvee.
+
+    POURQUOI UN REFUS ET NON UN REPLI
+    ---------------------------------
+    Il n'existe aucun repli honnete. Forcer `'temps_reel'` en memoire ferait
+    diverger ce processus de l'API et des profils, qui liraient l'autre table ;
+    predire sans borne reviendrait a servir le defaut qu'on cherche a eliminer.
+    La seule issue correcte est que l'exploitant declare la variable.
+
+    Raises
+    ------
+    ConfigurationInvalide
+        Variable absente, vide, portant `'historique'`, ou portant une valeur
+        que `architecture_batch` ne reconnait pas. Dans ce dernier cas
+        `ArchitectureInvalide` est CHAINEE en cause : les deux pannes se
+        ressemblent en exploitation, et seul le chainage les separe.
+    """
+    # Import LOCAL, comme dans `_fabriquer_ordonnanceur` et pour la meme
+    # raison : le worker ne doit pas dependre du paquet `api` au CHARGEMENT du
+    # module. C'est aussi ce qui garantit qu'aucune seconde lecture de la
+    # variable n'est ecrite ici — on appelle la fonction de l'API, on ne la
+    # reimplemente pas.
+    from src.api.service_activite import ArchitectureInvalide, architecture_batch
+
+    # `VARIABLE_ARCHITECTURE` est la constante LOCALE du module, celle
+    # qu'utilise deja `verifier_environnement` juste au-dessus. Elle porte la
+    # meme valeur que son homologue de `service_activite` ; s'en tenir a la
+    # locale evite un second nom pour une seule notion dans un meme fichier.
+    brute = os.environ.get(VARIABLE_ARCHITECTURE)
+    try:
+        architecture = architecture_batch()
+    except ArchitectureInvalide as erreur:
+        raise ConfigurationInvalide(
+            f"{VARIABLE_ARCHITECTURE}={brute!r} : valeur inconnue, alors que la "
+            f"PREDICTION est active dans ce processus. Attendu "
+            f"{ARCHITECTURE_ATTENDUE!r}. {_POURQUOI_ARCHITECTURE}"
+        ) from erreur
+
+    if architecture != ARCHITECTURE_ATTENDUE:
+        lue = "(absente)" if not (brute or "").strip() else repr(brute)
+        raise ConfigurationInvalide(
+            f"{VARIABLE_ARCHITECTURE}={lue}, resolue en {architecture!r}, alors que la "
+            f"PREDICTION est active dans ce processus. Attendu "
+            f"{ARCHITECTURE_ATTENDUE!r}. {_POURQUOI_ARCHITECTURE}"
+        )
 
 
 class WorkerTempsReel:
@@ -377,8 +481,21 @@ class WorkerTempsReel:
         self._ecrivain_predictions = None
         if self._prediction_activee:
             if ordonnanceur is not None:
+                # Ordonnanceur INJECTE : aucun controle d'architecture. Ce
+                # n'est pas une tolerance pour les tests, c'est la regle
+                # exacte. La variable ne pilote QUE le lecteur de watermark
+                # batti par `_fabriquer_ordonnanceur` ; un appelant qui
+                # apporte son ordonnanceur a deja choisi son
+                # `lecteur_watermark_batch`, et la variable ne le concerne
+                # plus. La lui imposer refuserait des montages corrects.
+                # Le CLI de production, lui, n'injecte jamais rien : le
+                # garde-fou ci-dessous s'y applique donc toujours.
                 self._ordonnanceur = ordonnanceur
             else:
+                # AVANT `_fabriquer_ordonnanceur`, et non dedans : la methode
+                # est remplacable par un test, et un garde-fou qu'un
+                # `monkeypatch` peut desactiver en silence n'en est pas un.
+                exiger_architecture_temps_reel()
                 self._ordonnanceur = self._fabriquer_ordonnanceur()
             if ecrivain_predictions is not None:
                 self._ecrivain_predictions = ecrivain_predictions

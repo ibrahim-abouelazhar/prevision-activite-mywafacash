@@ -1115,8 +1115,21 @@ class TestICli:
         assert cli.main(["--flux", FLUX, "--intervalle", "0"]) == 2
         assert "CONFIGURATION" in capsys.readouterr().err
 
-    def test_I05_max_cycles_zero_rend_zero_sans_rien_faire(self, cli):
-        """Chemin le plus court qui traverse tout le CLI sans toucher SQL."""
+    def test_I05_max_cycles_zero_rend_zero_sans_rien_faire(self, cli, monkeypatch):
+        """Chemin le plus court qui traverse tout le CLI sans toucher SQL.
+
+        L'environnement doit etre DECLARE : le CLI active la prediction par
+        defaut, et depuis l'etape 6B batir la chaine exige
+        `MYWAFACASH_BATCH_ARCHITECTURE=temps_reel`. Ce controle a lieu au
+        CONSTRUCTEUR, donc avant que `max_cycles` ait le moindre effet — un
+        `--max-cycles 0` mal configure est refuse comme n'importe quel autre.
+        Meme convention que `test_F04`, qui rend deja l'environnement coherent
+        pour ne pas melanger deux sujets dans un seul test.
+
+        L'objectif du test est INCHANGE : sur un CLI correctement configure,
+        `--max-cycles 0` rend 0 sans executer le moindre cycle.
+        """
+        monkeypatch.setenv(VARIABLE_ARCHITECTURE, "temps_reel")
         assert cli.main(["--flux", FLUX, "--max-cycles", "0"]) == 0
 
 

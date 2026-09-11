@@ -546,6 +546,14 @@ class TestCFluxExplicite:
             "src.inference.ordonnanceur.lecteur_watermark_batch_sql",
             fabrique_espionnee,
         )
+        # Depuis l'etape 6B, batir la chaine en interne EXIGE que
+        # l'environnement declare l'architecture. Ce test construit la vraie
+        # chaine : il doit donc declarer un environnement coherent, comme le
+        # ferait la production. Ce qu'il verifie — le flux transmis au lecteur
+        # — est inchange.
+        monkeypatch.setenv(
+            module_worker.VARIABLE_ARCHITECTURE, module_worker.ARCHITECTURE_ATTENDUE
+        )
         attelage = Attelage()
         worker = WorkerTempsReel(
             flux=FLUX,
@@ -568,6 +576,11 @@ class TestCFluxExplicite:
         """Meme avec MYWAFACASH_BATCH_FLUX pointant ailleurs, --flux gagne."""
         recus: list = []
         monkeypatch.setenv(module_worker.VARIABLE_FLUX, module_worker.FLUX_DEMO)
+        # Architecture declaree : ce test porte sur le FLUX, et l'exigence
+        # d'architecture de l'etape 6B ne doit pas s'inviter dans son sujet.
+        monkeypatch.setenv(
+            module_worker.VARIABLE_ARCHITECTURE, module_worker.ARCHITECTURE_ATTENDUE
+        )
 
         def fabrique_espionnee(flux=None):
             recus.append(flux)
@@ -796,6 +809,13 @@ class TestGInstanceUnique:
         monkeypatch.setattr(
             WorkerTempsReel, "_fabriquer_ordonnanceur", fabrique_espionnee
         )
+        # Le garde-fou de l'etape 6B s'execute AVANT `_fabriquer_ordonnanceur`,
+        # donc avant le point d'observation de ce test : remplacer la methode
+        # ne le neutralise pas — c'est precisement pourquoi il est place la.
+        # L'environnement doit donc etre declare.
+        monkeypatch.setenv(
+            module_worker.VARIABLE_ARCHITECTURE, module_worker.ARCHITECTURE_ATTENDUE
+        )
         worker = WorkerTempsReel(
             flux=FLUX,
             max_cycles=3,
@@ -1005,3 +1025,267 @@ class TestJNonRegressionHistorique:
         from src.inference.ordonnanceur import NIVEAUX_CADENCES
 
         assert "jour" not in NIVEAUX_CADENCES
+
+
+# ---------------------------------------------------------------------------
+# TEST K — l'architecture est EXIGEE des lors que le worker predit (etape 6B)
+# ---------------------------------------------------------------------------
+
+
+class TestKArchitectureExigee:
+    """`MYWAFACASH_BATCH_ARCHITECTURE=temps_reel` conditionne le DEMARRAGE.
+
+    CE QUE CES TESTS PROTEGENT, ET POURQUOI IL FALLAIT UN REFUS
+    -----------------------------------------------------------
+    Avant l'etape 6B, les vingt combinaisons (architecture x mode) demarraient
+    toutes. Huit d'entre elles lancaient la prediction avec une borne batch
+    cherchee dans `dbo.batch_agregation_etat` — table que ce worker n'alimente
+    pas — d'ou une couverture `None`, d'ou une densification de bord droit
+    (C9) silencieusement inactive. Aucune erreur, aucun symptome : le
+    dashboard avancait, les predictions sortaient, et elles etaient calculees
+    sous une couverture que personne n'avait prouvee.
+
+    LA PORTEE EST ETROITE, ET C'EST LE POINT DELICAT
+    ------------------------------------------------
+    Le controle ne vaut QUE pour la chaine que le worker batit lui-meme. Trois
+    situations en sont exemptes, chacune pour une raison differente, et K04 a
+    K06 verrouillent les trois : `--sans-prediction` et `--dry-run` (le
+    drapeau est deja tombe a False), et l'ordonnanceur injecte (il porte deja
+    son propre lecteur de watermark).
+
+    Aucun de ces tests n'ouvre SQL : les refus tombent AVANT toute
+    construction, et les cas acceptes ne batissent aucune chaine reelle — sauf
+    K01, dont le lecteur est espionne comme en C01.
+    """
+
+    @staticmethod
+    def _sans_architecture(monkeypatch):
+        monkeypatch.delenv(module_worker.VARIABLE_ARCHITECTURE, raising=False)
+
+    def test_K01_architecture_temps_reel_autorise_le_demarrage(self, monkeypatch):
+        """Le cas nominal : l'environnement declare, la chaine est batie."""
+        monkeypatch.setenv(
+            module_worker.VARIABLE_ARCHITECTURE, module_worker.ARCHITECTURE_ATTENDUE
+        )
+        monkeypatch.setattr(
+            "src.inference.ordonnanceur.lecteur_watermark_batch_sql",
+            lambda flux=None: (lambda: None),
+        )
+        attelage = Attelage()
+        worker = WorkerTempsReel(
+            flux=FLUX,
+            max_cycles=1,
+            prediction_activee=True,
+            horloge=attelage.horloge,
+            attente=attelage.attente,
+            executeur=attelage.executeur,
+            ecrivain=attelage.ecrivain,
+        )
+
+        assert worker.prediction_activee is True
+        assert worker.ordonnanceur is not None
+        assert worker.ecrivain_predictions is not None
+
+    def test_K02_architecture_absente_refuse_le_demarrage(self, monkeypatch):
+        """Le defaut `'historique'` n'est PAS un repli acceptable ici."""
+        self._sans_architecture(monkeypatch)
+        attelage = Attelage()
+
+        with pytest.raises(
+            module_worker.ConfigurationInvalide,
+            match=r"MYWAFACASH_BATCH_ARCHITECTURE",
+        ):
+            WorkerTempsReel(
+                flux=FLUX,
+                max_cycles=1,
+                prediction_activee=True,
+                horloge=attelage.horloge,
+                attente=attelage.attente,
+                executeur=attelage.executeur,
+                ecrivain=attelage.ecrivain,
+            )
+
+    def test_K03_architecture_invalide_refuse_et_chaine_la_cause(self, monkeypatch):
+        """Faute de frappe : `ArchitectureInvalide` doit rester LISIBLE.
+
+        Sans le chainage, une valeur inconnue et une valeur absente
+        produiraient deux messages du meme type et l'exploitant ne saurait pas
+        laquelle des deux pannes il regarde. `__cause__` les separe.
+        """
+        from src.api.service_activite import ArchitectureInvalide
+
+        monkeypatch.setenv(module_worker.VARIABLE_ARCHITECTURE, "temps-reel")
+        attelage = Attelage()
+
+        with pytest.raises(module_worker.ConfigurationInvalide) as infos:
+            WorkerTempsReel(
+                flux=FLUX,
+                max_cycles=1,
+                prediction_activee=True,
+                horloge=attelage.horloge,
+                attente=attelage.attente,
+                executeur=attelage.executeur,
+                ecrivain=attelage.ecrivain,
+            )
+
+        assert isinstance(infos.value.__cause__, ArchitectureInvalide)
+        assert "temps-reel" in str(infos.value)
+
+    def test_K03b_architecture_historique_refuse_le_demarrage(self, monkeypatch):
+        """Le cas le plus insidieux : une valeur VALIDE, mais pas la bonne.
+
+        `'historique'` traverse `architecture_batch` sans lever — c'est une
+        architecture reconnue du projet, et celle que l'API sert par defaut.
+        Elle est pourtant fausse pour CE processus. Un controle qui se
+        contenterait d'attraper `ArchitectureInvalide` laisserait donc passer
+        exactement la configuration la plus probable en production.
+        """
+        monkeypatch.setenv(module_worker.VARIABLE_ARCHITECTURE, "historique")
+        attelage = Attelage()
+
+        with pytest.raises(module_worker.ConfigurationInvalide, match=r"historique"):
+            WorkerTempsReel(
+                flux=FLUX,
+                max_cycles=1,
+                prediction_activee=True,
+                horloge=attelage.horloge,
+                attente=attelage.attente,
+                executeur=attelage.executeur,
+                ecrivain=attelage.ecrivain,
+            )
+
+    def test_K04_sans_prediction_n_exige_aucune_architecture(self, monkeypatch):
+        """`--sans-prediction` agrege : il n'a aucune borne a resoudre."""
+        self._sans_architecture(monkeypatch)
+        attelage = Attelage()
+
+        worker = WorkerTempsReel(
+            flux=FLUX,
+            max_cycles=1,
+            prediction_activee=False,
+            horloge=attelage.horloge,
+            attente=attelage.attente,
+            executeur=attelage.executeur,
+            ecrivain=attelage.ecrivain,
+        )
+
+        assert worker.prediction_activee is False
+        assert worker.ordonnanceur is None
+
+    def test_K05_dry_run_n_exige_aucune_architecture(self, monkeypatch):
+        """Le drapeau tombe a False AVANT la branche : rien n'est controle.
+
+        Complete `test_C02b` sans le remplacer : celui-la prouve qu'aucune
+        chaine n'est batie, celui-ci que l'exigence de l'etape 6B ne s'invite
+        pas dans un dry-run mene sans environnement declare.
+        """
+        self._sans_architecture(monkeypatch)
+        attelage = Attelage()
+
+        worker = WorkerTempsReel(
+            flux=FLUX,
+            max_cycles=1,
+            dry_run=True,
+            prediction_activee=True,
+            horloge=attelage.horloge,
+            attente=attelage.attente,
+            executeur=attelage.executeur,
+        )
+
+        assert worker.prediction_activee is False
+        assert worker.ordonnanceur is None
+
+    def test_K06_un_ordonnanceur_injecte_dispense_du_controle(self, monkeypatch):
+        """Verrouille la PORTEE du garde-fou, pas seulement son existence.
+
+        Un ordonnanceur injecte apporte son propre `lecteur_watermark_batch` :
+        la variable ne le concerne pas. Elargir le controle a ce cas
+        refuserait des montages corrects — et c'est ce que ce test empeche.
+        """
+        self._sans_architecture(monkeypatch)
+        attelage = Attelage()
+
+        worker = WorkerTempsReel(
+            flux=FLUX,
+            max_cycles=1,
+            ordonnanceur=attelage.ordonnanceur,
+            ecrivain_predictions=attelage.ecrivain_predictions,
+            horloge=attelage.horloge,
+            attente=attelage.attente,
+            executeur=attelage.executeur,
+            ecrivain=attelage.ecrivain,
+        )
+
+        assert worker.prediction_activee is True
+        assert worker.ordonnanceur is attelage.ordonnanceur
+
+    def test_K07_une_variable_vide_vaut_absente(self, monkeypatch):
+        """`set VAR=` laisse une chaine vide.
+
+        `architecture_batch` la traite comme absente, et le refus doit suivre
+        la MEME convention. La traiter comme une valeur fautive, ou pire
+        l'accepter, ferait diverger les deux lectures de la meme variable.
+        """
+        monkeypatch.setenv(module_worker.VARIABLE_ARCHITECTURE, "")
+        attelage = Attelage()
+
+        with pytest.raises(module_worker.ConfigurationInvalide):
+            WorkerTempsReel(
+                flux=FLUX,
+                max_cycles=1,
+                prediction_activee=True,
+                horloge=attelage.horloge,
+                attente=attelage.attente,
+                executeur=attelage.executeur,
+                ecrivain=attelage.ecrivain,
+            )
+
+    def test_K08_le_message_dit_quoi_poser_et_pourquoi(self, monkeypatch):
+        """Un message d'exploitation nomme la variable ET la valeur a poser.
+
+        Sans ces deux elements, l'exploitant devrait lire le code pour
+        redemarrer son worker.
+        """
+        self._sans_architecture(monkeypatch)
+        attelage = Attelage()
+
+        with pytest.raises(module_worker.ConfigurationInvalide) as infos:
+            WorkerTempsReel(
+                flux=FLUX,
+                max_cycles=1,
+                prediction_activee=True,
+                horloge=attelage.horloge,
+                attente=attelage.attente,
+                executeur=attelage.executeur,
+                ecrivain=attelage.ecrivain,
+            )
+
+        message = str(infos.value)
+        assert "MYWAFACASH_BATCH_ARCHITECTURE" in message
+        assert "temps_reel" in message
+        # La table que ce worker alimente REELLEMENT. La table historique, elle,
+        # est designee par periphrase : `test_H02_aucun_appel_au_batch_historique`
+        # interdit son nom dans le code du module, et c'est une bonne regle.
+        assert "batch_temps_reel_etat" in message
+        assert "--sans-prediction" in message
+
+    def test_K09_l_avertissement_redondant_a_disparu(self, monkeypatch):
+        """L'ancien avertissement « prediction ACTIVE » est devenu un refus.
+
+        Le conserver aurait laisse deux dispositifs pour un meme risque, dont
+        un INATTEIGNABLE : `executer()` ne s'atteint qu'apres un constructeur
+        qui a deja valide l'architecture. `verifier_environnement` garde en
+        revanche son avertissement destine a l'API, qui lui reste pertinent.
+        """
+        self._sans_architecture(monkeypatch)
+        monkeypatch.delenv(module_worker.VARIABLE_FLUX, raising=False)
+
+        avertissements = module_worker.verifier_environnement(
+            FLUX, prediction_activee=True
+        )
+
+        assert len(avertissements) == 1, (
+            "un seul avertissement d'architecture doit subsister, celui qui "
+            f"vise le processus de l'API ; recu : {avertissements}"
+        )
+        assert "API" in avertissements[0]
