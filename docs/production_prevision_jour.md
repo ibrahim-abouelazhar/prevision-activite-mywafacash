@@ -136,7 +136,19 @@ GROUP BY p.produit_id
 ORDER BY p.produit_id;
 ```
 
-Seuils : **produit 28 ≥ 56**, produit 7 ≥ 7, produit 33 ≥ 90 (trois événements de paie mensuels). `lignes_reelles` est informatif et **ne doit pas** servir de critère.
+Seuils contractuels, par produit et par stratégie :
+
+| Produit | Stratégie | Seuil | D'où vient le nombre |
+|---|---|---|---|
+| 7 | `mm7` | **≥ 7 jours connus** | `validate_subgroup_B.FENETRE_MM = 7`, avec `min_periods=fenetre` : la moyenne reste indéfinie tant que les 7 jours ne sont pas tous connus |
+| 28 | `mm56` | **≥ 56 jours connus** | `validate_retour_cash_express.FENETRE_MM = 56`, même convention `min_periods=fenetre` |
+| 33 | `regle_paie` | **≥ 93 jours connus** | `_JOURS_PAR_EVENEMENT_PAIE = 31` × `B.N_EVENEMENTS_VOLUME = 3` = **93**. Trois événements de paie, à raison d'un par mois calendaire ; 31 est la borne haute d'un mois, ce qui garantit la couverture des trois événements quel que soit l'enchaînement des mois. |
+
+> **93, pas 90.** Le calcul n'est pas « 3 × 30 jours » : la constante du code vaut 31. Un produit 33 à 91 ou 92 jours connus **ne passe pas** le seuil et ressort en `historique_insuffisant` — donc code 1, et annulation en bloc de l'écriture pour les trois produits. Les valeurs de référence sont `HISTORIQUE_MINIMUM` dans `src/inference/regles.py` ; ce tableau n'en est qu'un rappel.
+
+`lignes_reelles` est informatif et **ne doit pas** servir de critère.
+
+`regle_paie` porte en outre une exigence qui n'est pas une profondeur d'historique : le **référentiel des fériés chômés est obligatoire**. Sans lui, `jours_ouvres` compterait un jour chômé comme ouvré et placerait l'événement de paie à la mauvaise date ; la règle lève plutôt que d'accepter un calendrier vide.
 
 Contrôle équivalent par le chemin réel, sans aucune écriture :
 
