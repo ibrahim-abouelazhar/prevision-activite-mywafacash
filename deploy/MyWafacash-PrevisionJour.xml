@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ENCODAGE : ce fichier est en UTF-8, et sa declaration le dit. Les exports du
+  Planificateur sont en UTF-16 ; declarer UTF-16 sur un fichier UTF-8 ferait
+  echouer l'import sur une erreur d'analyse XML, sans rapport apparent avec la
+  tache. Si vous reexportez la tache depuis la console, l'encodage changera :
+  c'est normal, ne pas "corriger" la declaration a la main.
+-->
+<!--
+  MyWafacash - Prevision Jour (Classe 2 : produits 7, 28, 33)
+
+  Definition IMPORTABLE dans le Planificateur de taches Windows. Ce fichier ne
+  cree rien par lui-meme ; voir docs/production_prevision_jour.md pour la
+  procedure d'import et les deux valeurs a substituer avant import :
+
+      <Command>       chemin reel de deploy\prevoir_jour.bat
+      <WorkingDirectory>  racine du depot sur le serveur
+      <UserId>        compte de service qui execute la tache
+
+  POURQUOI 06:30
+  ==============
+  La prevision porte sur la journee ENTIERE : elle n'a pas besoin d'exister
+  avant l'ouverture de l'activite. A 06:30, le worker temps reel a franchi
+  minuit depuis longtemps, donc le watermark a clôture la veille et la cible
+  est bien le jour courant. Plus tot n'apporte rien ; plus tard mordrait sur
+  l'activite.
+
+  POURQUOI PAS DE DECLENCHEUR AU DEMARRAGE
+  ========================================
+  StartWhenAvailable suffit et vaut mieux : un serveur redemarre a 03:00
+  declencherait une execution inutile, alors que StartWhenAvailable ne rattrape
+  que les echeances REELLEMENT manquees. Le tout sans etat a maintenir.
+-->
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Author>MyWafacash</Author>
+    <Description>Prevision quotidienne a la maille JOUR (Classe 2 : Annulation cash express / mm7, Retour Cash Express / mm56, Virement recu / regle_paie). Appelle deploy\prevoir_jour.bat, qui execute scripts\prevoir_jour.py --ecrire sur le flux de production. Codes de retour : 0 previsions ecrites, 1 refus metier (historique insuffisant, rien n'est ecrit), 2 erreur de configuration, autre erreur inattendue.</Description>
+    <URI>\MyWafacash - Prevision Jour</URI>
+  </RegistrationInfo>
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2026-09-12T06:30:00</StartBoundary>
+      <Enabled>true</Enabled>
+      <ScheduleByDay>
+        <DaysInterval>1</DaysInterval>
+      </ScheduleByDay>
+    </CalendarTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <!-- A REMPLACER par le compte de service. Avec une authentification SQL
+           integree, c'est ce compte qui doit avoir les droits de lecture et
+           d'ecriture sur la base ; aucun mot de passe n'est alors stocke. -->
+      <UserId>DOMAINE\compte_de_service</UserId>
+      <!-- S4U : la tache tourne sans session ouverte et sans stocker de mot de
+           passe. Si le compte doit atteindre une ressource reseau, basculer en
+           <LogonType>Password</LogonType>. -->
+      <LogonType>S4U</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <!-- Une prevision jour prend quelques secondes. 30 minutes est une borne
+         de securite : au-dela, c'est que SQL ne repond pas, et laisser le
+         processus vivre empecherait l'execution du lendemain. -->
+    <ExecutionTimeLimit>PT30M</ExecutionTimeLimit>
+    <Priority>7</Priority>
+    <!-- Trois tentatives espacees de 15 min : couvre une indisponibilite SQL
+         passagere. Le script etant idempotent (MERGE sur la cle), une reprise
+         ne peut pas produire de doublon. Une nouvelle tentative apres un refus
+         metier (code 1) est sans effet mais sans danger. -->
+    <RestartOnFailure>
+      <Interval>PT15M</Interval>
+      <Count>3</Count>
+    </RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>C:\chemin\vers\mywafacash_prevision_activite\deploy\prevoir_jour.bat</Command>
+      <WorkingDirectory>C:\chemin\vers\mywafacash_prevision_activite</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>

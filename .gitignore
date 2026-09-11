@@ -22,6 +22,12 @@ mlruns/
 models_saved/*
 !models_saved/.gitkeep
 
+# Journaux d'exploitation : `deploy\prevoir_jour.bat` ecrit un fichier par jour
+# dans <racine>\logs (ou dans MYWAFACASH_LOG_DIR). Motif sans barre oblique
+# initiale : il s'applique a TOUS les niveaux du projet, pas seulement a la
+# racine, donc un dossier de logs cree ailleurs est couvert lui aussi.
+logs/
+
 # Divers
 .env
 .DS_Store
