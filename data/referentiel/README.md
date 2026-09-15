@@ -79,8 +79,8 @@ Seuls les 4 changements d'heure sont `confirme` et masques par defaut. Les 36
 incidents restent `provisoire` : conserves pour tracabilite, **non utilises par
 defaut comme verite metier** tant que l'IT ne les a pas confirmes.
 
-Chargement et masquage : `src/data/anomalies.py`. Documentation complete :
-`docs/referentiel_anomalies.md`.
+Chargement et masquage : `src/data/anomalies.py`, dont l'en-tete porte le detail
+du referentiel et de la regle de masquage.
 
 ## `classes_evenements.csv`
 
@@ -118,5 +118,5 @@ Aucun libelle n'est renomme, reaccentue ni corrige — les fautes historiques
 eventuelles (`Paiment facture`, casse irreguliere) sont conservees telles quelles,
 sous peine de rompre la jointure avec le registre et le panel.
 
-Chargement et controles : `src/data/referentiel_produits.py`. Documentation
-complete : `docs/p8_1b_fixture_adaptateur_sql.md`.
+Chargement et controles : `src/data/referentiel_produits.py`, dont l'en-tete
+porte le detail de la source SQL, du repli CSV et des controles appliques.

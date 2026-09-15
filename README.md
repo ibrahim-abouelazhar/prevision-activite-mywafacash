@@ -4,14 +4,15 @@ Projet PFA (Wafacash Maroc) : prévision du **nombre de transactions à l'horizo
 t+1**, en **multi-produits** — les **46 libellés de service** présents dans les
 données, aucune exclusion.
 
-> 📌 **[`docs/decisions.md`](docs/decisions.md) est la source de vérité du
-> projet.** Toute décision de périmètre, d'architecture, de traitement ou
-> d'évaluation y est consignée, avec son motif, sa preuve et ce qu'elle remplace.
-> Les décisions ne sont pas répétées ailleurs — ce README décrit, il ne décide pas.
+> 📌 **Le journal des décisions est la source de vérité du projet.** Toute
+> décision de périmètre, d'architecture, de traitement ou d'évaluation y est
+> consignée, avec son motif, sa preuve et ce qu'elle remplace. Les décisions ne
+> sont pas répétées ailleurs — ce README décrit, il ne décide pas.
+> **Document de travail interne, non inclus dans la livraison.**
 
 > **Version sur données réelles.** C'est le nouveau départ du projet sur les
 > données de production. Le premier prototype (données simulées, puis extrait
-> partiel) est conservé dans `archive/` pour sa valeur méthodologique
+> partiel) est conservé hors livraison pour sa valeur méthodologique
 > uniquement — **aucun chiffre de la v1 n'est à réutiliser**.
 
 ## Architecture — trois mailles, une seule par produit
@@ -28,7 +29,7 @@ densité de chaque série.
 | Creux | 28 | `jour` | Modèle global, une valeur par jour |
 | Batch | 1 | `jour` | Volume modélisé, placement déterministe sur le créneau du lot |
 
-**La restitution est égale à la maille de modélisation** ([D-003](docs/decisions.md)).
+**La restitution est égale à la maille de modélisation** (décision D-003).
 Il n'y a pas de couche de désagrégation : une prévision journalière est affichée
 au jour. Seule exception, le produit batch `Virement reçu`, placé sur le créneau 17
 (04h00) par règle déterministe — ce placement est **exact et connu**, non inféré
@@ -73,15 +74,16 @@ mywafacash_prevision_activite/
 │   ├── evaluation/           # métriques : MASE (principale), MAE, SMAPE, biais
 │   ├── tracking/             # utilitaires MLflow
 │   ├── explainability/       # SHAP, ALE
-│   └── api/                  # API FastAPI (étape 11)
-├── dashboard/                # dashboard Streamlit (étape 11)
+│   └── api/                  # API Flask de restitution, READ-ONLY
+├── dashboard/                # dashboard Flask (relais HTTP vers l'API)
 ├── tests/                    # pytest — fixtures synthétiques UNIQUEMENT
 ├── models_saved/             # modèles entraînés (non versionnés)
 ├── reports/figures/          # figures pour le rapport
-├── docs/decisions.md         # JOURNAL DES DÉCISIONS — source de vérité
-├── docs/                     # note de synthèse, cadrage, cahier des charges, plan
-└── archive/                  # v1 (simulé + extrait partiel) — méthodologie seulement
+└── database/sql/             # DDL des tables de monitoring
 ```
+
+> Le journal des décisions, les notes de cadrage et l'archive de la v1 sont des
+> **documents de travail internes** : ils ne font pas partie du livrable.
 
 ## Installation
 

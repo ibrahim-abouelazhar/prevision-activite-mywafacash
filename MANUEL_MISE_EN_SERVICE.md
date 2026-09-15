@@ -159,10 +159,18 @@ rem la possibilité de basculer vers l'architecture 'historique'.
 sqlcmd -S <SERVEUR_SQL> -d <BASE_SQL> -E -b -i database\sql\04_create_batch_agregation_etat.sql
 ```
 
+`dbo.batch_agregation_etat` est la table d'état de l'architecture **historique**.
+Ce n'est pas une table périmée : elle reste la porte de sortie vers cette
+architecture, et la **démonstration du §16 l'utilise**. Elle n'est simplement ni
+lue ni alimentée tant que `MYWAFACASH_BATCH_ARCHITECTURE=temps_reel`, où c'est
+`dbo.batch_temps_reel_etat` — alimentée par le worker — qui porte la couverture.
+
 ### Automatique — posées par des scripts Python
 
 ```bat
-rem 05b — exige que 05 soit déjà appliqué
+rem 05b — MIGRATION, exige que 05 soit déjà appliqué. Sur une base vierge elle
+rem ne fait rien : 05 crée déjà la structure de la maille « jour ». Elle n'agit
+rem que sur une base antérieure au support de cette maille.
 python -m scripts.migrer_predictions_jour
 
 rem 06
@@ -201,14 +209,33 @@ Facultative : `batch_agregation_etat`.
 
 ### Scénario A — charger `MyWafacash.csv`
 
+> ### ⚠️ `data/raw/MyWafacash.csv` n'est PAS fourni dans le livrable
+>
+> Le fichier de données de production (~765 Mo) est exclu de la livraison. Il
+> **doit être fourni par l'entreprise** si le scénario A est retenu ; sans lui,
+> la commande ci-dessous s'arrête sur `CSV introuvable : ...\MyWafacash.csv`.
+>
+> **Si le fichier de données de production n'est pas fourni, le scénario B doit
+> être utilisé**, avec une table métier existante configurée par
+> `MYWAFACASH_SQL_TABLE_SOURCE`.
+>
+> Ne pas confondre avec `data/raw/demo_production_finale.csv`, qui *est* livré :
+> il ne sert qu'à la démonstration du §16, jamais à une mise en service réelle.
+
 ```bat
 python scripts\charger_raw_transactions.py --batch-id <IDENTIFIANT_DU_LOT>
 ```
 
-Idempotent : rejouer un lot déjà chargé n'ajoute aucune ligne. Crée aussi les
-tables `01` et `02`.
+Le fichier lu est `data\raw\MyWafacash.csv` par défaut ; `--csv <CHEMIN>` permet
+d'en désigner un autre. Idempotent : rejouer un lot déjà chargé n'ajoute aucune
+ligne. Crée aussi les tables `01` et `02`.
 
 ### Scénario B — table métier existante
+
+> **C'est le scénario cible de la livraison.** Il branche le système sur la
+> table de transactions déjà exploitée par l'entreprise : aucune donnée n'est
+> recopiée, aucune table `raw_transactions` ni `chargement_batches` n'est créée,
+> et il ne dépend d'aucun fichier absent du livrable.
 
 ```bat
 set MYWAFACASH_SQL_TABLE_SOURCE=<BASE>.<SCHEMA>.<TABLE_SOURCE>
@@ -529,11 +556,39 @@ dashboard — **sans disposer du fichier de production** `data/raw/MyWafacash.cs
 
 ### Prérequis
 
-1. Les tables SQL de **§7** doivent exister.
-2. La base configurée doit s'appeler exactement **`MyWafacash_Dev`**. Le scénario
+1. La base configurée doit s'appeler exactement **`MyWafacash_Dev`**. Le scénario
    refuse toute autre base (`BASES_AUTORISEES`, `src\demo\scenario.py`) et
    confirme côté serveur, par `DB_NAME()`, que la connexion ouverte pointe bien
    là où la configuration le prétend.
+2. Les tables nécessaires doivent exister **dans cette base `MyWafacash_Dev`**.
+   La démonstration est **indépendante de la base de production** : si celle-ci
+   porte un autre nom — et c'est le cas normal —, les scripts sont à rejouer une
+   seconde fois en visant `MyWafacash_Dev`. La base doit exister au préalable,
+   comme celle de production (§3) ; le scénario ne crée aucune table.
+
+   La démonstration rejoue le chemin **historique** (injection CSV → batch →
+   watermark), pas le chemin du worker temps réel. Les tables qu'elle utilise ne
+   sont donc pas exactement celles du §7 :
+
+   ```bat
+   rem À exécuter en plus, uniquement pour la démonstration
+   sqlcmd -S <SERVEUR_SQL> -d MyWafacash_Dev -E -b -i database\sql\01_create_raw_transactions.sql
+   sqlcmd -S <SERVEUR_SQL> -d MyWafacash_Dev -E -b -i database\sql\03_create_monitoring_activite_produits.sql
+   sqlcmd -S <SERVEUR_SQL> -d MyWafacash_Dev -E -b -i database\sql\04_create_batch_agregation_etat.sql
+   sqlcmd -S <SERVEUR_SQL> -d MyWafacash_Dev -E -b -i database\sql\05_create_monitoring_predictions.sql
+   ```
+
+   Puis le référentiel produits, dans cette même base :
+
+   ```bat
+   set MYWAFACASH_SQL_DATABASE=MyWafacash_Dev
+   python -m scripts.initialiser_ref_produits
+   ```
+
+   `01` porte `dbo.raw_transactions`, où le CSV de démonstration est injecté ;
+   `04` porte l'état du scénario. `08_create_batch_temps_reel_etat.sql` n'est
+   **pas** utilisé par la démonstration. Les données de la démonstration ne
+   touchent jamais la base de production.
 
 ```bat
 set MYWAFACASH_SQL_SERVER=<SERVEUR_SQL>
@@ -600,7 +655,8 @@ scénario après un arrêt du processus.
 ### Installation
 
 - [ ] DDL `03`, `05`, `08` exécutées à la main
-- [ ] `migrer_predictions_jour` (05b) et `creer_table_profils` (06) exécutés
+- [ ] `migrer_predictions_jour` (05b, migration — sans effet sur une base vierge)
+      et `creer_table_profils` (06) exécutés
 - [ ] Source préparée : CSV chargé (A) **ou** `MYWAFACASH_SQL_TABLE_SOURCE` posée (B)
 - [ ] Référentiel initialisé — `dbo.ref_produits` contient 46 lignes
 - [ ] Dry-run validé, aucun libellé inconnu
@@ -680,6 +736,7 @@ approfondi et les contrats précis, consulter :
 | Worker : options, cadence, reprise | §11 |
 | Dépannage complet, 9 rubriques | §16 |
 
-Autres documents du projet : `docs/production_prevision_jour.md` (prévision
-quotidienne en exploitation) et
-`docs/checklist_validation_production_prevision_jour.md` (validation pas à pas).
+Ces deux manuels sont **autonomes** : tout ce qui est nécessaire à la mise en
+service et à l'exploitation y figure. Les notes de conception et les journaux de
+validation rédigés pendant le développement sont des documents de travail
+internes et ne font pas partie du livrable.
